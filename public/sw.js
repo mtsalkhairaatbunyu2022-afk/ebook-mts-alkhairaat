@@ -1,4 +1,4 @@
-const CACHE_NAME = 'ebook-mts-v2.16';
+const CACHE_NAME = 'ebook-mts-v2.17';
 const CDN_CACHE_NAME = 'ebook-mts-cdn-v2';
 
 const urlsToCache = [
@@ -9,6 +9,7 @@ const urlsToCache = [
   '/logo_alkhairaat.jpg',
   '/assets/aistudio/image_4831d2a3.png',
   '/assets/aistudio/image_88cddbc0.png',
+  '/assets/aistudio/school_building_clean.jpg',
   '/catalog.json',
   '/video.json',
   '/students.json',
