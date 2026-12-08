@@ -94,50 +94,5 @@
     "pageCount": 100,
     "category": "mp",
     "description": "Buku Pelajaran Qawaid untuk Kelas VII MTs Al-Khairaat Bunyu."
-  },
-  {
-    "id": "modul_ipa_701",
-    "title": "Modul Ajar & LKPD IPA Bab 1",
-    "author": "Guru IPA MTs Al-Khairaat",
-    "subject": "IPA",
-    "gradeClass": "Kelas VIII",
-    "category": "Modul",
-    "year": "2026",
-    "fileUrl": "https://drive.google.com/file/d/1t1u5hiRGVhoyW1ql46DCGo9UhYCGDvq6/preview",
-    "localBlobUrl": "",
-    "isDownloaded": false,
-    "fileSize": 2500000,
-    "pageCount": 35,
-    "description": "Modul ajar lengkap dengan lembar kerja peserta didik untuk materi IPA kelas VIII."
-  },
-  {
-    "id": "kont_bunyu_702",
-    "title": "Literasi Kontekstual: Ekosistem Pesisir & Mangrove Bunyu",
-    "author": "Tim Literasi Madrasah",
-    "subject": "IPA / Mulok",
-    "gradeClass": "Kelas VII",
-    "category": "Kontekstual",
-    "year": "2026",
-    "fileUrl": "https://drive.google.com/file/d/1u4pd7XRPW6T7DMphDCjo3e_0toH8aweH/preview",
-    "localBlobUrl": "",
-    "isDownloaded": false,
-    "fileSize": 2500000,
-    "pageCount": 20,
-    "description": "Bahan bacaan kontekstual mengenal ekosistem pesisir dan lingkungan sekitar Pulau Bunyu."
-  },
-  {
-    "id": "ases_fiqih_703",
-    "title": "Asesmen Sumatif Tengah Semester Fiqih",
-    "author": "Guru Fiqih MTs Al-Khairaat",
-    "subject": "Fiqih",
-    "gradeClass": "Kelas VIII",
-    "category": "Asesmen",
-    "year": "2026",
-    "fileUrl": "https://docs.google.com/forms/d/e/1FAIpQLSf.../viewform",
-    "localBlobUrl": "",
-    "isDownloaded": false,
-    "fileSize": 100000,
-    "pageCount": 1,
-    "description": "Latihan soal dan penilaian sumatif tengah semester mata pelajaran Fiqih."
   }
 ]
