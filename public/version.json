@@ -1,5 +1,5 @@
 {
-  "versionCode": 9,
-  "versionName": "2.2.8",
-  "releaseNotes": "Update logo 3D Al-Khairaat dengan background gradien hijau, ikon PWA baru, dan tombol Tutup Aplikasi."
+  "versionCode": 10,
+  "versionName": "2.2.9",
+  "releaseNotes": "Perbaikan ikon layar depan HP: background hijau gradasi 3D dan penyesuaian safe-zone agar logo tidak terpotong pada launcher HP."
 }

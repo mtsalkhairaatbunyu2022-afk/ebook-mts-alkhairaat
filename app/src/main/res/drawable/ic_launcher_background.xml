@@ -1,10 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
-<vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="108dp"
-    android:height="108dp"
-    android:viewportWidth="108"
-    android:viewportHeight="108">
-    <path
-        android:fillColor="#0B132B"
-        android:pathData="M0,0h108v108h-108z" />
-</vector>
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <gradient
+        android:type="radial"
+        android:gradientRadius="72dp"
+        android:centerX="42%"
+        android:centerY="36%"
+        android:startColor="#10B981"
+        android:centerColor="#064E3B"
+        android:endColor="#022C22" />
+</shape>
