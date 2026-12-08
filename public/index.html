@@ -795,15 +795,18 @@
         </div>
       </div>
 
-      <!-- Segmented Navigation: Koleksi Buku vs Catatan Belajar -->
+      <!-- Segmented Navigation: Koleksi Buku, Catatan Belajar, & LMS -->
       <div class="p-2 px-md-4 bg-light border-bottom sticky-top" style="z-index: 5;">
         <div class="d-flex p-1 bg-white rounded-pill border shadow-sm library-tabs-pill">
           <button id="navTabBooks" type="button" class="btn btn-sm rounded-pill fw-bold flex-fill py-2 text-white bg-primary shadow-sm nav-tab-btn" onclick="switchDashboardTab('books')">
             <i class="bi bi-book-half me-1"></i> Koleksi Buku
           </button>
           <button id="navTabNotes" type="button" class="btn btn-sm rounded-pill fw-bold flex-fill py-2 text-secondary bg-transparent nav-tab-btn" onclick="switchDashboardTab('notes')">
-            <i class="bi bi-journal-text me-1"></i> Catatan Belajar
+            <i class="bi bi-journal-text me-1"></i> Catatan
             <span id="notesCountBadge" class="badge rounded-pill bg-warning text-dark ms-1" style="font-size: 0.7rem;">0</span>
+          </button>
+          <button id="navTabLms" type="button" class="btn btn-sm rounded-pill fw-bold flex-fill py-2 text-secondary bg-transparent nav-tab-btn" onclick="switchDashboardTab('lms')">
+            <i class="bi bi-mortarboard-fill me-1"></i> LMS &amp; Tugas
           </button>
         </div>
       </div>
@@ -820,8 +823,11 @@
               </div>
             </div>
             <div class="d-flex gap-2 overflow-x-auto pt-1 pt-md-0" id="categoryFilterContainer">
-              <div class="nav-chip active" id="chipCategoryBuku" onclick="setCategoryFilter('Buku', this)">📚 Buku</div>
+              <div class="nav-chip active" id="chipCategoryBuku" onclick="setCategoryFilter('Buku', this)">📚 Buku Teks</div>
+              <div class="nav-chip" id="chipCategoryModul" onclick="setCategoryFilter('Modul', this)">📑 Modul &amp; LKPD</div>
               <div class="nav-chip chip-video" id="chipCategoryVideo" onclick="setCategoryFilter('Video', this)">🎬 Video</div>
+              <div class="nav-chip" id="chipCategoryKontekstual" onclick="setCategoryFilter('Kontekstual', this)">📖 Kontekstual</div>
+              <div class="nav-chip" id="chipCategoryAsesmen" onclick="setCategoryFilter('Asesmen', this)">📝 Asesmen</div>
             </div>
           </div>
         </div>
@@ -877,6 +883,39 @@
           <!-- Rendered dynamically via JavaScript -->
         </div>
 
+      </div>
+
+      <!-- TAB 3: LMS & TUGAS MADRASAH (PLACEHOLDER) -->
+      <div id="lmsTabContent" class="d-none">
+        <div class="p-4 text-center my-4">
+          <div class="rounded-circle bg-primary-subtle d-inline-flex p-4 mb-3 shadow-sm">
+            <i class="bi bi-mortarboard-fill text-primary display-4"></i>
+          </div>
+          <h4 class="fw-bold text-dark mb-2">LMS &amp; Tugas Madrasah Terpadu</h4>
+          <p class="text-secondary small max-w-500 mx-auto mb-4">
+            Menu Learning Management System (LMS) disiapkan untuk pengumpulan tugas, kuis online, absensi kehadiran, dan forum diskusi madrasah yang terhubung dengan Firebase.
+          </p>
+          <div class="row g-3 text-start justify-content-center max-w-800 mx-auto">
+            <div class="col-12 col-md-4">
+              <div class="card p-3 border-0 shadow-sm bg-light h-100">
+                <h6 class="fw-bold text-primary mb-1"><i class="bi bi-file-earmark-arrow-up me-1"></i> Pengumpulan Tugas</h6>
+                <p class="text-muted fs-8 mb-0">Kumpul tugas foto, file dokumen, atau link video dengan mudah.</p>
+              </div>
+            </div>
+            <div class="col-12 col-md-4">
+              <div class="card p-3 border-0 shadow-sm bg-light h-100">
+                <h6 class="fw-bold text-success mb-1"><i class="bi bi-ui-checks me-1"></i> Kuis &amp; Ulangan CBT</h6>
+                <p class="text-muted fs-8 mb-0">Latihan formatif dan sumatif dengan penilaian otomatis.</p>
+              </div>
+            </div>
+            <div class="col-12 col-md-4">
+              <div class="card p-3 border-0 shadow-sm bg-light h-100">
+                <h6 class="fw-bold text-info mb-1"><i class="bi bi-calendar-check me-1"></i> Presensi Kehadiran</h6>
+                <p class="text-muted fs-8 mb-0">Pencatatan kehadiran harian siswa saat mengakses materi.</p>
+              </div>
+            </div>
+          </div>
+        </div>
       </div>
 
     </div>
@@ -1268,6 +1307,51 @@
   </div>
 
 
+  <!-- MODAL 7: ASSESMEN & TUGAS FORMATIF/SUMATIF -->
+  <div class="modal fade" id="assessmentModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+      <div class="modal-content shadow-lg border-0 rounded-4">
+        <div class="modal-header bg-primary text-white py-3 px-4">
+          <div class="d-flex align-items-center gap-3">
+            <div class="rounded-circle bg-white text-primary p-2 fs-4">
+              <i class="bi bi-file-earmark-text-fill"></i>
+            </div>
+            <div>
+              <span class="badge bg-white text-primary fw-bold" id="assessmentBadge">Asesmen Pembelajaran</span>
+              <h5 class="modal-title fw-bold mb-0 text-white" id="assessmentModalTitle">Judul Asesmen</h5>
+            </div>
+          </div>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body p-4">
+          <div class="mb-3">
+            <h6 class="fw-bold text-dark mb-1">Petunjuk Pengerjaan:</h6>
+            <p class="text-secondary small mb-3" id="assessmentModalDesc">Silakan baca instruksi guru dengan teliti dan kerjakan soal asesmen atau latihan berikut secara mandiri.</p>
+          </div>
+          <div class="p-3 bg-light rounded-3 mb-4 border d-flex align-items-center justify-content-between flex-wrap gap-2">
+            <div>
+              <div class="fw-bold text-dark fs-7" id="assessmentMetaSubject">Mata Pelajaran</div>
+              <div class="text-muted fs-8" id="assessmentMetaGrade">Jenjang Kelas</div>
+            </div>
+            <a id="assessmentExternalLink" href="#" target="_blank" class="btn btn-primary btn-sm fw-bold px-4 py-2 shadow-sm d-flex align-items-center gap-2">
+              <i class="bi bi-box-arrow-up-right"></i> Buka Tautan Asesmen / Google Form
+            </a>
+          </div>
+          <div id="assessmentEmbedContainer" class="ratio ratio-16x9 rounded-3 overflow-hidden border bg-white shadow-sm d-none">
+            <iframe id="assessmentIframe" src="" allowfullscreen></iframe>
+          </div>
+        </div>
+        <div class="modal-footer bg-light py-2 px-4 d-flex justify-content-between">
+          <button type="button" class="btn btn-outline-secondary btn-sm fw-bold" data-bs-dismiss="modal">Tutup</button>
+          <button type="button" class="btn btn-success btn-sm fw-bold px-3" onclick="addNoteFromCurrentAssessment()">
+            <i class="bi bi-journal-plus me-1"></i> Catat Tugas Ini
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+
   <!-- JS Libraries -->
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
 
@@ -1425,7 +1509,7 @@
     let activeDetailNoteId = null;
     let currentPlayingVideo = null;
 
-    let studentModal, teacherModal, pdfModal, videoModal, changePassModal, noteEditorModal, noteDetailModal;
+    let studentModal, teacherModal, pdfModal, videoModal, changePassModal, noteEditorModal, noteDetailModal, assessmentModal;
 
     // Load Initial Data
     document.addEventListener("DOMContentLoaded", () => {
@@ -1437,6 +1521,7 @@
       const cEl = document.getElementById("changePasswordModal");
       const neEl = document.getElementById("noteEditorModal");
       const ndEl = document.getElementById("noteDetailModal");
+      const asEl = document.getElementById("assessmentModal");
 
       if (sEl) studentModal = new bootstrap.Modal(sEl);
       if (tEl) teacherModal = new bootstrap.Modal(tEl);
@@ -1463,6 +1548,7 @@
       if (cEl) changePassModal = new bootstrap.Modal(cEl);
       if (neEl) noteEditorModal = new bootstrap.Modal(neEl);
       if (ndEl) noteDetailModal = new bootstrap.Modal(ndEl);
+      if (asEl) assessmentModal = new bootstrap.Modal(asEl);
 
       restorePendingUpdateNotice();
       loadCatalogData();
@@ -2002,13 +2088,13 @@
           if (logoutBtn) logoutBtn.classList.add("d-none"); // Hide top logout for teacher, use big button
         }
 
-        // Sync Category selector tabs (📚 Buku vs 🎬 Video)
-        const chipBuku = document.getElementById("chipCategoryBuku");
-        const chipVideo = document.getElementById("chipCategoryVideo");
-        if (chipBuku && chipVideo) {
-          chipBuku.classList.toggle("active", currentCategoryFilter !== "Video");
-          chipVideo.classList.toggle("active", currentCategoryFilter === "Video");
-        }
+        // Sync Category selector tabs
+        ['Buku', 'Modul', 'Video', 'Kontekstual', 'Asesmen'].forEach(c => {
+          const chip = document.getElementById("chipCategory" + c);
+          if (chip) {
+            chip.classList.toggle("active", (currentCategoryFilter || 'Buku') === c);
+          }
+        });
       }
       switchDashboardTab(currentDashboardTab || "books");
       updateNotesBadge();
@@ -2043,14 +2129,24 @@
       renderBooks();
     }
 
+    function normalizeCategoryKey(rawCat) {
+      const cat = (rawCat || '').toString().trim().toLowerCase();
+      if (!cat || cat === 'buku' || cat === 'mp' || cat === 'materi') return 'Buku';
+      if (cat === 'modul' || cat === 'lkpd' || cat === 'handout') return 'Modul';
+      if (cat === 'video') return 'Video';
+      if (cat === 'kontekstual' || cat === 'literasi' || cat === 'bacaan') return 'Kontekstual';
+      if (cat === 'asesmen' || cat === 'tugas' || cat === 'quiz' || cat === 'kuis' || cat === 'sumatif' || cat === 'formatif') return 'Asesmen';
+      return 'Buku';
+    }
+
     function setCategoryFilter(cat, el) {
-      currentCategoryFilter = (cat && cat.toLowerCase() === 'video') ? 'Video' : 'Buku';
-      const chipBuku = document.getElementById("chipCategoryBuku");
-      const chipVideo = document.getElementById("chipCategoryVideo");
-      if (chipBuku && chipVideo) {
-        chipBuku.classList.toggle("active", currentCategoryFilter === 'Buku');
-        chipVideo.classList.toggle("active", currentCategoryFilter === 'Video');
-      }
+      currentCategoryFilter = cat || 'Buku';
+      ['Buku', 'Modul', 'Video', 'Kontekstual', 'Asesmen'].forEach(c => {
+        const chip = document.getElementById("chipCategory" + c);
+        if (chip) {
+          chip.classList.toggle("active", currentCategoryFilter === c);
+        }
+      });
       renderBooks();
     }
 
@@ -2070,8 +2166,21 @@
     function renderBooks() {
       const grid = document.getElementById("booksGrid");
       const search = document.getElementById("searchInput") ? document.getElementById("searchInput").value.toLowerCase() : "";
-      const isVideoMode = (currentCategoryFilter === 'Video');
-      const sourceList = isVideoMode ? getMergedVideoItems() : allBooks.filter(b => !isVideoItem(b));
+      
+      let sourceList = [];
+      const cat = currentCategoryFilter || 'Buku';
+      
+      if (cat === 'Video') {
+        sourceList = getMergedVideoItems();
+      } else if (cat === 'Modul') {
+        sourceList = allBooks.filter(b => !isVideoItem(b) && normalizeCategoryKey(b.category) === 'Modul');
+      } else if (cat === 'Kontekstual') {
+        sourceList = allBooks.filter(b => !isVideoItem(b) && normalizeCategoryKey(b.category) === 'Kontekstual');
+      } else if (cat === 'Asesmen') {
+        sourceList = allBooks.filter(b => !isVideoItem(b) && (normalizeCategoryKey(b.category) === 'Asesmen' || normalizeCategoryKey(b.category) === 'Tugas'));
+      } else {
+        sourceList = allBooks.filter(b => !isVideoItem(b) && (normalizeCategoryKey(b.category) === 'Buku' || normalizeCategoryKey(b.category) === 'mp'));
+      }
 
       let filtered = sourceList.filter(b => {
         const matchGrade = !currentGradeFilter || normalizeGradeForCompare(b.gradeClass) === normalizeGradeForCompare(currentGradeFilter);
@@ -2080,59 +2189,60 @@
       });
 
       if (filtered.length === 0) {
-        if (isVideoMode) {
-          grid.innerHTML = `
-            <div class="col-12 text-center py-5">
-              <div class="rounded-circle bg-danger-subtle d-inline-flex p-3 mb-2">
-                <i class="bi bi-camera-reels text-danger display-5"></i>
-              </div>
-              <h6 class="fw-bold mt-2 text-secondary">Belum Ada Video Pembelajaran</h6>
-              <p class="fs-8 text-muted">Belum ada materi video untuk ${escapeHtml(currentGradeFilter || 'jenjang ini')}. Guru dapat menambahkan tautan video YouTube atau Google Drive melalui Portal Admin.</p>
+        grid.innerHTML = `
+          <div class="col-12 text-center py-5">
+            <div class="rounded-circle bg-primary-subtle d-inline-flex p-3 mb-2">
+              <i class="bi bi-folder2-open text-primary display-5"></i>
             </div>
-          `;
-        } else {
-          const emptyHint = (currentUser && currentUser.role === "TEACHER")
-            ? `Belum ada buku untuk ${escapeHtml(currentGradeFilter || 'jenjang ini')}. Silakan pilih jenjang kelas lain atau sinkronkan dengan Portal Guru.`
-            : `Coba sinkronkan kembali dengan Portal Guru.`;
-          grid.innerHTML = `
-            <div class="col-12 text-center py-5">
-              <div class="rounded-circle bg-primary-subtle d-inline-flex p-3 mb-2">
-                <i class="bi bi-book text-primary display-5"></i>
-              </div>
-              <h6 class="fw-bold mt-2 text-secondary">Belum Ada Buku Tersedia</h6>
-              <p class="fs-8 text-muted">${emptyHint}</p>
-            </div>
-          `;
-        }
+            <h6 class="fw-bold mt-2 text-secondary">Belum Ada Materi untuk Kategori "${escapeHtml(cat)}"</h6>
+            <p class="fs-8 text-muted">Belum ada bahan ajar pada kategori ini untuk ${escapeHtml(currentGradeFilter || 'jenjang ini')}. Guru dapat menambahkan melalui Portal Admin.</p>
+          </div>
+        `;
         return;
       }
 
       grid.innerHTML = filtered.map(b => {
-        const cat = (b.category || '').toLowerCase();
-        const isItemVideo = (cat === 'video' || (b.fileUrl && (b.fileUrl.includes('youtube.com') || b.fileUrl.includes('youtu.be'))));
+        const cKey = normalizeCategoryKey(b.category);
+        const isVid = (cKey === 'Video' || isVideoItem(b));
+        const isAssess = (cKey === 'Asesmen');
+        const isMod = (cKey === 'Modul');
+        const isKont = (cKey === 'Kontekstual');
 
-        if (isItemVideo) {
-          return `
-            <div class="col-6 col-sm-6 col-md-4 col-lg-3">
-              <div class="book-card h-100 d-flex flex-column justify-content-between border-danger-subtle" onmouseenter="warmUpResource('${escapeHtml(b.fileUrl)}')" ontouchstart="warmUpResource('${escapeHtml(b.fileUrl)}')" onclick="handleBookItemClick('${escapeHtml(b.id)}')">
-                <div class="book-cover" style="background: linear-gradient(135deg, #7f1d1d 0%, #dc2626 100%);">
-                  <span class="badge bg-white text-danger fw-bold align-self-start fs-8">
-                    <i class="bi bi-play-circle-fill me-1"></i> ${escapeHtml(b.gradeClass)}
-                  </span>
-                  <div class="text-white text-center my-auto py-2">
-                    <i class="bi bi-play-circle fs-1 mb-1 d-block text-white"></i>
-                    <div class="fw-bold fs-8 text-truncate">${escapeHtml(b.title)}</div>
-                    <div class="fs-9 opacity-75">${escapeHtml(b.subject)}</div>
-                  </div>
-                </div>
-                <div class="p-2 bg-white text-center">
-                  <button class="btn btn-danger btn-sm w-100 fw-bold py-1 fs-8 shadow-sm">
-                    <i class="bi bi-play-fill me-1"></i> TONTON VIDEO
-                  </button>
-                </div>
-              </div>
-            </div>
-          `;
+        let badgeBg = 'bg-primary';
+        let badgeIcon = 'bi-book-fill';
+        let coverBg = 'linear-gradient(135deg, #1e3a8a 0%, #2563eb 100%)';
+        let btnText = 'Baca Materi';
+        let btnIcon = 'bi-book';
+        let btnClass = 'btn-outline-primary';
+
+        if (isVid) {
+          badgeBg = 'bg-danger';
+          badgeIcon = 'bi-play-circle-fill';
+          coverBg = 'linear-gradient(135deg, #7f1d1d 0%, #dc2626 100%)';
+          btnText = 'Putar Video';
+          btnIcon = 'bi-play-fill';
+          btnClass = 'btn-outline-danger';
+        } else if (isAssess) {
+          badgeBg = 'bg-success';
+          badgeIcon = 'bi-file-earmark-text-fill';
+          coverBg = 'linear-gradient(135deg, #065f46 0%, #059669 100%)';
+          btnText = 'Kerjakan Asesmen';
+          btnIcon = 'bi-pencil-square';
+          btnClass = 'btn-outline-success';
+        } else if (isMod) {
+          badgeBg = 'bg-info text-dark';
+          badgeIcon = 'bi-journal-code';
+          coverBg = 'linear-gradient(135deg, #0284c7 0%, #0369a1 100%)';
+          btnText = 'Buka Modul';
+          btnIcon = 'bi-journal-text';
+          btnClass = 'btn-outline-info';
+        } else if (isKont) {
+          badgeBg = 'bg-warning text-dark';
+          badgeIcon = 'bi-lightbulb-fill';
+          coverBg = 'linear-gradient(135deg, #d97706 0%, #b45309 100%)';
+          btnText = 'Baca Literasi';
+          btnIcon = 'bi-book-half';
+          btnClass = 'btn-outline-warning text-dark';
         }
 
         const safeId = escapeHtml(b.id);
@@ -2140,19 +2250,18 @@
         return `
           <div class="col-6 col-sm-6 col-md-4 col-lg-3">
             <div class="book-card h-100 d-flex flex-column justify-content-between" onpointerdown="prewarmBookPdf('${safeId}')" onmouseenter="prewarmBookPdf('${safeId}')" onclick="handleBookItemClick('${safeId}')">
-              <div class="book-cover">
+              <div class="book-cover" style="background: ${coverBg};">
                 <div class="d-flex justify-content-between align-items-start w-100 gap-1">
-                  <span class="badge bg-warning text-dark fw-bold fs-8">${escapeHtml(b.gradeClass)}</span>
+                  <span class="badge ${badgeBg} fw-bold fs-8"><i class="bi ${badgeIcon} me-1"></i>${escapeHtml(b.gradeClass)}</span>
                 </div>
-                <div class="text-white">
-                  <i class="bi bi-book-half fs-3 mb-1"></i>
-                  <div class="fw-bold fs-8 text-truncate">${escapeHtml(b.title)}</div>
+                <div class="text-white text-center my-auto py-2">
+                  <div class="fw-bold fs-8 text-truncate-2">${escapeHtml(b.title)}</div>
                   <div class="fs-9 opacity-75">${escapeHtml(b.subject)}</div>
                 </div>
               </div>
               <div class="p-2 bg-white text-center">
-                <button class="btn btn-primary btn-sm w-100 fw-bold py-1 fs-8 shadow-sm">
-                  <i class="bi bi-journal-bookmark me-1"></i> BACA
+                <button class="btn ${btnClass} btn-sm w-100 fw-bold py-1 fs-8 shadow-sm">
+                  <i class="bi ${btnIcon} me-1"></i> ${btnText}
                 </button>
               </div>
             </div>
@@ -2160,7 +2269,7 @@
         `;
       }).join("");
 
-      if (!isVideoMode && filtered.length > 0) {
+      if (cat === 'Buku' && filtered.length > 0) {
         scheduleIdleBookPrewarm(filtered[0]);
       }
     }
@@ -2397,11 +2506,49 @@
     function handleBookItemClick(bookId) {
       const b = getMergedVideoItems().find(item => item.id === bookId) || allBooks.find(item => item.id === bookId);
       if (!b) return;
-      if (isVideoItem(b) || allVideos.some(v => v.id === bookId)) {
+      const cKey = normalizeCategoryKey(b.category);
+      if (cKey === 'Video' || isVideoItem(b) || allVideos.some(v => v.id === bookId)) {
         openVideoPlayer(b.title, b.gradeClass, b.subject, b.fileUrl);
+      } else if (cKey === 'Asesmen') {
+        openAssessmentModal(b);
       } else {
         openPdfReader(b.title, b.gradeClass, b.fileUrl, b.id);
       }
+    }
+
+    function openAssessmentModal(b) {
+      currentPlayingAssessment = b;
+      document.getElementById("assessmentModalTitle").innerText = b.title || "Asesmen Pembelajaran";
+      document.getElementById("assessmentModalDesc").innerText = b.description || "Kerjakan soal asesmen atau latihan berikut dengan teliti.";
+      document.getElementById("assessmentMetaSubject").innerText = "Mata Pelajaran: " + (b.subject || "Umum");
+      document.getElementById("assessmentMetaGrade").innerText = "Jenjang: " + (b.gradeClass || "Kelas VII");
+      
+      const extLink = document.getElementById("assessmentExternalLink");
+      if (extLink) {
+        extLink.href = b.fileUrl || "#";
+      }
+
+      const embedContainer = document.getElementById("assessmentEmbedContainer");
+      const iframe = document.getElementById("assessmentIframe");
+      if (b.fileUrl && (b.fileUrl.includes("docs.google.com/forms") || b.fileUrl.includes("quizizz.com"))) {
+        if (embedContainer) embedContainer.classList.remove("d-none");
+        if (iframe) iframe.src = b.fileUrl;
+      } else {
+        if (embedContainer) embedContainer.classList.add("d-none");
+        if (iframe) iframe.src = "";
+      }
+
+      if (assessmentModal) assessmentModal.show();
+    }
+
+    let currentPlayingAssessment = null;
+    function addNoteFromCurrentAssessment() {
+      const title = currentPlayingAssessment ? currentPlayingAssessment.title : "Tugas Asesmen";
+      if (assessmentModal) assessmentModal.hide();
+      switchDashboardTab("notes");
+      setTimeout(() => {
+        openAddNoteModal(title, "Catatan / Pengerjaan Tugas");
+      }, 350);
     }
 
     function resolveVideoEmbedUrl(rawUrl) {
@@ -3461,29 +3608,34 @@
       currentDashboardTab = tab;
       const booksTab = document.getElementById("booksTabContent");
       const notesTab = document.getElementById("notesTabContent");
+      const lmsTab = document.getElementById("lmsTabContent");
       const btnBooks = document.getElementById("navTabBooks");
       const btnNotes = document.getElementById("navTabNotes");
+      const btnLms = document.getElementById("navTabLms");
 
       if (tab === "books") {
         if (booksTab) booksTab.classList.remove("d-none");
         if (notesTab) notesTab.classList.add("d-none");
-        if (btnBooks) {
-          btnBooks.className = "btn btn-sm rounded-pill fw-bold flex-fill py-2 text-white bg-primary shadow-sm nav-tab-btn";
-        }
-        if (btnNotes) {
-          btnNotes.className = "btn btn-sm rounded-pill fw-bold flex-fill py-2 text-secondary bg-transparent nav-tab-btn";
-        }
+        if (lmsTab) lmsTab.classList.add("d-none");
+        if (btnBooks) btnBooks.className = "btn btn-sm rounded-pill fw-bold flex-fill py-2 text-white bg-primary shadow-sm nav-tab-btn";
+        if (btnNotes) btnNotes.className = "btn btn-sm rounded-pill fw-bold flex-fill py-2 text-secondary bg-transparent nav-tab-btn";
+        if (btnLms) btnLms.className = "btn btn-sm rounded-pill fw-bold flex-fill py-2 text-secondary bg-transparent nav-tab-btn";
         renderBooks();
-      } else {
+      } else if (tab === "notes") {
         if (booksTab) booksTab.classList.add("d-none");
         if (notesTab) notesTab.classList.remove("d-none");
-        if (btnBooks) {
-          btnBooks.className = "btn btn-sm rounded-pill fw-bold flex-fill py-2 text-secondary bg-transparent nav-tab-btn";
-        }
-        if (btnNotes) {
-          btnNotes.className = "btn btn-sm rounded-pill fw-bold flex-fill py-2 text-white bg-primary shadow-sm nav-tab-btn";
-        }
+        if (lmsTab) lmsTab.classList.add("d-none");
+        if (btnBooks) btnBooks.className = "btn btn-sm rounded-pill fw-bold flex-fill py-2 text-secondary bg-transparent nav-tab-btn";
+        if (btnNotes) btnNotes.className = "btn btn-sm rounded-pill fw-bold flex-fill py-2 text-white bg-primary shadow-sm nav-tab-btn";
+        if (btnLms) btnLms.className = "btn btn-sm rounded-pill fw-bold flex-fill py-2 text-secondary bg-transparent nav-tab-btn";
         renderNotes();
+      } else if (tab === "lms") {
+        if (booksTab) booksTab.classList.add("d-none");
+        if (notesTab) notesTab.classList.add("d-none");
+        if (lmsTab) lmsTab.classList.remove("d-none");
+        if (btnBooks) btnBooks.className = "btn btn-sm rounded-pill fw-bold flex-fill py-2 text-secondary bg-transparent nav-tab-btn";
+        if (btnNotes) btnNotes.className = "btn btn-sm rounded-pill fw-bold flex-fill py-2 text-secondary bg-transparent nav-tab-btn";
+        if (btnLms) btnLms.className = "btn btn-sm rounded-pill fw-bold flex-fill py-2 text-white bg-primary shadow-sm nav-tab-btn";
       }
       updateNotesBadge();
     }
