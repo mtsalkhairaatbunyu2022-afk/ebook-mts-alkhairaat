@@ -96,14 +96,14 @@ fun WelcomeDashboardScreen(
         ) {
             Spacer(modifier = Modifier.height(12.dp))
 
-            // School Logo Wrapper
+            // School Logo Wrapper with 3D Green Gradient Theme
             Surface(
                 modifier = Modifier
-                    .size(90.dp)
-                    .shadow(8.dp, CircleShape),
-                color = Color.White,
+                    .size(92.dp)
+                    .shadow(10.dp, CircleShape),
+                color = Color(0xFF064E3B),
                 shape = CircleShape,
-                border = BorderStroke(2.dp, Color(0xFFEFF6FF))
+                border = BorderStroke(3.dp, Color.White)
             ) {
                 Image(
                     painter = painterResource(id = R.drawable.logo_alkhairaat),
@@ -362,6 +362,37 @@ fun WelcomeDashboardScreen(
             }
 
             Spacer(modifier = Modifier.height(16.dp))
+
+            // Tombol Tutup Aplikasi (Keluar total ke layar utama HP)
+            OutlinedButton(
+                onClick = {
+                    (context as? android.app.Activity)?.finishAffinity()
+                },
+                modifier = Modifier
+                    .testTag("btn_tutup_aplikasi")
+                    .height(44.dp),
+                shape = RoundedCornerShape(22.dp),
+                border = BorderStroke(1.5.dp, Color(0xFFDC2626)),
+                colors = ButtonDefaults.outlinedButtonColors(
+                    contentColor = Color(0xFFDC2626)
+                )
+            ) {
+                Icon(
+                    imageVector = Icons.Default.PowerSettingsNew,
+                    contentDescription = "Tutup Aplikasi",
+                    tint = Color(0xFFDC2626),
+                    modifier = Modifier.size(18.dp)
+                )
+                Spacer(modifier = Modifier.width(6.dp))
+                Text(
+                    text = "Tutup Aplikasi",
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 13.sp,
+                    color = Color(0xFFDC2626)
+                )
+            }
+
+            Spacer(modifier = Modifier.height(14.dp))
 
             Text(
                 text = "MTs Al-Khairaat Bunyu • Sistem E-Book Resmi",

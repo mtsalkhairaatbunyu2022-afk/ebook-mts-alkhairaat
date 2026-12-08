@@ -5,15 +5,33 @@
   "description": "Portal Admin dan Manajemen Katalog MTs Al-Khairaat Bunyu",
   "icons": [
     {
+      "src": "/logo_alkhairaat_3d_192.png",
+      "type": "image/png",
+      "sizes": "192x192",
+      "purpose": "any"
+    },
+    {
+      "src": "/logo_alkhairaat_3d.png",
+      "type": "image/png",
+      "sizes": "512x512",
+      "purpose": "any"
+    },
+    {
+      "src": "/logo_alkhairaat_3d_maskable.png",
+      "type": "image/png",
+      "sizes": "512x512",
+      "purpose": "maskable"
+    },
+    {
       "src": "/logo_alkhairaat.jpg",
       "type": "image/jpeg",
       "sizes": "192x192 512x512",
-      "purpose": "any maskable"
+      "purpose": "any"
     }
   ],
   "start_url": "/admin",
   "scope": "/admin",
-  "background_color": "#1e3a8a",
-  "theme_color": "#1e3a8a",
+  "background_color": "#064e3b",
+  "theme_color": "#064e3b",
   "display": "standalone"
 }

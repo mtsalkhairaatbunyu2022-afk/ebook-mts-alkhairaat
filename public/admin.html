@@ -7,15 +7,15 @@
   <title>Sistem Pembelajaran Terpadu MTs Al-Khairaat Bunyu - Guru</title>
   <!-- PWA Web App Manifest Khusus Portal Admin -->
   <link rel="manifest" href="/manifest-admin.json">
-  <meta name="theme-color" content="#1e3a8a">
+  <meta name="theme-color" content="#064e3b">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Portal Admin">
   <!-- Favicon / Logo Sekolah di Tab Browser -->
-  <link rel="icon" type="image/jpeg" href="/logo_alkhairaat.jpg">
-  <link rel="shortcut icon" type="image/jpeg" href="/logo_alkhairaat.jpg">
-  <link rel="apple-touch-icon" href="/logo_alkhairaat.jpg">
+  <link rel="icon" type="image/png" href="/logo_alkhairaat_3d.png">
+  <link rel="shortcut icon" type="image/png" href="/logo_alkhairaat_3d.png">
+  <link rel="apple-touch-icon" href="/logo_alkhairaat_3d.png">
   <!-- High Speed Network Preconnect for Google Drive & CDN Assets -->
   <link rel="preconnect" href="https://drive.google.com" crossorigin>
   <link rel="preconnect" href="https://docs.google.com" crossorigin>
@@ -200,10 +200,51 @@
       height: 90px;
       border-radius: 50%;
       border: 3.5px solid #ffffff;
-      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
-      background-color: #ffffff;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45), 0 0 16px rgba(16, 185, 129, 0.35);
+      background: radial-gradient(circle at 35% 35%, #15803d 0%, #064e3b 65%, #022c22 100%);
       object-fit: cover;
       flex-shrink: 0;
+      transition: transform 0.3s ease, box-shadow 0.3s ease;
+    }
+    .landing-logo:hover {
+      transform: scale(1.05) rotate(2deg);
+      box-shadow: 0 12px 32px rgba(16, 185, 129, 0.5);
+    }
+    .landing-exit-wrapper {
+      margin-top: 16px;
+      margin-bottom: 8px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      width: 100%;
+      z-index: 10;
+    }
+    .landing-exit-btn {
+      background: linear-gradient(135deg, rgba(220, 38, 38, 0.9), rgba(153, 27, 27, 0.98));
+      color: #ffffff;
+      font-weight: 700;
+      font-size: 1rem;
+      padding: 10px 32px;
+      border-radius: 50px;
+      border: 1.5px solid rgba(255, 255, 255, 0.6);
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45), 0 0 14px rgba(220, 38, 38, 0.4);
+      cursor: pointer;
+      transition: all 0.22s ease-in-out;
+      backdrop-filter: blur(8px);
+      text-decoration: none;
+      min-height: 48px;
+    }
+    .landing-exit-btn:hover {
+      background: linear-gradient(135deg, #ef4444, #b91c1c);
+      transform: translateY(-2px) scale(1.04);
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.55), 0 0 20px rgba(239, 68, 68, 0.6);
+      color: #ffffff;
+    }
+    .landing-exit-btn:active {
+      transform: scale(0.97);
     }
     .school-image-container {
       width: 95%;
@@ -328,7 +369,7 @@
         <div class="banner-fade-text">
           <img src="/assets/aistudio/image_4831d2a3.png" alt="Logo Kemenag" style="height: 30px; width: 30px; border-radius: 50%; background: white; padding: 2px; border: 2px solid white; object-fit: contain; flex-shrink: 0;">
           <img src="/assets/aistudio/image_88cddbc0.png" alt="Logo Tut Wuri Handayani" style="height: 30px; width: 30px; border-radius: 50%; background: white; padding: 2px; border: 2px solid white; object-fit: contain; flex-shrink: 0;">
-          <img src="/logo_alkhairaat.jpg" alt="Logo MTs Al-Khairaat" style="height: 30px; width: 30px; border-radius: 50%; border: 2px solid white; object-fit: cover; flex-shrink: 0;">
+          <img src="/logo_alkhairaat_3d.png" alt="Logo MTs Al-Khairaat" style="height: 30px; width: 30px; border-radius: 50%; border: 2px solid white; object-fit: cover; flex-shrink: 0;">
           <span>SISTEM PEMBELAJARAN TERPADU MTs AL-KHAIRAAT BUNYU</span>
         </div>
       </div>
@@ -338,7 +379,7 @@
       <div class="landing-logos-row">
         <img src="/assets/aistudio/image_4831d2a3.png" alt="Logo Kementerian Agama RI" class="landing-partner-logo">
         <img src="/assets/aistudio/image_88cddbc0.png" alt="Logo Tut Wuri Handayani" class="landing-partner-logo">
-        <img src="/logo_alkhairaat.jpg" alt="Logo MTs Al-Khairaat Bunyu" class="landing-logo">
+        <img src="/logo_alkhairaat_3d.png" alt="Logo MTs Al-Khairaat Bunyu" class="landing-logo">
       </div>
 
       <div class="school-image-container">
@@ -349,6 +390,14 @@
             <i class="bi bi-arrow-right"></i>
           </button>
         </div>
+      </div>
+
+      <!-- Tombol Tutup / Keluar Aplikasi (Sesuai Panah Hijau) -->
+      <div class="landing-exit-wrapper text-center">
+        <button type="button" id="btnExitLanding" class="landing-exit-btn" onclick="exitAndCloseApp()" aria-label="Tutup Aplikasi" testtag="landing_exit_app_button">
+          <i class="bi bi-x-circle-fill text-warning fs-5"></i>
+          <span>Tutup Aplikasi</span>
+        </button>
       </div>
     </div>
 
@@ -365,7 +414,7 @@
         <div class="d-flex align-items-center gap-1 flex-shrink-0">
           <img src="/assets/aistudio/image_4831d2a3.png" alt="Logo Kemenag" width="38" height="38" class="rounded-circle bg-white p-1 border border-2 border-warning shadow-sm" style="object-fit: contain;">
           <img src="/assets/aistudio/image_88cddbc0.png" alt="Logo Tut Wuri Handayani" width="38" height="38" class="rounded-circle bg-white p-1 border border-2 border-warning shadow-sm" style="object-fit: contain;">
-          <img src="/logo_alkhairaat.jpg" alt="Logo MTs Al-Khairaat" width="38" height="38" class="rounded-circle border border-2 border-warning shadow-sm" style="object-fit: cover;">
+          <img src="/logo_alkhairaat_3d.png" alt="Logo MTs Al-Khairaat" width="38" height="38" class="rounded-circle border border-2 border-warning shadow-sm" style="object-fit: cover;">
         </div>
         <span>Sistem Pembelajaran Terpadu MTs Al-Khairaat Bunyu</span>
       </a>
@@ -1325,6 +1374,85 @@
         document.getElementById('landingPageView').classList.remove('d-none');
         document.getElementById('mainManagementView').classList.add('d-none');
         window.scrollTo(0, 0);
+      }
+
+      function exitAndCloseApp() {
+        // 1. Check Android WebView / Cordova / Capacitor exitApp if available
+        if (window.navigator && window.navigator.app && typeof window.navigator.app.exitApp === 'function') {
+          window.navigator.app.exitApp();
+          return;
+        }
+        if (typeof navigator.app !== 'undefined' && typeof navigator.app.exitApp === 'function') {
+          navigator.app.exitApp();
+          return;
+        }
+
+        // 2. Try window.close() (standard for Standalone PWA installed on phone / laptop)
+        try {
+          window.open('', '_self', '');
+          window.close();
+        } catch (e) {
+          console.warn('window.close exception:', e);
+        }
+
+        // 3. Fallback for standalone window or browser tab
+        setTimeout(() => {
+          try {
+            window.close();
+          } catch(e) {}
+
+          // If still active in a regular browser tab where window.close() was restricted by browser policy:
+          if (!document.hidden) {
+            showExitNoticeModal();
+          }
+        }, 250);
+      }
+
+      function showExitNoticeModal() {
+        let modalEl = document.getElementById('exitNoticeModal');
+        if (!modalEl) {
+          const div = document.createElement('div');
+          div.id = 'exitNoticeModal';
+          div.className = 'modal fade';
+          div.setAttribute('tabindex', '-1');
+          div.setAttribute('aria-hidden', 'true');
+          div.innerHTML = `
+            <div class="modal-dialog modal-dialog-centered">
+              <div class="modal-content shadow-lg border-0 rounded-4 text-center p-3">
+                <div class="modal-body py-4">
+                  <div class="mb-3">
+                    <i class="bi bi-door-closed-fill text-danger" style="font-size: 3.5rem;"></i>
+                  </div>
+                  <h4 class="fw-bold mb-2 text-dark">Aplikasi Siap Ditutup</h4>
+                  <p class="text-muted small px-3">
+                    Sistem telah dinonaktifkan. Pada HP Anda, silakan tekan tombol <strong>Beranda (Home)</strong> atau tutup tab ini untuk kembali ke layar utama.
+                  </p>
+                  <div class="d-flex justify-content-center gap-2 mt-4">
+                    <button type="button" class="btn btn-outline-secondary rounded-pill px-4" data-bs-dismiss="modal">
+                      Kembali
+                    </button>
+                    <button type="button" class="btn btn-danger rounded-pill px-4 fw-bold" onclick="forceTabClose()">
+                      <i class="bi bi-x-circle me-1"></i> Tutup Tab
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          `;
+          document.body.appendChild(div);
+          modalEl = div;
+        }
+        const bsModal = new bootstrap.Modal(modalEl);
+        bsModal.show();
+      }
+
+      function forceTabClose() {
+        try {
+          window.close();
+        } catch(e) {}
+        try {
+          window.location.href = "about:blank";
+        } catch(e) {}
       }
 
     let importedStudents = [];

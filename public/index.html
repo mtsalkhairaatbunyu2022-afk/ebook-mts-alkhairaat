@@ -8,16 +8,16 @@
 
   <!-- PWA Web App Manifest & Fullscreen Display Rules -->
   <link rel="manifest" href="/manifest.json">
-  <meta name="theme-color" content="#1e3a8a">
+  <meta name="theme-color" content="#064e3b">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="E-Book MTs">
 
   <!-- Favicon & Icons -->
-  <link rel="icon" type="image/jpeg" href="/logo_alkhairaat.jpg">
-  <link rel="shortcut icon" type="image/jpeg" href="/logo_alkhairaat.jpg">
-  <link rel="apple-touch-icon" href="/logo_alkhairaat.jpg">
+  <link rel="icon" type="image/png" href="/logo_alkhairaat_3d.png">
+  <link rel="shortcut icon" type="image/png" href="/logo_alkhairaat_3d.png">
+  <link rel="apple-touch-icon" href="/logo_alkhairaat_3d.png">
   
   <!-- High Speed Network Preconnect & DNS-Prefetch for Fast Document & Video Opening -->
   <link rel="preconnect" href="https://drive.google.com" crossorigin>
@@ -149,10 +149,14 @@
       width: 90px;
       height: 90px;
       border-radius: 50%;
-      background: #ffffff;
+      background: radial-gradient(circle at 35% 35%, #15803d 0%, #064e3b 65%, #022c22 100%);
       padding: 3px;
-      box-shadow: 0 8px 24px rgba(30, 58, 138, 0.18);
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35), 0 0 16px rgba(16, 185, 129, 0.35);
       flex-shrink: 0;
+      transition: transform 0.3s ease;
+    }
+    .school-logo-wrapper:hover {
+      transform: scale(1.05) rotate(2deg);
     }
 
     .school-logo-img {
@@ -634,7 +638,7 @@
             <img src="/assets/aistudio/image_88cddbc0.png" alt="Logo Tut Wuri Handayani" class="partner-logo-img">
           </div>
           <div class="school-logo-wrapper">
-            <img src="/logo_alkhairaat.jpg" alt="Logo MTs Al-Khairaat Bunyu" class="school-logo-img">
+            <img src="/logo_alkhairaat_3d.png" alt="Logo MTs Al-Khairaat Bunyu" class="school-logo-img">
           </div>
         </div>
 
@@ -745,6 +749,14 @@
               </button>
             </div>
           </div>
+        </div>
+
+        <!-- Tombol Tutup / Keluar Aplikasi -->
+        <div class="text-center mt-3 pt-2">
+          <button type="button" class="btn btn-outline-danger rounded-pill px-4 py-2 fw-bold d-inline-flex align-items-center gap-2 shadow-sm" onclick="exitAndCloseApp()" aria-label="Tutup Aplikasi" style="min-height: 44px;">
+            <i class="bi bi-power fs-5"></i>
+            <span>Tutup Aplikasi</span>
+          </button>
         </div>
 
       </div>
@@ -3529,6 +3541,44 @@
         btnText.innerText = "Refresh Buku";
         alert("Gagal memperbarui katalog. Silakan coba lagi.");
       }
+    }
+
+    function exitAndCloseApp() {
+      // 1. Android WebView / Cordova exit
+      if (window.navigator && window.navigator.app && typeof window.navigator.app.exitApp === 'function') {
+        window.navigator.app.exitApp();
+        return;
+      }
+      if (typeof navigator.app !== 'undefined' && typeof navigator.app.exitApp === 'function') {
+        navigator.app.exitApp();
+        return;
+      }
+
+      // 2. Standard window.close() (for installed standalone PWA)
+      try {
+        window.open('', '_self', '');
+        window.close();
+      } catch (e) {
+        console.warn('window.close notice:', e);
+      }
+
+      // 3. Fallback for standalone window or browser tab
+      setTimeout(() => {
+        try {
+          window.close();
+        } catch(e) {}
+
+        if (!document.hidden) {
+          if (confirm("Tutup aplikasi sekarang dan kembali ke layar utama?")) {
+            try {
+              window.close();
+            } catch(e) {}
+            try {
+              window.location.href = "about:blank";
+            } catch(e) {}
+          }
+        }
+      }, 250);
     }
 
     async function checkAppUpdate() {
