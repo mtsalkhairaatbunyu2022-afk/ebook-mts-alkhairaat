@@ -4,39 +4,27 @@
   "description": "Perpustakaan Digital Terintegrasi MTs Al-Khairaat Bunyu",
   "icons": [
     {
-      "src": "/app_icon_safe_192.png?v=20261208",
+      "src": "/app_icon_safe_192.png?v=20261208b",
       "type": "image/png",
       "sizes": "192x192",
       "purpose": "any"
     },
     {
-      "src": "/app_icon_safe_512.png?v=20261208",
+      "src": "/app_icon_safe_512.png?v=20261208b",
       "type": "image/png",
       "sizes": "512x512",
       "purpose": "any"
     },
     {
-      "src": "/app_icon_safe_512.png?v=20261208",
+      "src": "/app_icon_safe_512.png?v=20261208b",
       "type": "image/png",
       "sizes": "512x512",
       "purpose": "maskable"
     },
     {
-      "src": "/logo_alkhairaat_3d_192.png",
-      "type": "image/png",
-      "sizes": "192x192",
-      "purpose": "any"
-    },
-    {
-      "src": "/logo_alkhairaat_3d.png",
+      "src": "/logo_alkhairaat_3d.png?v=20261208b",
       "type": "image/png",
       "sizes": "512x512",
-      "purpose": "any"
-    },
-    {
-      "src": "/logo_alkhairaat.jpg",
-      "type": "image/jpeg",
-      "sizes": "192x192 512x512",
       "purpose": "any"
     }
   ],
