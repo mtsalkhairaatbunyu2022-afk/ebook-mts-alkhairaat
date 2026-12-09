@@ -1,0 +1,140 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated user profile stored at /users/{userId}. Clients write FieldValue.serverTimestamp() for createdAt and updatedAt.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID of the owner." },
+        "displayName": { "type": "string", "description": "Display name of the student, teacher, or admin." },
+        "role": { "type": "string", "enum": ["STUDENT", "TEACHER", "ADMIN"] },
+        "gradeClass": { "type": "string", "description": "Student grade class or teacher subject label." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp via FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp via FieldValue.serverTimestamp()." }
+      },
+      "required": ["userId", "displayName", "role", "gradeClass", "createdAt", "updatedAt"]
+    },
+    "UserNote": {
+      "title": "UserNote",
+      "description": "Private study note stored under /users/{userId}/notes/{noteId}.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "bookId": { "type": "string" },
+        "bookTitle": { "type": "string" },
+        "pageNumber": { "type": "integer" },
+        "noteContent": { "type": "string" },
+        "tag": { "type": "string" },
+        "gradeClass": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "bookId", "bookTitle", "pageNumber", "noteContent", "gradeClass", "createdAt", "updatedAt"]
+    },
+    "CatalogItem": {
+      "title": "CatalogItem",
+      "description": "Shared E-Book, Module, Contextual Material, Assessment, or Video item in /catalog/{bookId}.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "author": { "type": "string" },
+        "subject": { "type": "string" },
+        "gradeClass": { "type": "string" },
+        "teacherOwner": { "type": "string" },
+        "year": { "type": "string" },
+        "fileUrl": { "type": "string" },
+        "category": { "type": "string", "enum": ["Buku", "Modul", "Video", "Kontekstual", "Asesmen"] },
+        "description": { "type": "string" },
+        "published": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "title", "subject", "gradeClass", "fileUrl", "category", "published", "createdAt", "updatedAt"]
+    },
+    "SchoolAccount": {
+      "title": "SchoolAccount",
+      "description": "Directory account entry managed by admin in /school_accounts/{accountId}.",
+      "type": "object",
+      "properties": {
+        "ownerUid": { "type": "string" },
+        "nama": { "type": "string" },
+        "username": { "type": "string" },
+        "kelas": { "type": "string" },
+        "role": { "type": "string", "enum": ["STUDENT", "TEACHER"] },
+        "subject": { "type": "string" },
+        "rekapUrl": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerUid", "nama", "username", "kelas", "role", "createdAt", "updatedAt"]
+    },
+    "LmsAssignment": {
+      "title": "LmsAssignment",
+      "description": "Assignment or learning task posted by teacher/admin in /lms_assignments/{assignmentId}.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "subject": { "type": "string" },
+        "gradeClass": { "type": "string" },
+        "description": { "type": "string" },
+        "attachmentUrl": { "type": "string" },
+        "youtubeUrl": { "type": "string" },
+        "dueDateText": { "type": "string" },
+        "teacherName": { "type": "string" },
+        "published": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "title", "subject", "gradeClass", "description", "teacherName", "published", "createdAt", "updatedAt"]
+    },
+    "LmsSubmission": {
+      "title": "LmsSubmission",
+      "description": "Student submission for an LMS assignment stored at /lms_submissions/{submissionId}.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "assignmentId": { "type": "string" },
+        "assignmentTitle": { "type": "string" },
+        "studentName": { "type": "string" },
+        "gradeClass": { "type": "string" },
+        "submissionType": { "type": "string", "enum": ["FILE", "IMAGE", "YOUTUBE", "LINK"] },
+        "attachmentUrl": { "type": "string" },
+        "note": { "type": "string" },
+        "status": { "type": "string", "enum": ["SUBMITTED", "GRADED"] },
+        "score": { "type": "integer" },
+        "feedback": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "assignmentId", "assignmentTitle", "studentName", "gradeClass", "submissionType", "attachmentUrl", "status", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "User profile document owned by userId."
+    },
+    "/users/{userId}/notes/{noteId}": {
+      "schema": { "$ref": "#/entities/UserNote" },
+      "description": "Per-user study notes subcollection."
+    },
+    "/catalog/{bookId}": {
+      "schema": { "$ref": "#/entities/CatalogItem" },
+      "description": "Shared library catalog items managed by admin/teachers."
+    },
+    "/school_accounts/{accountId}": {
+      "schema": { "$ref": "#/entities/SchoolAccount" },
+      "description": "Admin-managed student and teacher roster entries."
+    },
+    "/lms_assignments/{assignmentId}": {
+      "schema": { "$ref": "#/entities/LmsAssignment" },
+      "description": "LMS assignments and tasks published by teachers/admin."
+    },
+    "/lms_submissions/{submissionId}": {
+      "schema": { "$ref": "#/entities/LmsSubmission" },
+      "description": "Student assignment submissions and teacher grades."
+    }
+  }
+}

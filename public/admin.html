@@ -1130,19 +1130,130 @@
       </div>
 
       <!-- ========================================== -->
-      <!-- TAB 5: KELOLA LMS & TUGAS (SEGERA) -->
+      <!-- TAB 5: KELOLA LMS & CLOUD FIREBASE         -->
       <!-- ========================================== -->
       <div class="tab-pane fade" id="lmsAdminSection" role="tabpanel">
-        <div class="card card-custom p-4 bg-white text-center py-5">
-          <div class="rounded-circle bg-success-subtle d-inline-flex p-4 mb-3 shadow-sm">
-            <i class="bi bi-mortarboard-fill text-success display-4"></i>
+        <!-- Cloud Auth Bar -->
+        <div class="card card-custom p-4 bg-white mb-4 border-start border-4 border-success">
+          <div class="d-flex flex-wrap align-items-center justify-content-between gap-3">
+            <div>
+              <span class="badge bg-success-subtle text-success fw-bold mb-1">
+                <i class="bi bi-cloud-check-fill me-1"></i> Firebase Firestore + Google Auth
+              </span>
+              <h5 class="fw-bold text-dark mb-1">Sinkronisasi Cloud &amp; Pusat Kendali LMS</h5>
+              <div id="cloudAdminStatusText" class="text-secondary small">
+                Silakan masuk dengan akun Google Admin (<code>mtsalkhairaatbunyu2022@gmail.com</code>) untuk mengaktifkan sinkronisasi instan ke Web &amp; APK tanpa push GitHub, serta mengelola Tugas LMS &amp; Penilaian Siswa.
+              </div>
+            </div>
+            <div class="d-flex flex-wrap gap-2">
+              <button id="btnCloudGoogleLogin" type="button" class="btn btn-success fw-bold px-3 shadow-sm">
+                <i class="bi bi-google me-1"></i> Masuk Google Admin
+              </button>
+              <button id="btnCloudGoogleLogout" type="button" class="btn btn-outline-danger fw-bold px-3 d-none">
+                <i class="bi bi-box-arrow-right me-1"></i> Keluar Google
+              </button>
+            </div>
           </div>
-          <h4 class="fw-bold text-dark mb-2">Manajemen LMS &amp; Tugas Madrasah</h4>
-          <p class="text-secondary small max-w-500 mx-auto mb-4">
-            Modul administrasi guru untuk mengelola bank soal kuis, memantau pengumpulan tugas siswa, dan merekap kehadiran secara terpusat melalui Firebase akan segera diaktifkan di sini.
-          </p>
-          <div class="alert alert-success d-inline-block px-4 py-2 fs-8 fw-bold">
-            <i class="bi bi-shield-check me-1"></i> Siap Dihubungkan dengan Cloud Database Kapan Saja
+
+          <div id="cloudAdminErrorBox" class="alert alert-danger mt-3 mb-0 small d-none"></div>
+
+          <!-- Instant Sync Actions (Visible when Verified Admin Signed In) -->
+          <div id="cloudSyncActionsBar" class="mt-3 pt-3 border-top d-none">
+            <div class="d-flex flex-wrap align-items-center gap-2">
+              <button id="btnSyncCatalogCloud" type="button" class="btn btn-primary btn-sm fw-bold px-3">
+                <i class="bi bi-cloud-arrow-up-fill me-1"></i> Sinkronkan Semua Buku &amp; Video ke Firebase Cloud
+              </button>
+              <button id="btnSyncAccountsCloud" type="button" class="btn btn-outline-primary btn-sm fw-bold px-3">
+                <i class="bi bi-people-fill me-1"></i> Sinkronkan Akun Siswa &amp; Guru ke Firebase Cloud
+              </button>
+              <span id="cloudSyncFeedback" class="small fw-semibold text-success ms-1"></span>
+            </div>
+          </div>
+        </div>
+
+        <!-- LMS Management Grid (Unlocked for Verified Admin) -->
+        <div id="lmsCloudWorkspace" class="row g-4 d-none">
+          <!-- Left: Create Assignment Form -->
+          <div class="col-12 col-lg-5">
+            <div class="card card-custom p-4 bg-white h-100">
+              <h6 class="fw-bold text-primary mb-3">
+                <i class="bi bi-plus-circle-fill me-1"></i> Buat / Terbitkan Tugas LMS Baru
+              </h6>
+              <form id="lmsCreateAssignmentForm">
+                <div class="mb-2">
+                  <label class="form-label fs-8 fw-bold">Judul Tugas *</label>
+                  <input id="lmsTaskTitle" type="text" class="form-control form-control-sm" placeholder="Cth: Ringkasan Bab 2 Fikih Ibadah" required>
+                </div>
+                <div class="row g-2 mb-2">
+                  <div class="col-6">
+                    <label class="form-label fs-8 fw-bold">Mata Pelajaran *</label>
+                    <input id="lmsTaskSubject" type="text" class="form-control form-control-sm" placeholder="Cth: Fikih / IPA" required>
+                  </div>
+                  <div class="col-6">
+                    <label class="form-label fs-8 fw-bold">Target Kelas *</label>
+                    <select id="lmsTaskGrade" class="form-select form-select-sm">
+                      <option value="Semua Kelas">Semua Kelas</option>
+                      <option value="Kelas VII">Kelas VII</option>
+                      <option value="Kelas VIII">Kelas VIII</option>
+                      <option value="Kelas IX">Kelas IX</option>
+                    </select>
+                  </div>
+                </div>
+                <div class="row g-2 mb-2">
+                  <div class="col-6">
+                    <label class="form-label fs-8 fw-bold">Nama Guru Pengajar *</label>
+                    <input id="lmsTaskTeacher" type="text" class="form-control form-control-sm" placeholder="Cth: Ustadz Ahmad" required>
+                  </div>
+                  <div class="col-6">
+                    <label class="form-label fs-8 fw-bold">Batas Kumpul (Opsional)</label>
+                    <input id="lmsTaskDueDate" type="text" class="form-control form-control-sm" placeholder="Cth: Jumat, 15 Des 2026">
+                  </div>
+                </div>
+                <div class="mb-2">
+                  <label class="form-label fs-8 fw-bold">Instruksi Tugas *</label>
+                  <textarea id="lmsTaskDesc" rows="3" class="form-control form-control-sm" placeholder="Tuliskan langkah pengerjaan atau format jawaban..." required></textarea>
+                </div>
+                <div class="mb-2">
+                  <label class="form-label fs-8 fw-bold">Tautan Materi PDF / Google Drive (Opsional)</label>
+                  <input id="lmsTaskFileUrl" type="url" class="form-control form-control-sm" placeholder="https://drive.google.com/...">
+                </div>
+                <div class="mb-3">
+                  <label class="form-label fs-8 fw-bold">Tautan Video YouTube Materi (Opsional)</label>
+                  <input id="lmsTaskYoutubeUrl" type="url" class="form-control form-control-sm" placeholder="https://youtu.be/...">
+                </div>
+                <button id="btnPublishLmsTask" type="submit" class="btn btn-success btn-sm w-100 fw-bold py-2">
+                  <i class="bi bi-send-check-fill me-1"></i> Terbitkan Tugas ke Siswa
+                </button>
+              </form>
+
+              <hr class="my-4">
+              <div class="d-flex align-items-center justify-content-between mb-2">
+                <h6 class="fw-bold text-dark mb-0">Daftar Tugas Terbit</h6>
+                <span id="lmsAssignmentsCountBadge" class="badge bg-primary-subtle text-primary">0</span>
+              </div>
+              <div id="lmsPublishedTasksList" class="d-flex flex-column gap-2" style="max-height: 320px; overflow-y: auto;">
+                <div class="text-muted small py-2">Belum ada tugas diterbitkan.</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right: Student Submissions & Grading -->
+          <div class="col-12 col-lg-7">
+            <div class="card card-custom p-4 bg-white h-100">
+              <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+                <div>
+                  <h6 class="fw-bold text-dark mb-0">
+                    <i class="bi bi-journal-check text-success me-1"></i> Pengumpulan Jawaban Siswa &amp; Penilaian
+                  </h6>
+                  <small class="text-muted">Periksa tautan Google Drive, foto, atau video YouTube siswa lalu berikan nilai 0–100.</small>
+                </div>
+                <span id="lmsSubmissionsCountBadge" class="badge bg-success-subtle text-success fs-7">0 Kiriman</span>
+              </div>
+
+              <div id="lmsSubmissionsList" class="d-flex flex-column gap-3" style="max-height: 680px; overflow-y: auto;">
+                <div class="text-center text-muted py-4 small">Belum ada kiriman tugas dari siswa.</div>
+              </div>
+            </div>
           </div>
         </div>
       </div>
@@ -5957,6 +6068,281 @@ Video: Materi Nahwu Dasar Kelas VIII\tNahwu\tVIII\tGuru MTs Al-Khairaat Bunyu\th
       renderTeacherTable();
       refreshTeacherOfflineIndex();
     })();
+  </script>
+
+  <script type="module">
+    import {
+      ADMIN_EMAIL,
+      isVerifiedAdmin,
+      signInGoogle,
+      signOutGoogle,
+      watchAuth,
+      syncCatalogBatchToCloud,
+      syncSchoolAccountsToCloud,
+      saveLmsAssignment,
+      deleteLmsAssignment,
+      observePublishedAssignments,
+      observeAllSubmissionsForAdmin,
+      gradeLmsSubmission
+    } from '/firebase-lms.js';
+
+    const btnLogin = document.getElementById('btnCloudGoogleLogin');
+    const btnLogout = document.getElementById('btnCloudGoogleLogout');
+    const statusText = document.getElementById('cloudAdminStatusText');
+    const errBox = document.getElementById('cloudAdminErrorBox');
+    const syncBar = document.getElementById('cloudSyncActionsBar');
+    const workspace = document.getElementById('lmsCloudWorkspace');
+    const syncFeedback = document.getElementById('cloudSyncFeedback');
+
+    let unsubTasks = null;
+    let unsubSubs = null;
+
+    function showCloudAdminError(msg) {
+      if (!errBox) return;
+      errBox.textContent = msg;
+      errBox.classList.remove('d-none');
+    }
+
+    function clearCloudAdminError() {
+      if (!errBox) return;
+      errBox.textContent = '';
+      errBox.classList.add('d-none');
+    }
+
+    function esc(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function stopListeners() {
+      if (unsubTasks) { unsubTasks(); unsubTasks = null; }
+      if (unsubSubs) { unsubSubs(); unsubSubs = null; }
+    }
+
+    function renderPublishedTasks(list) {
+      const container = document.getElementById('lmsPublishedTasksList');
+      const badge = document.getElementById('lmsAssignmentsCountBadge');
+      if (badge) badge.textContent = String(list.length);
+      if (!container) return;
+      if (list.length === 0) {
+        container.innerHTML = `<div class="text-muted small py-2">Belum ada tugas diterbitkan.</div>`;
+        return;
+      }
+      container.innerHTML = list.map(t => `
+        <div class="border rounded-3 p-2 bg-light">
+          <div class="d-flex justify-content-between align-items-start gap-2">
+            <div>
+              <span class="badge bg-primary-subtle text-primary fs-9 mb-1">${esc(t.subject)} • ${esc(t.gradeClass)}</span>
+              <div class="fw-bold small text-dark">${esc(t.title)}</div>
+              <div class="text-muted" style="font-size: 11px;">Guru: ${esc(t.teacherName)}${t.dueDateText ? ' • Batas: ' + esc(t.dueDateText) : ''}</div>
+            </div>
+            <button type="button" class="btn btn-outline-danger btn-sm py-0 px-2 btn-delete-cloud-task" data-id="${esc(t.id)}" title="Hapus Tugas">
+              <i class="bi bi-trash"></i>
+            </button>
+          </div>
+        </div>
+      `).join('');
+
+      container.querySelectorAll('.btn-delete-cloud-task').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          const id = btn.getAttribute('data-id');
+          if (!id || !confirm('Hapus tugas LMS ini dari Cloud?')) return;
+          try {
+            await deleteLmsAssignment(id);
+          } catch (e) {
+            showCloudAdminError(e.message);
+          }
+        });
+      });
+    }
+
+    function renderAdminSubmissions(list) {
+      const container = document.getElementById('lmsSubmissionsList');
+      const badge = document.getElementById('lmsSubmissionsCountBadge');
+      if (badge) badge.textContent = `${list.length} Kiriman`;
+      if (!container) return;
+      if (list.length === 0) {
+        container.innerHTML = `<div class="text-center text-muted py-4 small">Belum ada kiriman tugas dari siswa.</div>`;
+        return;
+      }
+      container.innerHTML = list.map(s => {
+        const isGraded = s.status === 'GRADED';
+        return `
+          <div class="border rounded-3 p-3 bg-light">
+            <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-2">
+              <div>
+                <div class="fw-bold text-dark">${esc(s.studentName)} <span class="badge bg-secondary-subtle text-dark ms-1">${esc(s.gradeClass)}</span></div>
+                <div class="small text-primary fw-semibold">${esc(s.assignmentTitle)}</div>
+              </div>
+              <span class="badge ${isGraded ? 'bg-success' : 'bg-warning text-dark'}">
+                ${isGraded ? 'Nilai: ' + esc(s.score) + '/100' : 'Menunggu Nilai'}
+              </span>
+            </div>
+            ${s.note ? `<div class="small text-secondary mb-2"><strong>Catatan Siswa:</strong> ${esc(s.note)}</div>` : ''}
+            <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+              <a href="${esc(s.attachmentUrl)}" target="_blank" rel="noopener noreferrer" class="btn btn-outline-primary btn-sm fw-bold">
+                <i class="bi bi-box-arrow-up-right me-1"></i> Buka Jawaban (${esc(s.submissionType)})
+              </a>
+            </div>
+            <div class="row g-2 align-items-center pt-2 border-top">
+              <div class="col-4 col-sm-3">
+                <input type="number" min="0" max="100" class="form-control form-control-sm input-grade-score" data-id="${esc(s.id)}" value="${s.score !== undefined ? esc(s.score) : 85}" placeholder="Nilai">
+              </div>
+              <div class="col-8 col-sm-6">
+                <input type="text" class="form-control form-control-sm input-grade-feedback" data-id="${esc(s.id)}" value="${esc(s.feedback || '')}" placeholder="Komentar / Masukan guru">
+              </div>
+              <div class="col-12 col-sm-3">
+                <button type="button" class="btn btn-success btn-sm w-100 fw-bold btn-save-grade" data-id="${esc(s.id)}">
+                  <i class="bi bi-check2-circle me-1"></i> Simpan Nilai
+                </button>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      container.querySelectorAll('.btn-save-grade').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          const id = btn.getAttribute('data-id');
+          const scoreInput = container.querySelector(`.input-grade-score[data-id="${id}"]`);
+          const fbInput = container.querySelector(`.input-grade-feedback[data-id="${id}"]`);
+          const score = scoreInput ? scoreInput.value : 85;
+          const feedback = fbInput ? fbInput.value : '';
+          btn.disabled = true;
+          try {
+            await gradeLmsSubmission(id, score, feedback);
+          } catch (e) {
+            showCloudAdminError(e.message);
+          } finally {
+            btn.disabled = false;
+          }
+        });
+      });
+    }
+
+    if (btnLogin) {
+      btnLogin.addEventListener('click', async () => {
+        clearCloudAdminError();
+        btnLogin.disabled = true;
+        try {
+          await signInGoogle();
+        } catch (e) {
+          showCloudAdminError(e.message || 'Gagal login Google.');
+        } finally {
+          btnLogin.disabled = false;
+        }
+      });
+    }
+
+    if (btnLogout) {
+      btnLogout.addEventListener('click', async () => {
+        stopListeners();
+        await signOutGoogle();
+      });
+    }
+
+    document.getElementById('btnSyncCatalogCloud')?.addEventListener('click', async () => {
+      clearCloudAdminError();
+      const btn = document.getElementById('btnSyncCatalogCloud');
+      btn.disabled = true;
+      if (syncFeedback) syncFeedback.textContent = 'Mengunggah katalog ke Cloud...';
+      try {
+        const merged = [
+          ...(Array.isArray(window.catalog) ? window.catalog : (typeof catalog !== 'undefined' ? catalog : [])),
+          ...(Array.isArray(window.videoCatalog) ? window.videoCatalog : (typeof videoCatalog !== 'undefined' ? videoCatalog : []))
+        ];
+        const count = await syncCatalogBatchToCloud(merged);
+        if (syncFeedback) syncFeedback.textContent = `✅ ${count} buku & video berhasil disinkronkan ke Firebase!`;
+      } catch (e) {
+        if (syncFeedback) syncFeedback.textContent = '';
+        showCloudAdminError(e.message || 'Gagal sinkronisasi katalog ke Cloud.');
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    document.getElementById('btnSyncAccountsCloud')?.addEventListener('click', async () => {
+      clearCloudAdminError();
+      const btn = document.getElementById('btnSyncAccountsCloud');
+      btn.disabled = true;
+      if (syncFeedback) syncFeedback.textContent = 'Menyinkronkan akun siswa & guru ke Cloud...';
+      try {
+        const stu = typeof importedStudents !== 'undefined' ? importedStudents : [];
+        const tch = typeof importedTeachers !== 'undefined' ? importedTeachers : [];
+        const count = await syncSchoolAccountsToCloud([...stu, ...tch]);
+        if (syncFeedback) syncFeedback.textContent = `✅ ${count} akun siswa & guru berhasil tersimpan aman di Cloud!`;
+      } catch (e) {
+        if (syncFeedback) syncFeedback.textContent = '';
+        showCloudAdminError(e.message || 'Gagal sinkronisasi akun ke Cloud.');
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    document.getElementById('lmsCreateAssignmentForm')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      clearCloudAdminError();
+      const btn = document.getElementById('btnPublishLmsTask');
+      btn.disabled = true;
+      try {
+        await saveLmsAssignment({
+          title: document.getElementById('lmsTaskTitle').value,
+          subject: document.getElementById('lmsTaskSubject').value,
+          gradeClass: document.getElementById('lmsTaskGrade').value,
+          teacherName: document.getElementById('lmsTaskTeacher').value,
+          dueDateText: document.getElementById('lmsTaskDueDate').value,
+          description: document.getElementById('lmsTaskDesc').value,
+          attachmentUrl: document.getElementById('lmsTaskFileUrl').value,
+          youtubeUrl: document.getElementById('lmsTaskYoutubeUrl').value
+        });
+        e.target.reset();
+        if (syncFeedback) syncFeedback.textContent = '✅ Tugas baru berhasil diterbitkan ke semua siswa!';
+      } catch (err) {
+        showCloudAdminError(err.message || 'Gagal menerbitkan tugas.');
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    watchAuth((user) => {
+      stopListeners();
+      clearCloudAdminError();
+      if (!user) {
+        btnLogin?.classList.remove('d-none');
+        btnLogout?.classList.add('d-none');
+        syncBar?.classList.add('d-none');
+        workspace?.classList.add('d-none');
+        if (statusText) {
+          statusText.innerHTML = `Silakan masuk dengan akun Google Admin (<code>${ADMIN_EMAIL}</code>) untuk mengaktifkan sinkronisasi instan ke Web &amp; APK tanpa push GitHub, serta mengelola Tugas LMS &amp; Penilaian Siswa.`;
+        }
+        return;
+      }
+
+      btnLogin?.classList.add('d-none');
+      btnLogout?.classList.remove('d-none');
+
+      if (!isVerifiedAdmin(user)) {
+        syncBar?.classList.add('d-none');
+        workspace?.classList.add('d-none');
+        if (statusText) {
+          statusText.innerHTML = `Masuk sebagai <strong>${esc(user.email)}</strong>.`;
+        }
+        showCloudAdminError(`Akun ${user.email} bukan Admin utama (${ADMIN_EMAIL}). Silakan keluar lalu masuk menggunakan ${ADMIN_EMAIL}.`);
+        return;
+      }
+
+      if (statusText) {
+        statusText.innerHTML = `<span class="text-success fw-bold">Terhubung sebagai Admin Resmi:</span> ${esc(user.email)}`;
+      }
+      syncBar?.classList.remove('d-none');
+      workspace?.classList.remove('d-none');
+
+      unsubTasks = observePublishedAssignments(renderPublishedTasks, (err) => showCloudAdminError(err.message));
+      unsubSubs = observeAllSubmissionsForAdmin(renderAdminSubmissions, (err) => showCloudAdminError(err.message));
+    });
   </script>
 </body>
 </html>

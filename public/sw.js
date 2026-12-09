@@ -1,4 +1,4 @@
-const CACHE_NAME = 'ebook-mts-v2.23';
+const CACHE_NAME = 'ebook-mts-v2.24';
 const CDN_CACHE_NAME = 'ebook-mts-cdn-v2';
 
 const urlsToCache = [
@@ -6,6 +6,7 @@ const urlsToCache = [
   '/index.html',
   '/admin.html',
   '/admin',
+  '/firebase-lms.js',
   '/app_icon_safe_512.png',
   '/app_icon_safe_192.png',
   '/logo_alkhairaat_3d.png',
@@ -57,10 +58,12 @@ self.addEventListener('fetch', event => {
 
   const url = new URL(event.request.url);
 
-  // Never intercept Google Drive, Docs, YouTube, or usercontent requests
+  // Never intercept Google Drive, Docs, YouTube, Firebase, or gstatic requests
   if (
     url.hostname.includes('google.com') ||
+    url.hostname.includes('googleapis.com') ||
     url.hostname.includes('googleusercontent.com') ||
+    url.hostname.includes('firebaseapp.com') ||
     url.hostname.includes('gstatic.com') ||
     url.hostname.includes('youtube.com') ||
     url.hostname.includes('youtube-nocookie.com') ||

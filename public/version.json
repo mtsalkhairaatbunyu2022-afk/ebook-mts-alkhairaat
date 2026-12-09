@@ -1,5 +1,5 @@
 {
-  "versionCode": 11,
-  "versionName": "2.2.10",
-  "releaseNotes": "Pembaruan logo Al-Khairaat asli dengan background gelombang hijau 3D elegan dan ikon aplikasi layar depan."
+  "versionCode": 12,
+  "versionName": "2.2.11",
+  "releaseNotes": "Integrasi Cloud Firebase Firestore, Sinkronisasi Katalog Real-Time, Google Auth & Fitur LMS Tugas Siswa."
 }

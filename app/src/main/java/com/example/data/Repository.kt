@@ -83,7 +83,7 @@ class Repository(
             // Clean up any existing non-custom books to ensure fresh start
             val currentBooks = bookDao.getAllBooks().firstOrNull() ?: emptyList()
             for (cb in currentBooks) {
-                if (!cb.id.startsWith("custom_")) {
+                if (!cb.id.startsWith("custom_") && !cb.id.startsWith("cloud_")) {
                     bookDao.deleteBookById(cb.id)
                     try {
                         val f = File(context.filesDir, "${cb.id}.pdf")
@@ -378,7 +378,7 @@ class Repository(
             // Remove stale local items ONLY within their own source (catalog.json vs video.json) so books & videos never wipe each other out
             val currentBooks = bookDao.getAllBooks().firstOrNull() ?: emptyList()
             for (cb in currentBooks) {
-                if (cb.id.startsWith("custom_")) continue
+                if (cb.id.startsWith("custom_") || cb.id.startsWith("cloud_")) continue
                 val isVideo = cb.category.equals("Video", ignoreCase = true) ||
                     cb.fileUrl.contains("youtube.com", ignoreCase = true) ||
                     cb.fileUrl.contains("youtu.be", ignoreCase = true)
@@ -402,6 +402,24 @@ class Repository(
         } catch (e: Exception) {
             Log.w("Repository", "Gagal sinkronisasi katalog: ${e.message}")
             Result.failure(e)
+        }
+    }
+
+    suspend fun mergeCloudCatalogItems(items: List<CloudCatalogItem>) = withContext(Dispatchers.IO) {
+        if (items.isEmpty()) return@withContext
+        val deletedIds = getDeletedBookIds()
+        for (item in items) {
+            val rawId = item.id.trim()
+            if (rawId.isBlank() || deletedIds.contains(rawId)) continue
+            val existing = bookDao.getBookByIdSync(rawId)
+            val entity = item.toBookEntity().copy(
+                id = if (existing != null) existing.id else rawId,
+                localFilePath = existing?.localFilePath,
+                isDownloaded = existing?.isDownloaded ?: false,
+                fileSize = existing?.fileSize ?: 0L,
+                pageCount = existing?.pageCount ?: if (item.category.equals("Video", ignoreCase = true)) 1 else 100
+            )
+            bookDao.insertBook(entity)
         }
     }
 

@@ -207,6 +207,12 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    fun mergeCloudCatalog(items: List<com.example.data.CloudCatalogItem>) {
+        viewModelScope.launch {
+            repository.mergeCloudCatalogItems(items)
+        }
+    }
+
     // App Remote Update State
     var appUpdateInfo by mutableStateOf<com.example.data.AppUpdateInfo?>(null)
     var isCheckingUpdate by mutableStateOf(false)

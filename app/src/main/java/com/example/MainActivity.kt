@@ -33,9 +33,19 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.credentials.CredentialManager
+import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.APPLICATION_KEY
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
 import com.example.data.BookEntity
+import com.example.data.CloudRepository
 import com.example.ui.*
 import com.example.ui.theme.MyApplicationTheme
+import com.google.firebase.Firebase
+import com.google.firebase.auth.auth
+import com.google.firebase.firestore.FirebaseFirestore
 import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -49,6 +59,20 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
 
         setContent {
+            val context = androidx.compose.ui.platform.LocalContext.current
+            val scope = rememberCoroutineScope()
+            val credentialManager = remember(context) { CredentialManager.create(context) }
+
+            LaunchedEffect(Unit) {
+                attemptAutoSignIn(
+                    context = context,
+                    credentialManager = credentialManager,
+                    onAuthSuccess = {},
+                    onUnauthenticated = {},
+                    scope = scope
+                )
+            }
+
             // Bind system theme & VM dark mode states
             MyApplicationTheme(darkTheme = viewModel.isAppDarkMode) {
                 val authState by viewModel.authState.collectAsState()
@@ -95,6 +119,7 @@ class MainActivity : ComponentActivity() {
 
 enum class SchoolAppNavigator {
     DASHBOARD,
+    LMS,
     NOTES
 }
 
@@ -123,6 +148,8 @@ fun MainAppContent(
     var showStudentChangePasswordDialog by remember { mutableStateOf(false) }
     val isTeacher = user.role == "TEACHER" || user.role == "ADMIN"
     val isNamedStudent = !isTeacher
+    val firebaseUser by Firebase.auth.authStateFlow()
+        .collectAsStateWithLifecycle(initialValue = Firebase.auth.currentUser)
 
     LaunchedEffect(requestOpenLogin) {
         if (requestOpenLogin) {
@@ -309,6 +336,19 @@ fun MainAppContent(
                             )
 
                             NavigationBarItem(
+                                selected = currentTabSelected == SchoolAppNavigator.LMS,
+                                onClick = { currentTabSelected = SchoolAppNavigator.LMS },
+                                icon = {
+                                    Icon(
+                                        imageVector = if (currentTabSelected == SchoolAppNavigator.LMS) Icons.Default.Assignment else Icons.Outlined.Assignment,
+                                        contentDescription = "LMS & Tugas"
+                                    )
+                                },
+                                label = { Text("LMS & Tugas") },
+                                modifier = Modifier.testTag("nav_lms")
+                            )
+
+                            NavigationBarItem(
                                 selected = currentTabSelected == SchoolAppNavigator.NOTES,
                                 onClick = { currentTabSelected = SchoolAppNavigator.NOTES },
                                 icon = {
@@ -365,6 +405,39 @@ fun MainAppContent(
                                         showStudentLoginDialog = true
                                     }
                                 )
+                            }
+                            SchoolAppNavigator.LMS -> {
+                                val signedUser = firebaseUser
+                                if (signedUser == null) {
+                                    CloudAuthGateCard(
+                                        onSignedIn = {}
+                                    )
+                                } else {
+                                    val uid = signedUser.uid
+                                    key(uid) {
+                                        val cloudViewModel: CloudLmsViewModel = viewModel(
+                                            key = uid,
+                                            factory = viewModelFactory {
+                                                initializer {
+                                                    val app = checkNotNull(this[APPLICATION_KEY]) {
+                                                        "APPLICATION_KEY missing from CreationExtras"
+                                                    }
+                                                    val databaseId = app.getString(R.string.firestore_database_id)
+                                                    val db = FirebaseFirestore.getInstance(databaseId)
+                                                    CloudLmsViewModel(CloudRepository(db), uid)
+                                                }
+                                            }
+                                        )
+                                        CloudLmsScreen(
+                                            cloudViewModel = cloudViewModel,
+                                            firebaseUser = signedUser,
+                                            schoolUser = user,
+                                            onSyncCatalogToLocal = { items ->
+                                                viewModel.mergeCloudCatalog(items)
+                                            }
+                                        )
+                                    }
+                                }
                             }
                             SchoolAppNavigator.NOTES -> {
                                 NotesScreen(
