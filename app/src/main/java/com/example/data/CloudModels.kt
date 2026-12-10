@@ -44,6 +44,7 @@ data class CloudCatalogItem(
     val gradeClass: String = "Kelas VII",
     val teacherOwner: String = "Guru Sekolah",
     val year: String = "2026",
+    val pageCount: Int? = null,
     val fileUrl: String = "",
     val category: String = "Buku",
     val description: String = "",
@@ -60,12 +61,38 @@ data class CloudCatalogItem(
         teacherOwner = teacherOwner.ifBlank { "Guru Sekolah" },
         year = year.ifBlank { "2026" },
         fileUrl = fileUrl,
+        pageCount = pageCount ?: if (category.equals("Video", ignoreCase = true)) 1 else 100,
         category = category.ifBlank { "Buku" },
         description = description,
         isOcrReady = true,
         createdAt = createdAt?.toDate()?.time ?: System.currentTimeMillis()
     )
 }
+
+@Keep
+@IgnoreExtraProperties
+data class CloudSchoolAccount(
+    @DocumentId val id: String = "",
+    val ownerUid: String = "",
+    val nama: String = "",
+    val username: String = "",
+    val kelas: String = "Kelas VII",
+    val role: String = "STUDENT",
+    val subject: String? = null,
+    val rekapUrl: String? = null,
+    val passwordHash: String = "",
+    val active: Boolean = true,
+    @ServerTimestamp val createdAt: Timestamp? = null,
+    @ServerTimestamp val updatedAt: Timestamp? = null
+)
+
+@Keep
+@IgnoreExtraProperties
+data class CloudSyncState(
+    val catalogAuthoritative: Boolean = false,
+    val accountsAuthoritative: Boolean = false,
+    @ServerTimestamp val updatedAt: Timestamp? = null
+)
 
 @Keep
 @IgnoreExtraProperties

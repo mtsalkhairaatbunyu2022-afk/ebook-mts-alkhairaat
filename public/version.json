@@ -1,5 +1,5 @@
 {
-  "versionCode": 14,
-  "versionName": "2.2.13",
-  "releaseNotes": "Panduan login resmi akun kelas di Android & Web tanpa menampilkan email pribadi siswa."
+  "versionCode": 15,
+  "versionName": "2.2.14",
+  "releaseNotes": "Full Cloud Firestore: perubahan buku, video, dan akun siswa/guru dari Portal Admin langsung sinkron otomatis tanpa perlu push ke GitHub."
 }

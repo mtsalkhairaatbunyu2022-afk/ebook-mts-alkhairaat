@@ -182,6 +182,11 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     var syncStatusMessage by mutableStateOf<String?>(null)
 
     fun syncCatalogFromCloudflare() {
+        if (repository.isCloudCatalogAuthoritative) {
+            isSyncingCatalog = false
+            syncStatusMessage = "Katalog sudah sinkron otomatis dari Cloud Portal Admin."
+            return
+        }
         isSyncingCatalog = true
         syncStatusMessage = null
         viewModelScope.launch {
@@ -213,6 +218,21 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    fun applyCloudCatalog(items: List<com.example.data.CloudCatalogItem>, authoritative: Boolean) {
+        viewModelScope.launch {
+            repository.replaceOrMergeCloudCatalog(items, authoritative)
+            if (authoritative) {
+                syncStatusMessage = "Katalog Cloud sinkron (${items.size} materi dari Portal Admin)."
+            }
+        }
+    }
+
+    fun applyCloudAccounts(accounts: List<com.example.data.CloudSchoolAccount>, authoritative: Boolean) {
+        viewModelScope.launch {
+            repository.syncCloudSchoolAccounts(accounts, authoritative)
+        }
+    }
+
     // App Remote Update State
     var appUpdateInfo by mutableStateOf<com.example.data.AppUpdateInfo?>(null)
     var isCheckingUpdate by mutableStateOf(false)
@@ -220,7 +240,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     fun checkAppUpdate() {
         viewModelScope.launch {
             isCheckingUpdate = true
-            repository.checkAppUpdate(currentVersionCode = 1)
+            repository.checkAppUpdate(currentVersionCode = 15)
                 .onSuccess { info ->
                     appUpdateInfo = info
                 }

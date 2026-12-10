@@ -48,6 +48,8 @@ import com.google.firebase.auth.auth
 import com.google.firebase.firestore.FirebaseFirestore
 import java.io.File
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.withContext
 
 class MainActivity : ComponentActivity() {
@@ -62,6 +64,8 @@ class MainActivity : ComponentActivity() {
             val context = androidx.compose.ui.platform.LocalContext.current
             val scope = rememberCoroutineScope()
             val credentialManager = remember(context) { CredentialManager.create(context) }
+            val topLevelFirebaseUser by Firebase.auth.authStateFlow()
+                .collectAsStateWithLifecycle(initialValue = Firebase.auth.currentUser)
 
             LaunchedEffect(Unit) {
                 attemptAutoSignIn(
@@ -71,6 +75,29 @@ class MainActivity : ComponentActivity() {
                     onUnauthenticated = {},
                     scope = scope
                 )
+            }
+
+            val activeCloudUid = topLevelFirebaseUser?.uid
+            LaunchedEffect(activeCloudUid) {
+                if (activeCloudUid != null) {
+                    val cloudRepo = CloudRepository(context)
+                    val syncStateFlow = cloudRepo.observeSyncState(activeCloudUid)
+                        .catch { emit(com.example.data.CloudSyncState()) }
+                    val catalogFlow = cloudRepo.observePublishedCatalog(activeCloudUid)
+                        .catch { emit(emptyList()) }
+                    val accountsFlow = cloudRepo.observeActiveSchoolAccounts(activeCloudUid)
+                        .catch { emit(emptyList()) }
+                    combine(
+                        syncStateFlow,
+                        catalogFlow,
+                        accountsFlow
+                    ) { syncState, catalogItems, schoolAccounts ->
+                        Triple(syncState, catalogItems, schoolAccounts)
+                    }.collect { (syncState, catalogItems, schoolAccounts) ->
+                        viewModel.applyCloudCatalog(catalogItems, syncState.catalogAuthoritative)
+                        viewModel.applyCloudAccounts(schoolAccounts, syncState.accountsAuthoritative)
+                    }
+                }
             }
 
             // Bind system theme & VM dark mode states

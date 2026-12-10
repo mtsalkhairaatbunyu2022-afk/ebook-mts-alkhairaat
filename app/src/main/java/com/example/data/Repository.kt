@@ -35,6 +35,14 @@ class Repository(
 
     private val prefs = context.getSharedPreferences("school_ebook_prefs", Context.MODE_PRIVATE)
 
+    @Volatile
+    var isCloudCatalogAuthoritative: Boolean = false
+        private set
+
+    @Volatile
+    var isCloudAccountsAuthoritative: Boolean = false
+        private set
+
     fun getDeletedBookIds(): MutableSet<String> {
         return prefs.getStringSet("deleted_book_ids", mutableSetOf()) ?: mutableSetOf()
     }
@@ -111,6 +119,9 @@ class Repository(
     }
 
     suspend fun syncRemoteStudents(baseUrl: String): Result<Int> = withContext(Dispatchers.IO) {
+        if (isCloudAccountsAuthoritative) {
+            return@withContext Result.success(0)
+        }
         try {
             val candidateUrls = mutableListOf<String>()
             val trimmedBase = baseUrl.trim()
@@ -319,6 +330,9 @@ class Repository(
     }
 
     suspend fun syncRemoteCatalog(baseUrl: String): Result<Int> = withContext(Dispatchers.IO) {
+        if (isCloudCatalogAuthoritative) {
+            return@withContext Result.success(0)
+        }
         try {
             val (catalogArray, catalogSource) = fetchJsonArrayWithFallback(baseUrl, "catalog.json", "books")
             val (videoArray, videoSource) = fetchJsonArrayWithFallback(baseUrl, "video.json", "videos")
@@ -405,21 +419,135 @@ class Repository(
         }
     }
 
-    suspend fun mergeCloudCatalogItems(items: List<CloudCatalogItem>) = withContext(Dispatchers.IO) {
-        if (items.isEmpty()) return@withContext
-        val deletedIds = getDeletedBookIds()
+    private fun sha256AccountPassword(username: String, password: String): String {
+        val raw = "mts_alkhairaat_v1:${username.trim().lowercase()}:${password.trim()}"
+        val bytes = java.security.MessageDigest.getInstance("SHA-256").digest(raw.toByteArray(Charsets.UTF_8))
+        return bytes.joinToString("") { "%02x".format(it) }
+    }
+
+    private fun isSha256Hex(value: String): Boolean {
+        val trimmed = value.trim()
+        return trimmed.length == 64 && trimmed.all { it in '0'..'9' || it in 'a'..'f' || it in 'A'..'F' }
+    }
+
+    private fun verifyAccountPassword(user: UserEntity, enteredPassword: String): Boolean {
+        val stored = user.password.trim()
+        val cleanInput = enteredPassword.trim()
+        if (isSha256Hex(stored)) {
+            return sha256AccountPassword(user.email, cleanInput).equals(stored, ignoreCase = true) ||
+                sha256AccountPassword(user.name, cleanInput).equals(stored, ignoreCase = true)
+        }
+        return stored == cleanInput
+    }
+
+    suspend fun replaceOrMergeCloudCatalog(items: List<CloudCatalogItem>, authoritative: Boolean) = withContext(Dispatchers.IO) {
+        if (!authoritative && items.isEmpty()) return@withContext
+        if (authoritative) {
+            isCloudCatalogAuthoritative = true
+        }
+        val cloudIds = mutableSetOf<String>()
         for (item in items) {
             val rawId = item.id.trim()
-            if (rawId.isBlank() || deletedIds.contains(rawId)) continue
+            if (rawId.isBlank()) continue
+            cloudIds.add(rawId)
             val existing = bookDao.getBookByIdSync(rawId)
             val entity = item.toBookEntity().copy(
-                id = if (existing != null) existing.id else rawId,
+                id = rawId,
                 localFilePath = existing?.localFilePath,
                 isDownloaded = existing?.isDownloaded ?: false,
                 fileSize = existing?.fileSize ?: 0L,
-                pageCount = existing?.pageCount ?: if (item.category.equals("Video", ignoreCase = true)) 1 else 100
+                pageCount = item.pageCount ?: existing?.pageCount ?: if (item.category.equals("Video", ignoreCase = true)) 1 else 100
             )
             bookDao.insertBook(entity)
+        }
+        if (authoritative) {
+            val currentBooks = bookDao.getAllBooks().firstOrNull() ?: emptyList()
+            for (cb in currentBooks) {
+                if (cb.id.startsWith("custom_")) continue
+                if (!cloudIds.contains(cb.id)) {
+                    bookDao.deleteBookById(cb.id)
+                    try {
+                        val f = File(context.filesDir, "${cb.id}.pdf")
+                        if (f.exists()) f.delete()
+                    } catch (_: Exception) {}
+                }
+            }
+        }
+    }
+
+    suspend fun mergeCloudCatalogItems(items: List<CloudCatalogItem>) {
+        replaceOrMergeCloudCatalog(items, isCloudCatalogAuthoritative)
+    }
+
+    suspend fun syncCloudSchoolAccounts(accounts: List<CloudSchoolAccount>, authoritative: Boolean) = withContext(Dispatchers.IO) {
+        if (!authoritative && accounts.isEmpty()) return@withContext
+        if (authoritative) {
+            isCloudAccountsAuthoritative = true
+        }
+        val localUsers = userDao.getAllUsers().firstOrNull() ?: emptyList()
+        val cloudIds = mutableSetOf<String>()
+        val mappedUsers = mutableListOf<UserEntity>()
+
+        for (acc in accounts) {
+            val nama = acc.nama.trim()
+            val username = acc.username.trim().ifBlank { nama }
+            if (nama.isBlank() || username.isBlank()) continue
+
+            val effectiveRole = if (acc.role.equals("TEACHER", ignoreCase = true)) "TEACHER" else "STUDENT"
+            val effectiveGrade = if (effectiveRole == "TEACHER") {
+                val cleanSubject = acc.subject?.trim().orEmpty()
+                when {
+                    acc.kelas.startsWith("Mapel:") -> acc.kelas
+                    cleanSubject.isNotBlank() -> "Mapel: $cleanSubject"
+                    else -> acc.kelas.ifBlank { "Semua Kelas" }
+                }
+            } else {
+                acc.kelas.ifBlank { "Kelas VII" }
+            }
+
+            val cloudId = acc.id.trim().ifBlank {
+                "usr_${effectiveRole.lowercase()}_${username.lowercase().replace(Regex("[^a-z0-9]"), "_")}"
+            }
+            cloudIds.add(cloudId)
+
+            val existing = localUsers.firstOrNull {
+                it.id == cloudId ||
+                    (it.id != "usr_admin" && it.id != "usr_teacher" &&
+                        (it.email.equals(username, ignoreCase = true) || it.name.equals(nama, ignoreCase = true)))
+            }
+            if (existing != null && existing.id != cloudId && existing.id != "usr_admin" && existing.id != "usr_teacher") {
+                userDao.deleteUserById(existing.id)
+            }
+
+            mappedUsers.add(
+                UserEntity(
+                    id = cloudId,
+                    name = nama,
+                    email = username,
+                    role = effectiveRole,
+                    token = "cloud_account",
+                    password = acc.passwordHash.trim(),
+                    gradeClass = effectiveGrade,
+                    isLoggedIn = existing?.isLoggedIn ?: false,
+                    lastActive = existing?.lastActive ?: System.currentTimeMillis()
+                )
+            )
+        }
+
+        if (mappedUsers.isNotEmpty()) {
+            userDao.insertUsers(mappedUsers)
+        }
+
+        if (authoritative) {
+            val latestLocalUsers = userDao.getAllUsers().firstOrNull() ?: emptyList()
+            for (localUser in latestLocalUsers) {
+                if (localUser.id == "usr_admin" || localUser.id == "usr_teacher" || localUser.role == "ADMIN") {
+                    continue
+                }
+                if (!cloudIds.contains(localUser.id)) {
+                    userDao.deleteUserById(localUser.id)
+                }
+            }
         }
     }
 
@@ -565,44 +693,53 @@ class Repository(
                 return@withContext Result.success(teacherUser)
             }
 
-            // STUDENT LOGIN: Must match teacher-created account in database
-            val existingStudents = userDao.getAllStudents().firstOrNull() ?: emptyList()
-            if (existingStudents.isEmpty()) {
+            // STUDENT OR TEACHER CLOUD/ADMIN-CREATED LOGIN
+            val existingUsers = userDao.getAllUsers().firstOrNull() ?: emptyList()
+            val hasAccountRecords = existingUsers.any { it.id != "usr_admin" && it.id != "usr_teacher" }
+            if (!hasAccountRecords && !isCloudAccountsAuthoritative) {
                 syncRemoteStudents("")
             }
 
-            var studentUser = userDao.getUserByIdentifier(identifier)
+            var matchedUser = userDao.getUserByIdentifier(identifier)
                 ?: userDao.getAllUsers().firstOrNull()?.find {
-                    it.name.equals(identifier, ignoreCase = true) || it.email.equals(identifier, ignoreCase = true)
+                    it.id != "usr_admin" && it.id != "usr_teacher" &&
+                        (it.name.equals(identifier, ignoreCase = true) || it.email.equals(identifier, ignoreCase = true))
                 }
 
-            if (studentUser == null) {
+            if (matchedUser == null && !isCloudAccountsAuthoritative) {
                 syncRemoteStudents("")
-                studentUser = userDao.getUserByIdentifier(identifier)
+                matchedUser = userDao.getUserByIdentifier(identifier)
                     ?: userDao.getAllUsers().firstOrNull()?.find {
-                        it.name.equals(identifier, ignoreCase = true) || it.email.equals(identifier, ignoreCase = true)
+                        it.id != "usr_admin" && it.id != "usr_teacher" &&
+                            (it.name.equals(identifier, ignoreCase = true) || it.email.equals(identifier, ignoreCase = true))
                     }
             }
 
-            if (studentUser == null || studentUser.role != "STUDENT") {
-                throw Exception("Akun siswa '$identifier' tidak terdaftar! Nama pengguna dan kata sandi hanya dapat dibuat oleh Guru melalui Portal Admin.")
+            if (matchedUser == null || (matchedUser.role != "STUDENT" && matchedUser.role != "TEACHER")) {
+                throw Exception("Akun '$identifier' tidak terdaftar! Nama pengguna dan kata sandi hanya dikelola melalui Portal Admin.")
             }
 
-            if (studentUser.password.trim() != inputPassword) {
-                throw Exception("Kata sandi salah untuk siswa '$identifier'! Silakan periksa Kartu Login Siswa dari Guru.")
+            if (!verifyAccountPassword(matchedUser, inputPassword)) {
+                val labelPeran = if (matchedUser.role == "TEACHER") "Guru" else "Siswa"
+                throw Exception("Kata sandi salah untuk akun $labelPeran '$identifier'! Silakan periksa kartu akun dari Admin/Guru.")
             }
 
             // Login successful
-            val loggedInStudent = studentUser.copy(
+            val loggedInAccount = matchedUser.copy(
                 isLoggedIn = true,
                 lastActive = System.currentTimeMillis()
             )
 
             userDao.clearSession()
-            userDao.insertUser(loggedInStudent)
+            userDao.insertUser(loggedInAccount)
 
-            logAudit(loggedInStudent.id, loggedInStudent.name, "LOGIN", "Berhasil masuk sebagai Siswa ${loggedInStudent.gradeClass}")
-            Result.success(loggedInStudent)
+            val auditMsg = if (loggedInAccount.role == "TEACHER") {
+                "Berhasil masuk sebagai Guru (${loggedInAccount.gradeClass})"
+            } else {
+                "Berhasil masuk sebagai Siswa ${loggedInAccount.gradeClass}"
+            }
+            logAudit(loggedInAccount.id, loggedInAccount.name, "LOGIN", auditMsg)
+            Result.success(loggedInAccount)
         } catch (e: Exception) {
             Result.failure(e)
         }
@@ -651,11 +788,16 @@ class Repository(
                 throw Exception("Akun pengguna '$identifierOrId' tidak ditemukan.")
             }
 
-            if (user.password.trim() != trimmedOld) {
+            if (!verifyAccountPassword(user, trimmedOld)) {
                 throw Exception("Kata sandi lama yang Anda masukkan salah!")
             }
 
-            val updatedUser = user.copy(password = trimmedNew)
+            val nextStoredPass = if (isSha256Hex(user.password)) {
+                sha256AccountPassword(user.email, trimmedNew)
+            } else {
+                trimmedNew
+            }
+            val updatedUser = user.copy(password = nextStoredPass)
             userDao.insertUser(updatedUser)
             logAudit(user.id, user.name, "UBAH_PASSWORD", "Siswa berhasil mengubah kata sandi akun.")
             Result.success(Unit)

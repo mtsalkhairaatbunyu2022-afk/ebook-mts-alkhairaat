@@ -202,7 +202,7 @@ test("Catalog & School Accounts: verified admin writes; students read published 
   await assertFails(aliceDb.collection("catalog").get());
   await assertFails(aliceDb.collection("catalog").doc("book_draft").get());
 
-  // School accounts PII isolated strictly to admin
+  // School accounts: admin creates active roster with passwordHash; signed-in students read active only (never unfiltered), never write
   await assertSucceeds(
     adminDb.collection("school_accounts").doc("stu_1").set({
       ownerUid: ADMIN_UID,
@@ -210,12 +210,29 @@ test("Catalog & School Accounts: verified admin writes; students read published 
       username: "ahmad",
       kelas: "Kelas VII",
       role: "STUDENT",
+      passwordHash: "a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2",
+      active: true,
       createdAt: now,
       updatedAt: now,
     })
   );
+  await assertSucceeds(
+    adminDb.collection("app_config").doc("sync_state").set({
+      catalogAuthoritative: true,
+      accountsAuthoritative: true,
+      updatedAt: now,
+    })
+  );
   await assertSucceeds(adminDb.collection("school_accounts").get());
+  await assertSucceeds(aliceDb.collection("school_accounts").where("active", "==", true).get());
   await assertFails(aliceDb.collection("school_accounts").get());
+  await assertSucceeds(aliceDb.collection("app_config").doc("sync_state").get());
+  await assertFails(
+    aliceDb.collection("app_config").doc("sync_state").set({
+      catalogAuthoritative: false,
+      updatedAt: now,
+    })
+  );
 });
 
 test("LMS Assignments & Submissions: parent gate, student upload, grading & terminal locking", async () => {

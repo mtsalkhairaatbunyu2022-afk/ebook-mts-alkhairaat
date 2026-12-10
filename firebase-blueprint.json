@@ -43,6 +43,7 @@
         "gradeClass": { "type": "string" },
         "teacherOwner": { "type": "string" },
         "year": { "type": "string" },
+        "pageCount": { "type": "integer" },
         "fileUrl": { "type": "string" },
         "category": { "type": "string", "enum": ["Buku", "Modul", "Video", "Kontekstual", "Asesmen"] },
         "description": { "type": "string" },
@@ -64,10 +65,23 @@
         "role": { "type": "string", "enum": ["STUDENT", "TEACHER"] },
         "subject": { "type": "string" },
         "rekapUrl": { "type": "string" },
+        "passwordHash": { "type": "string" },
+        "active": { "type": "boolean" },
         "createdAt": { "type": "string", "format": "date-time" },
         "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["ownerUid", "nama", "username", "kelas", "role", "createdAt", "updatedAt"]
+    },
+    "SyncState": {
+      "title": "SyncState",
+      "description": "Cloud authority flags in /app_config/{configId}.",
+      "type": "object",
+      "properties": {
+        "catalogAuthoritative": { "type": "boolean" },
+        "accountsAuthoritative": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["updatedAt"]
     },
     "ClassAccount": {
       "title": "ClassAccount",
@@ -153,6 +167,10 @@
     "/lms_submissions/{submissionId}": {
       "schema": { "$ref": "#/entities/LmsSubmission" },
       "description": "Student assignment submissions and teacher grades."
+    },
+    "/app_config/{configId}": {
+      "schema": { "$ref": "#/entities/SyncState" },
+      "description": "Cloud authority flags controlled by admin."
     }
   }
 }

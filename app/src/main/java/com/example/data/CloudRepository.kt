@@ -58,6 +58,37 @@ class CloudRepository(
             }
     }
 
+    fun observeSyncState(uid: String): Flow<CloudSyncState> {
+        if (uid.isBlank() || auth.currentUser?.uid != uid) return flowOf(CloudSyncState())
+        val path = "app_config/sync_state"
+        return db.collection("app_config").document("sync_state")
+            .snapshots()
+            .map { snapshot ->
+                if (snapshot.exists()) {
+                    snapshot.toObject(CloudSyncState::class.java) ?: CloudSyncState()
+                } else {
+                    CloudSyncState()
+                }
+            }
+            .catch { error ->
+                logAndRethrowSnapshotError(error, OperationType.GET, path, uid)
+            }
+    }
+
+    fun observeActiveSchoolAccounts(uid: String): Flow<List<CloudSchoolAccount>> {
+        if (uid.isBlank() || auth.currentUser?.uid != uid) return flowOf(emptyList())
+        val path = "school_accounts"
+        return db.collection(path)
+            .whereEqualTo("active", true)
+            .snapshots()
+            .map { snapshot ->
+                snapshot.toObjects(CloudSchoolAccount::class.java, DocumentSnapshot.ServerTimestampBehavior.ESTIMATE)
+            }
+            .catch { error ->
+                logAndRethrowSnapshotError(error, OperationType.LIST, path, uid)
+            }
+    }
+
     fun observePublishedAssignments(uid: String): Flow<List<CloudLmsAssignment>> {
         if (uid.isBlank() || auth.currentUser?.uid != uid) return flowOf(emptyList())
         val path = "lms_assignments"

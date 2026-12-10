@@ -127,14 +127,49 @@ export async function syncUserProfile({ displayName, role = "STUDENT", gradeClas
 }
 
 // ==========================================
+// PASSWORD HASHING & CLOUD SYNC STATE
+// ==========================================
+
+export async function hashAccountPassword(username, password) {
+  const raw = `mts_alkhairaat_v1:${String(username || "").trim().toLowerCase()}:${String(password || "").trim()}`;
+  const data = new TextEncoder().encode(raw);
+  const hashBuffer = await crypto.subtle.digest("SHA-256", data);
+  const hashArray = Array.from(new Uint8Array(hashBuffer));
+  return hashArray.map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+export async function markSyncState({ catalogAuthoritative, accountsAuthoritative } = {}) {
+  const user = auth.currentUser;
+  if (!isVerifiedAdmin(user)) return;
+  const payload = { updatedAt: serverTimestamp() };
+  if (typeof catalogAuthoritative === "boolean") payload.catalogAuthoritative = catalogAuthoritative;
+  if (typeof accountsAuthoritative === "boolean") payload.accountsAuthoritative = accountsAuthoritative;
+  await setDoc(doc(db, "app_config", "sync_state"), payload, { merge: true });
+}
+
+export function observeSyncState(onData, onError) {
+  if (!auth.currentUser) return () => {};
+  return onSnapshot(
+    doc(db, "app_config", "sync_state"),
+    (snap) => {
+      onData(snap.exists() ? snap.data() : { catalogAuthoritative: false, accountsAuthoritative: false });
+    },
+    (err) => {
+      if (onError) onError(err);
+    }
+  );
+}
+
+// ==========================================
 // CATALOG CLOUD SYNC (Admin -> Firestore -> App)
 // ==========================================
 
-export async function syncCatalogBatchToCloud(items = []) {
+export async function syncCatalogBatchToCloud(items = [], { replaceAll = true } = {}) {
   const user = auth.currentUser;
   if (!isVerifiedAdmin(user)) {
     throw new Error(`Hanya akun Admin (${ADMIN_EMAIL}) yang dapat menyinkronkan katalog ke Cloud.`);
   }
+  const activeIds = new Set();
   let synced = 0;
   for (const item of items) {
     const title = String(item.title || "").trim().slice(0, 200);
@@ -142,8 +177,11 @@ export async function syncCatalogBatchToCloud(items = []) {
     if (!title || !fileUrl) continue;
 
     const id = sanitizeDocId(item.id || `cat_${title}`, "cat");
+    activeIds.add(id);
     const ref = doc(db, "catalog", id);
     const snap = await getDoc(ref);
+    const parsedPages = parseInt(item.pageCount, 10);
+    const safePages = Number.isFinite(parsedPages) && parsedPages >= 0 && parsedPages <= 5000 ? parsedPages : undefined;
 
     const payloadBase = stripUndefined({
       title,
@@ -152,6 +190,7 @@ export async function syncCatalogBatchToCloud(items = []) {
       gradeClass: String(item.gradeClass || "Kelas VII").trim().slice(0, 60) || "Kelas VII",
       teacherOwner: String(item.teacherOwner || "Guru Sekolah").trim().slice(0, 120) || undefined,
       year: String(item.year || "2026").trim().slice(0, 20) || undefined,
+      pageCount: safePages,
       fileUrl,
       category: normalizeCatalogCategory(item.category, fileUrl),
       description: String(item.description || "").trim().slice(0, 1500) || undefined,
@@ -170,6 +209,16 @@ export async function syncCatalogBatchToCloud(items = []) {
     }
     synced++;
   }
+
+  if (replaceAll) {
+    const existingSnap = await getDocs(collection(db, "catalog"));
+    for (const d of existingSnap.docs) {
+      if (!activeIds.has(d.id)) {
+        await deleteDoc(doc(db, "catalog", d.id));
+      }
+    }
+  }
+  await markSyncState({ catalogAuthoritative: true });
   return synced;
 }
 
@@ -177,6 +226,7 @@ export async function deleteCatalogItemFromCloud(itemId) {
   const user = auth.currentUser;
   if (!isVerifiedAdmin(user)) throw new Error("Hanya Admin yang dapat menghapus item katalog Cloud.");
   await deleteDoc(doc(db, "catalog", sanitizeDocId(itemId, "cat")));
+  await markSyncState({ catalogAuthoritative: true });
 }
 
 export function observePublishedCatalog(onData, onError) {
@@ -195,14 +245,15 @@ export function observePublishedCatalog(onData, onError) {
 }
 
 // ==========================================
-// SCHOOL ACCOUNTS CLOUD SYNC (Admin Only)
+// SCHOOL ACCOUNTS CLOUD SYNC (Admin -> Firestore -> App)
 // ==========================================
 
-export async function syncSchoolAccountsToCloud(accounts = []) {
+export async function syncSchoolAccountsToCloud(accounts = [], { replaceAll = true } = {}) {
   const user = auth.currentUser;
   if (!isVerifiedAdmin(user)) {
     throw new Error(`Hanya akun Admin (${ADMIN_EMAIL}) yang dapat menyinkronkan akun siswa/guru ke Cloud.`);
   }
+  const activeIds = new Set();
   let synced = 0;
   for (const acc of accounts) {
     const nama = String(acc.nama || "").trim().slice(0, 120);
@@ -212,8 +263,12 @@ export async function syncSchoolAccountsToCloud(accounts = []) {
 
     const role = String(acc.role || "").toUpperCase() === "TEACHER" ? "TEACHER" : "STUDENT";
     const id = sanitizeDocId(acc.id || `${role.toLowerCase()}_${username}`, role.toLowerCase());
+    activeIds.add(id);
     const ref = doc(db, "school_accounts", id);
     const snap = await getDoc(ref);
+
+    const rawPass = String(acc.password || (role === "TEACHER" ? "guru2026" : "2026")).trim();
+    const passwordHash = await hashAccountPassword(username, rawPass);
 
     const payloadBase = stripUndefined({
       nama,
@@ -222,6 +277,8 @@ export async function syncSchoolAccountsToCloud(accounts = []) {
       role,
       subject: String(acc.subject || "").trim().slice(0, 120) || undefined,
       rekapUrl: String(acc.rekapUrl || "").trim().slice(0, 1000) || undefined,
+      passwordHash,
+      active: true,
       updatedAt: serverTimestamp()
     });
 
@@ -236,7 +293,39 @@ export async function syncSchoolAccountsToCloud(accounts = []) {
     }
     synced++;
   }
+
+  if (replaceAll) {
+    const existingSnap = await getDocs(collection(db, "school_accounts"));
+    for (const d of existingSnap.docs) {
+      if (!activeIds.has(d.id)) {
+        await deleteDoc(doc(db, "school_accounts", d.id));
+      }
+    }
+  }
+  await markSyncState({ accountsAuthoritative: true });
   return synced;
+}
+
+export async function deleteSchoolAccountFromCloud(accountId) {
+  const user = auth.currentUser;
+  if (!isVerifiedAdmin(user)) throw new Error("Hanya Admin yang dapat menghapus akun sekolah di Cloud.");
+  await deleteDoc(doc(db, "school_accounts", sanitizeDocId(accountId, "acc")));
+  await markSyncState({ accountsAuthoritative: true });
+}
+
+export function observeActiveSchoolAccounts(onData, onError) {
+  if (!auth.currentUser) return () => {};
+  const q = query(collection(db, "school_accounts"), where("active", "==", true));
+  return onSnapshot(
+    q,
+    (snapshot) => {
+      const list = snapshot.docs.map((d) => ({ id: d.id, ...d.data() }));
+      onData(list);
+    },
+    (err) => {
+      if (onError) onError(err);
+    }
+  );
 }
 
 export async function fetchSchoolAccountsFromCloud() {

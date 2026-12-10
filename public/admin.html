@@ -436,6 +436,19 @@
 
   <div class="container my-4">
 
+    <!-- Global Full-Cloud Auto-Sync Status Banner -->
+    <div id="globalCloudAutoSyncBanner" class="alert alert-warning border-warning d-flex flex-wrap align-items-center justify-content-between gap-2 shadow-sm rounded-3 mb-3 py-2 px-3">
+      <div class="small fw-semibold" id="globalCloudAutoSyncText">
+        <i class="bi bi-cloud-slash-fill me-1"></i> Mode Lokal: Klik <strong>Hubungkan Google Admin</strong> agar setiap tambah/edit/hapus buku, video, siswa, &amp; guru otomatis tersinkron ke aplikasi tanpa GitHub.
+      </div>
+      <div class="d-flex gap-2 align-items-center">
+        <span id="globalCloudLiveProgress" class="small fw-bold text-primary d-none"></span>
+        <button id="btnGlobalCloudLogin" type="button" class="btn btn-success btn-sm fw-bold">
+          <i class="bi bi-google me-1"></i> Hubungkan Google Admin
+        </button>
+      </div>
+    </div>
+
     <!-- Top Navigation Tabs: 1. Kelola Katalog Buku, 2. Kelola Video, 3. Impor Massal Siswa, 4. Impor Massal Guru, 5. Ruang Baca Guru -->
     <ul class="nav nav-tabs mb-4 bg-white p-2 rounded-3 shadow-sm" id="guruTabs" role="tablist">
       <li class="nav-item" role="presentation">
@@ -3327,12 +3340,20 @@
 
       // Also refresh the Teacher Bookshelf tab
       renderTeacherBookshelf();
+      if (window.__adminBootCompleted && typeof window.cloudAdminAutoSyncCatalog === 'function') {
+        window.cloudAdminAutoSyncCatalog();
+      }
     }
 
     function deleteBook(index) {
       if (confirm(`Hapus "${catalog[index].title}" dari katalog?`)) {
         const removed = catalog.splice(index, 1)[0];
-        if (removed && removed.id) explicitlyDeletedIds.add(removed.id);
+        if (removed && removed.id) {
+          explicitlyDeletedIds.add(removed.id);
+          if (window.__adminBootCompleted && typeof window.cloudAdminDeleteCatalogItem === 'function') {
+            window.cloudAdminDeleteCatalogItem(removed.id);
+          }
+        }
         updateView();
       }
     }
@@ -3387,12 +3408,20 @@
       }
 
       renderTeacherBookshelf();
+      if (window.__adminBootCompleted && typeof window.cloudAdminAutoSyncCatalog === 'function') {
+        window.cloudAdminAutoSyncCatalog();
+      }
     }
 
     function deleteVideo(index) {
       if (confirm(`Hapus "${videoCatalog[index].title}" dari daftar video.json?`)) {
         const removed = videoCatalog.splice(index, 1)[0];
-        if (removed && removed.id) explicitlyDeletedVideoIds.add(removed.id);
+        if (removed && removed.id) {
+          explicitlyDeletedVideoIds.add(removed.id);
+          if (window.__adminBootCompleted && typeof window.cloudAdminDeleteCatalogItem === 'function') {
+            window.cloudAdminDeleteCatalogItem(removed.id);
+          }
+        }
         updateVideoView();
       }
     }
@@ -4583,6 +4612,9 @@ Video: Materi Nahwu Dasar Kelas VIII\tNahwu\tVIII\tGuru MTs Al-Khairaat Bunyu\th
       } catch (e) {
         console.warn('Gagal menyimpan data siswa ke localStorage:', e);
       }
+      if (window.__adminBootCompleted && typeof window.cloudAdminAutoSyncAccounts === 'function') {
+        window.cloudAdminAutoSyncAccounts();
+      }
     }
 
     function saveTeachersToStorage() {
@@ -4591,6 +4623,9 @@ Video: Materi Nahwu Dasar Kelas VIII\tNahwu\tVIII\tGuru MTs Al-Khairaat Bunyu\th
         localStorage.setItem('guru_teachers_has_saved', 'true');
       } catch (e) {
         console.warn('Gagal menyimpan data guru ke localStorage:', e);
+      }
+      if (window.__adminBootCompleted && typeof window.cloudAdminAutoSyncAccounts === 'function') {
+        window.cloudAdminAutoSyncAccounts();
       }
     }
 
@@ -4914,6 +4949,10 @@ Video: Materi Nahwu Dasar Kelas VIII\tNahwu\tVIII\tGuru MTs Al-Khairaat Bunyu\th
         sortAndRenumberStudents();
         renderStudentTable();
         saveStudentsToStorage();
+        if (window.__adminBootCompleted && typeof window.cloudAdminDeleteAccount === 'function') {
+          const accId = target.id || ('student_' + String(target.username || target.nama || '').trim());
+          window.cloudAdminDeleteAccount(accId);
+        }
       }
     }
 
@@ -5276,10 +5315,14 @@ Video: Materi Nahwu Dasar Kelas VIII\tNahwu\tVIII\tGuru MTs Al-Khairaat Bunyu\th
 
     function deleteTeacher(index) {
       if (confirm(`Hapus akun guru "${importedTeachers[index].nama}"?`)) {
-        importedTeachers.splice(index, 1);
+        const target = importedTeachers.splice(index, 1)[0];
         importedTeachers.forEach((t, idx) => t.no = idx + 1);
         renderTeacherTable();
         saveTeachersToStorage();
+        if (window.__adminBootCompleted && target && typeof window.cloudAdminDeleteAccount === 'function') {
+          const accId = target.id || ('teacher_' + String(target.username || target.nama || '').trim());
+          window.cloudAdminDeleteAccount(accId);
+        }
       }
     }
 
@@ -6137,18 +6180,22 @@ Video: Materi Nahwu Dasar Kelas VIII\tNahwu\tVIII\tGuru MTs Al-Khairaat Bunyu\th
       renderStudentTable();
       renderTeacherTable();
       refreshTeacherOfflineIndex();
+      window.__adminBootCompleted = true;
     })();
   </script>
 
   <script type="module">
     import {
       ADMIN_EMAIL,
+      auth,
       isVerifiedAdmin,
       signInGoogle,
       signOutGoogle,
       watchAuth,
       syncCatalogBatchToCloud,
+      deleteCatalogItemFromCloud,
       syncSchoolAccountsToCloud,
+      deleteSchoolAccountFromCloud,
       saveLmsAssignment,
       deleteLmsAssignment,
       observePublishedAssignments,
@@ -6452,14 +6499,112 @@ Video: Materi Nahwu Dasar Kelas VIII\tNahwu\tVIII\tGuru MTs Al-Khairaat Bunyu\th
       }
     });
 
+    const globalBanner = document.getElementById('globalCloudAutoSyncBanner');
+    const globalBannerText = document.getElementById('globalCloudAutoSyncText');
+    const globalLiveProgress = document.getElementById('globalCloudLiveProgress');
+    const btnGlobalLogin = document.getElementById('btnGlobalCloudLogin');
+
+    btnGlobalLogin?.addEventListener('click', async () => {
+      clearCloudAdminError();
+      btnGlobalLogin.disabled = true;
+      try {
+        await signInGoogle();
+      } catch (e) {
+        showCloudAdminError(e.message || 'Gagal login Google Admin.');
+      } finally {
+        btnGlobalLogin.disabled = false;
+      }
+    });
+
+    function setGlobalSyncProgress(text) {
+      if (!globalLiveProgress) return;
+      if (!text) {
+        globalLiveProgress.textContent = '';
+        globalLiveProgress.classList.add('d-none');
+      } else {
+        globalLiveProgress.textContent = text;
+        globalLiveProgress.classList.remove('d-none');
+      }
+    }
+
+    let catalogAutoSyncTimer = null;
+    let accountsAutoSyncTimer = null;
+
+    window.cloudAdminAutoSyncCatalog = function () {
+      const user = auth.currentUser;
+      if (!isVerifiedAdmin(user)) return;
+      clearTimeout(catalogAutoSyncTimer);
+      setGlobalSyncProgress('⏳ Menyinkronkan buku/video ke Cloud...');
+      catalogAutoSyncTimer = setTimeout(async () => {
+        try {
+          const merged = [
+            ...(Array.isArray(window.catalog) ? window.catalog : (typeof catalog !== 'undefined' ? catalog : [])),
+            ...(Array.isArray(window.videoCatalog) ? window.videoCatalog : (typeof videoCatalog !== 'undefined' ? videoCatalog : []))
+          ];
+          const count = await syncCatalogBatchToCloud(merged, { replaceAll: true });
+          setGlobalSyncProgress(`✅ ${count} materi tersinkron otomatis ke Cloud`);
+          if (syncFeedback) syncFeedback.textContent = `✅ ${count} buku & video tersinkron otomatis ke Firebase Cloud!`;
+        } catch (e) {
+          setGlobalSyncProgress('');
+          showCloudAdminError(e.message || 'Gagal sinkronisasi otomatis katalog.');
+        }
+      }, 450);
+    };
+
+    window.cloudAdminDeleteCatalogItem = async function (itemId) {
+      const user = auth.currentUser;
+      if (!isVerifiedAdmin(user) || !itemId) return;
+      try {
+        await deleteCatalogItemFromCloud(itemId);
+      } catch (e) {
+        console.warn('Cloud delete catalog item error:', e);
+      }
+    };
+
+    window.cloudAdminAutoSyncAccounts = function () {
+      const user = auth.currentUser;
+      if (!isVerifiedAdmin(user)) return;
+      clearTimeout(accountsAutoSyncTimer);
+      setGlobalSyncProgress('⏳ Menyinkronkan akun siswa & guru ke Cloud...');
+      accountsAutoSyncTimer = setTimeout(async () => {
+        try {
+          const stu = typeof importedStudents !== 'undefined' ? importedStudents : [];
+          const tch = typeof importedTeachers !== 'undefined' ? importedTeachers : [];
+          const count = await syncSchoolAccountsToCloud([...stu, ...tch], { replaceAll: true });
+          setGlobalSyncProgress(`✅ ${count} akun siswa & guru tersinkron otomatis ke Cloud`);
+          if (syncFeedback) syncFeedback.textContent = `✅ ${count} akun siswa & guru tersinkron otomatis ke Firebase Cloud!`;
+        } catch (e) {
+          setGlobalSyncProgress('');
+          showCloudAdminError(e.message || 'Gagal sinkronisasi otomatis akun.');
+        }
+      }, 450);
+    };
+
+    window.cloudAdminDeleteAccount = async function (accountId) {
+      const user = auth.currentUser;
+      if (!isVerifiedAdmin(user) || !accountId) return;
+      try {
+        await deleteSchoolAccountFromCloud(accountId);
+      } catch (e) {
+        console.warn('Cloud delete account error:', e);
+      }
+    };
+
     watchAuth((user) => {
       stopListeners();
       clearCloudAdminError();
+      setGlobalSyncProgress('');
       if (!user) {
         btnLogin?.classList.remove('d-none');
         btnLogout?.classList.add('d-none');
         syncBar?.classList.add('d-none');
         workspace?.classList.add('d-none');
+        globalBanner?.classList.remove('alert-success', 'border-success');
+        globalBanner?.classList.add('alert-warning', 'border-warning');
+        btnGlobalLogin?.classList.remove('d-none');
+        if (globalBannerText) {
+          globalBannerText.innerHTML = `<i class="bi bi-cloud-slash-fill me-1"></i> Mode Lokal: Klik <strong>Hubungkan Google Admin</strong> agar setiap tambah/edit/hapus buku, video, siswa, &amp; guru otomatis tersinkron ke aplikasi tanpa GitHub.`;
+        }
         if (statusText) {
           statusText.innerHTML = `Silakan masuk dengan akun Google Admin (<code>${ADMIN_EMAIL}</code>) untuk mengaktifkan sinkronisasi instan ke Web &amp; APK tanpa push GitHub, serta mengelola Tugas LMS &amp; Penilaian Siswa.`;
         }
@@ -6472,11 +6617,24 @@ Video: Materi Nahwu Dasar Kelas VIII\tNahwu\tVIII\tGuru MTs Al-Khairaat Bunyu\th
       if (!isVerifiedAdmin(user)) {
         syncBar?.classList.add('d-none');
         workspace?.classList.add('d-none');
+        globalBanner?.classList.remove('alert-success', 'border-success');
+        globalBanner?.classList.add('alert-danger', 'border-danger');
+        btnGlobalLogin?.classList.remove('d-none');
+        if (globalBannerText) {
+          globalBannerText.innerHTML = `<i class="bi bi-exclamation-triangle-fill me-1"></i> Akun <strong>${esc(user.email)}</strong> bukan Admin utama (${ADMIN_EMAIL}).`;
+        }
         if (statusText) {
           statusText.innerHTML = `Masuk sebagai <strong>${esc(user.email)}</strong>.`;
         }
         showCloudAdminError(`Akun ${user.email} bukan Admin utama (${ADMIN_EMAIL}). Silakan keluar lalu masuk menggunakan ${ADMIN_EMAIL}.`);
         return;
+      }
+
+      globalBanner?.classList.remove('alert-warning', 'border-warning', 'alert-danger', 'border-danger');
+      globalBanner?.classList.add('alert-success', 'border-success');
+      btnGlobalLogin?.classList.add('d-none');
+      if (globalBannerText) {
+        globalBannerText.innerHTML = `<i class="bi bi-cloud-check-fill me-1"></i> <strong>Mode Full Cloud Aktif (${esc(user.email)}):</strong> Tambah, Edit, &amp; Hapus bahan ajar maupun akun siswa/guru otomatis langsung terupdate ke Aplikasi Siswa &amp; Guru tanpa GitHub!`;
       }
 
       if (statusText) {

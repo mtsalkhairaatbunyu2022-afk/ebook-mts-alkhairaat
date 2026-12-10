@@ -651,9 +651,22 @@
         </p>
 
         <!-- Official Badge -->
-        <span class="badge bg-primary-subtle text-primary border border-primary-subtle px-3 py-2 rounded-pill fw-bold fs-7 mb-4">
+        <span class="badge bg-primary-subtle text-primary border border-primary-subtle px-3 py-2 rounded-pill fw-bold fs-7 mb-3">
           <i class="bi bi-shield-check me-1"></i> Akses Resmi Akun Sekolah
         </span>
+
+        <!-- Full Cloud Connection Bar on Welcome Screen -->
+        <div id="welcomeCloudStatusCard" class="card border-0 shadow-sm bg-light rounded-4 p-2 px-3 mb-3 mx-auto" style="max-width: 560px;">
+          <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 text-start">
+            <div class="small" id="welcomeCloudStatusText">
+              <span class="fw-bold text-primary"><i class="bi bi-cloud-arrow-down-fill me-1"></i> Hubungkan Akun Kelas Resmi</span>
+              <span class="d-block text-muted" style="font-size: 0.72rem;">Agar daftar akun siswa, guru, buku, &amp; tugas selalu terbaru dari Portal Admin.</span>
+            </div>
+            <button id="btnWelcomeCloudLogin" type="button" class="btn btn-primary btn-sm fw-bold rounded-pill px-3 flex-shrink-0">
+              <i class="bi bi-google me-1"></i> Hubungkan
+            </button>
+          </div>
+        </div>
 
         <h6 class="fw-bold text-dark mb-3">Pilih Peran Login Anda</h6>
       </div>
@@ -1772,7 +1785,7 @@
         ]);
 
         let fetchedFromServer = false;
-        if (catalogResult.status === "fulfilled" && catalogResult.value.ok) {
+        if (!window.__cloudCatalogAuthoritativeActive && catalogResult.status === "fulfilled" && catalogResult.value.ok) {
           const remoteBooks = await catalogResult.value.json();
           if (Array.isArray(remoteBooks)) {
             allBooks = remoteBooks;
@@ -1785,7 +1798,7 @@
           }
         }
 
-        if (videoResult.status === "fulfilled" && videoResult.value.ok) {
+        if (!window.__cloudCatalogAuthoritativeActive && videoResult.status === "fulfilled" && videoResult.value.ok) {
           const remoteVideos = await videoResult.value.json();
           if (Array.isArray(remoteVideos)) {
             allVideos = remoteVideos;
@@ -1823,21 +1836,23 @@
 
     async function loadUsersData() {
       try {
-        // Fetch students
-        const resStu = await fetch("/students.json?t=" + Date.now());
-        if (resStu.ok) {
-          const students = await resStu.json();
-          if (Array.isArray(students)) {
-            studentsList = students.filter(u => u.role === "STUDENT");
+        if (!window.__cloudAccountsAuthoritativeActive) {
+          // Fetch students fallback from static JSON
+          const resStu = await fetch("/students.json?t=" + Date.now());
+          if (resStu.ok) {
+            const students = await resStu.json();
+            if (Array.isArray(students) && !window.__cloudAccountsAuthoritativeActive) {
+              studentsList = students.filter(u => u.role === "STUDENT");
+            }
           }
-        }
 
-        // Fetch teachers
-        const resTch = await fetch("/teachers.json?t=" + Date.now());
-        if (resTch.ok) {
-          const teachers = await resTch.json();
-          if (Array.isArray(teachers)) {
-            teachersList = teachers.filter(u => u.role === "TEACHER");
+          // Fetch teachers fallback from static JSON
+          const resTch = await fetch("/teachers.json?t=" + Date.now());
+          if (resTch.ok) {
+            const teachers = await resTch.json();
+            if (Array.isArray(teachers) && !window.__cloudAccountsAuthoritativeActive) {
+              teachersList = teachers.filter(u => u.role === "TEACHER");
+            }
           }
         }
 
@@ -2005,7 +2020,24 @@
       }
     }
 
-    function submitStudentLogin() {
+    async function verifyAccountPassword(account, enteredPass) {
+      const savedPasses = JSON.parse(localStorage.getItem("app_custom_passwords") || "{}");
+      if (account && savedPasses[account.nama]) {
+        return enteredPass === savedPasses[account.nama];
+      }
+      if (account && account.passwordHash && typeof window.computeCloudPasswordHash === "function") {
+        const keyUsername = String(account.username || account.nama || "").trim();
+        const enteredHash = await window.computeCloudPasswordHash(keyUsername, enteredPass);
+        if (enteredHash === account.passwordHash) return true;
+      }
+      if (account && account.password) {
+        return enteredPass === account.password;
+      }
+      const fallbackDefault = (account && account.role === "TEACHER") ? "guru2026" : "2026";
+      return enteredPass === fallbackDefault;
+    }
+
+    async function submitStudentLogin() {
       const username = document.getElementById("studentNameSelect").value;
       const pass = document.getElementById("studentPasswordInput").value.trim();
       const errBox = document.getElementById("studentLoginError");
@@ -2028,9 +2060,9 @@
         return;
       }
 
-      const expectedPass = getLocalPassword(student.nama, student.password || "2026");
+      const validPass = await verifyAccountPassword(student, pass);
 
-      if (pass !== expectedPass) {
+      if (!validPass) {
         errBox.innerText = "Sandi salah. Silakan coba lagi.";
         errBox.classList.remove("d-none");
         return;
@@ -2042,7 +2074,7 @@
       showLibraryView();
     }
 
-    function submitTeacherLogin() {
+    async function submitTeacherLogin() {
       const username = document.getElementById("teacherUsernameInput").value.trim();
       const pass = document.getElementById("teacherPasswordInput").value.trim();
       const errBox = document.getElementById("teacherLoginError");
@@ -2065,9 +2097,9 @@
         return;
       }
 
-      const expectedPass = getLocalPassword(teacher.nama, teacher.password || "2026");
+      const validPass = await verifyAccountPassword(teacher, pass);
 
-      if (pass !== expectedPass && pass !== "guru") {
+      if (!validPass && pass !== "guru") {
         errBox.innerText = "Kata Sandi Guru salah.";
         errBox.classList.remove("d-none");
         return;
@@ -4185,21 +4217,33 @@
       signOutGoogle,
       watchAuth,
       syncUserProfile,
+      hashAccountPassword,
+      observeSyncState,
       observePublishedCatalog,
+      observeActiveSchoolAccounts,
       observePublishedAssignments,
       observeMySubmissions,
       submitStudentAssignment
     } from '/firebase-lms.js';
 
+    window.computeCloudPasswordHash = hashAccountPassword;
+
     const btnLogin = document.getElementById('btnStudentCloudLogin');
     const btnLogout = document.getElementById('btnStudentCloudLogout');
+    const btnWelcomeLogin = document.getElementById('btnWelcomeCloudLogin');
+    const welcomeStatusText = document.getElementById('welcomeCloudStatusText');
     const statusText = document.getElementById('studentCloudStatusText');
     const errBox = document.getElementById('studentCloudErrorBox');
     const workspace = document.getElementById('studentLmsWorkspace');
 
+    let unsubSyncState = null;
     let unsubCatalog = null;
+    let unsubSchoolAccounts = null;
     let unsubAssignments = null;
     let unsubSubmissions = null;
+    let cloudSyncFlags = { catalogAuthoritative: false, accountsAuthoritative: false };
+    let latestCloudCatalog = null;
+    let latestCloudAccounts = null;
     let latestAssignments = [];
     let latestSubmissions = [];
     let lmsSubmitModalInstance = null;
@@ -4225,15 +4269,20 @@
     }
 
     function stopCloudListeners() {
+      if (unsubSyncState) { unsubSyncState(); unsubSyncState = null; }
       if (unsubCatalog) { unsubCatalog(); unsubCatalog = null; }
+      if (unsubSchoolAccounts) { unsubSchoolAccounts(); unsubSchoolAccounts = null; }
       if (unsubAssignments) { unsubAssignments(); unsubAssignments = null; }
       if (unsubSubmissions) { unsubSubmissions(); unsubSubmissions = null; }
     }
 
-    function mergeCloudCatalogIntoShelf(cloudItems) {
-      if (!Array.isArray(cloudItems) || cloudItems.length === 0) return;
-      const existingBookMap = new Map((allBooks || []).map(b => [b.id, b]));
-      const existingVideoMap = new Map((allVideos || []).map(v => [v.id, v]));
+    function applyCloudCatalogToShelf(cloudItems) {
+      if (!Array.isArray(cloudItems)) return;
+      const isAuthoritative = Boolean(cloudSyncFlags.catalogAuthoritative);
+      if (!isAuthoritative && cloudItems.length === 0) return;
+
+      const mappedBooks = [];
+      const mappedVideos = [];
 
       cloudItems.forEach(item => {
         const mapped = {
@@ -4244,6 +4293,7 @@
           gradeClass: item.gradeClass || 'Kelas VII',
           teacherOwner: item.teacherOwner || 'Guru Sekolah',
           year: item.year || '2026',
+          pageCount: item.pageCount || 100,
           fileUrl: item.fileUrl || '',
           category: item.category || 'Buku',
           description: item.description || ''
@@ -4252,15 +4302,67 @@
           String(mapped.fileUrl).toLowerCase().includes('youtube.com') ||
           String(mapped.fileUrl).toLowerCase().includes('youtu.be');
         if (isVid) {
-          existingVideoMap.set(mapped.id, mapped);
+          mappedVideos.push(mapped);
         } else {
-          existingBookMap.set(mapped.id, mapped);
+          mappedBooks.push(mapped);
         }
       });
 
-      allBooks = Array.from(existingBookMap.values());
-      allVideos = Array.from(existingVideoMap.values());
+      if (isAuthoritative) {
+        window.__cloudCatalogAuthoritativeActive = true;
+        allBooks = mappedBooks;
+        allVideos = mappedVideos;
+      } else {
+        const existingBookMap = new Map((allBooks || []).map(b => [b.id, b]));
+        const existingVideoMap = new Map((allVideos || []).map(v => [v.id, v]));
+        mappedBooks.forEach(b => existingBookMap.set(b.id, b));
+        mappedVideos.forEach(v => existingVideoMap.set(v.id, v));
+        allBooks = Array.from(existingBookMap.values());
+        allVideos = Array.from(existingVideoMap.values());
+      }
+
+      try {
+        localStorage.setItem("app_catalog_json", JSON.stringify(allBooks));
+        localStorage.setItem("app_videos_json", JSON.stringify(allVideos));
+      } catch (_) {}
+
+      const bookCount = allBooks.filter(b => !isVideoItem(b)).length;
+      const videoCount = getMergedVideoItems().length;
+      const countEl = document.getElementById("catalogCountText");
+      if (countEl) {
+        countEl.innerText = videoCount > 0
+          ? `${bookCount} buku & ${videoCount} video siap diakses.`
+          : `${bookCount} buku pelajaran siap dibaca.`;
+      }
       if (typeof renderBooks === 'function') renderBooks();
+    }
+
+    function applyCloudAccountsToApp(cloudAccounts) {
+      if (!Array.isArray(cloudAccounts)) return;
+      const isAuthoritative = Boolean(cloudSyncFlags.accountsAuthoritative);
+      if (!isAuthoritative && cloudAccounts.length === 0) return;
+
+      window.__cloudAccountsAuthoritativeActive = isAuthoritative || cloudAccounts.length > 0;
+      const cloudStudents = cloudAccounts.filter(a => String(a.role || '').toUpperCase() !== 'TEACHER');
+      const cloudTeachers = cloudAccounts.filter(a => String(a.role || '').toUpperCase() === 'TEACHER');
+
+      if (isAuthoritative || cloudStudents.length > 0) {
+        studentsList = cloudStudents;
+      }
+      if (isAuthoritative || cloudTeachers.length > 0) {
+        teachersList = cloudTeachers;
+      }
+
+      if (currentUser && window.__cloudAccountsAuthoritativeActive) {
+        const stillExists = currentUser.role === 'TEACHER'
+          ? teachersList.some(t => t.nama === currentUser.name)
+          : studentsList.some(s => s.nama === currentUser.name);
+        if (!stillExists) {
+          console.log("Account removed by Admin in Cloud. Logging out.");
+          if (typeof logout === 'function') logout();
+        }
+      }
+      if (typeof populateUserDropdowns === 'function') populateUserDropdowns();
     }
 
     function renderStudentLmsView() {
@@ -4375,6 +4477,21 @@
       }
     }
 
+    if (btnWelcomeLogin) {
+      btnWelcomeLogin.addEventListener('click', async () => {
+        btnWelcomeLogin.disabled = true;
+        try {
+          await signInGoogle();
+        } catch (e) {
+          if (welcomeStatusText) {
+            welcomeStatusText.innerHTML = `<span class="fw-bold text-danger"><i class="bi bi-exclamation-triangle-fill me-1"></i> Gagal terhubung ke Cloud</span><span class="d-block text-danger" style="font-size: 0.72rem;">${esc(e.message || 'Gagal login Google.')}</span>`;
+          }
+        } finally {
+          btnWelcomeLogin.disabled = false;
+        }
+      });
+    }
+
     if (btnLogin) {
       btnLogin.addEventListener('click', async () => {
         clearStudentCloudError();
@@ -4424,10 +4541,19 @@
     watchAuth(async (user) => {
       stopCloudListeners();
       clearStudentCloudError();
+      cloudSyncFlags = { catalogAuthoritative: false, accountsAuthoritative: false };
+      latestCloudCatalog = null;
+      latestCloudAccounts = null;
       latestAssignments = [];
       latestSubmissions = [];
 
       if (!user) {
+        window.__cloudCatalogAuthoritativeActive = false;
+        window.__cloudAccountsAuthoritativeActive = false;
+        btnWelcomeLogin?.classList.remove('d-none');
+        if (welcomeStatusText) {
+          welcomeStatusText.innerHTML = `<span class="fw-bold text-primary"><i class="bi bi-cloud-arrow-down-fill me-1"></i> Hubungkan Akun Kelas Resmi</span><span class="d-block text-muted" style="font-size: 0.72rem;">Agar daftar akun siswa, guru, buku, &amp; tugas selalu terbaru dari Portal Admin.</span>`;
+        }
         btnLogin?.classList.remove('d-none');
         btnLogout?.classList.add('d-none');
         workspace?.classList.add('d-none');
@@ -4439,6 +4565,11 @@
           statusText.innerHTML = `Masuk menggunakan <strong>Akun Kelas Resmi dari Admin</strong> (disarankan: <code>${suggested}</code>) untuk melihat tugas guru dan mengirim jawaban tanpa mengekspos akun pribadi.`;
         }
         return;
+      }
+
+      btnWelcomeLogin?.classList.add('d-none');
+      if (welcomeStatusText) {
+        welcomeStatusText.innerHTML = `<span class="fw-bold text-success"><i class="bi bi-cloud-check-fill me-1"></i> Cloud Sekolah Aktif (Real-Time)</span><span class="d-block text-muted" style="font-size: 0.72rem;">Katalog buku, video &amp; akun siswa/guru otomatis mengikuti Portal Admin (tanpa update GitHub).</span>`;
       }
 
       btnLogin?.classList.add('d-none');
@@ -4459,9 +4590,32 @@
         console.warn('Sync profile warning:', e);
       }
 
+      unsubSyncState = observeSyncState(
+        (flags) => {
+          cloudSyncFlags = {
+            catalogAuthoritative: Boolean(flags && flags.catalogAuthoritative),
+            accountsAuthoritative: Boolean(flags && flags.accountsAuthoritative)
+          };
+          if (latestCloudCatalog) applyCloudCatalogToShelf(latestCloudCatalog);
+          if (latestCloudAccounts) applyCloudAccountsToApp(latestCloudAccounts);
+        },
+        (err) => console.warn('Cloud sync state observer error:', err)
+      );
+
       unsubCatalog = observePublishedCatalog(
-        (items) => mergeCloudCatalogIntoShelf(items),
+        (items) => {
+          latestCloudCatalog = items;
+          applyCloudCatalogToShelf(items);
+        },
         (err) => console.warn('Cloud catalog observer error:', err)
+      );
+
+      unsubSchoolAccounts = observeActiveSchoolAccounts(
+        (accounts) => {
+          latestCloudAccounts = accounts;
+          applyCloudAccountsToApp(accounts);
+        },
+        (err) => console.warn('Cloud accounts observer error:', err)
       );
 
       unsubAssignments = observePublishedAssignments(

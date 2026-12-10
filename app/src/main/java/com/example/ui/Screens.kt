@@ -61,6 +61,8 @@ import com.example.ui.theme.ErrorRed
 import com.example.data.AuditLogEntity
 import com.example.data.BookEntity
 import com.example.data.UserEntity
+import com.google.firebase.Firebase
+import com.google.firebase.auth.auth
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -73,6 +75,9 @@ fun WelcomeDashboardScreen(
     onLoginWithCard: () -> Unit = onStartApp
 ) {
     val context = androidx.compose.ui.platform.LocalContext.current
+    val firebaseUser by Firebase.auth.authStateFlow()
+        .collectAsStateWithLifecycle(initialValue = Firebase.auth.currentUser)
+    var welcomeCloudError by remember { mutableStateOf<String?>(null) }
 
     Box(
         modifier = Modifier
@@ -164,7 +169,76 @@ fun WelcomeDashboardScreen(
                 }
             }
 
-            Spacer(modifier = Modifier.height(20.dp))
+            Spacer(modifier = Modifier.height(14.dp))
+
+            // Full Cloud Sync Connection Card on Welcome Screen
+            Card(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("welcome_cloud_sync_card"),
+                shape = RoundedCornerShape(16.dp),
+                colors = CardDefaults.cardColors(
+                    containerColor = if (firebaseUser != null) Color(0xFFECFDF5) else Color(0xFFF1F5F9)
+                ),
+                border = BorderStroke(
+                    1.dp,
+                    if (firebaseUser != null) Color(0xFF10B981).copy(alpha = 0.45f) else Color(0xFF94A3B8).copy(alpha = 0.4f)
+                )
+            ) {
+                Column(modifier = Modifier.padding(12.dp)) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Icon(
+                            imageVector = if (firebaseUser != null) Icons.Default.CloudDone else Icons.Default.CloudDownload,
+                            contentDescription = "Status Cloud",
+                            tint = if (firebaseUser != null) Color(0xFF059669) else Color(0xFF1E3A8A),
+                            modifier = Modifier.size(20.dp)
+                        )
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = if (firebaseUser != null) {
+                                    "Cloud Sekolah Aktif (Real-Time)"
+                                } else {
+                                    "Hubungkan Akun Kelas Resmi"
+                                },
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = if (firebaseUser != null) Color(0xFF065F46) else Color(0xFF1E3A8A)
+                            )
+                            Text(
+                                text = if (firebaseUser != null) {
+                                    "Buku, video & akun siswa/guru otomatis mengikuti Portal Admin."
+                                } else {
+                                    "Agar daftar akun, buku, video & tugas selalu terbaru dari Portal Admin."
+                                },
+                                fontSize = 11.sp,
+                                lineHeight = 14.sp,
+                                color = Color(0xFF475569)
+                            )
+                        }
+                    }
+                    if (firebaseUser == null) {
+                        Spacer(modifier = Modifier.height(10.dp))
+                        GoogleSignInButton(
+                            onAuthSuccess = { welcomeCloudError = null },
+                            onAuthError = { msg -> welcomeCloudError = msg },
+                            label = "Hubungkan Akun Kelas (Google)"
+                        )
+                    }
+                    if (!welcomeCloudError.isNullOrBlank()) {
+                        Spacer(modifier = Modifier.height(6.dp))
+                        Text(
+                            text = welcomeCloudError ?: "",
+                            fontSize = 11.sp,
+                            color = Color(0xFFDC2626)
+                        )
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(18.dp))
 
             Text(
                 text = "Pilih Peran Login Anda",
@@ -460,7 +534,7 @@ fun DashboardNotificationsHeader(
                             text = if (updateInfo?.hasUpdate == true)
                                 updateInfo.releaseNotes.ifBlank { "Tersedia pembaruan sistem aplikasi sekolah." }
                             else
-                                "Sistem v1.0.0 siap & terhubung dengan Cloudflare.",
+                                "Sistem v2.2.14 siap & terhubung Cloud.",
                             fontSize = 10.sp,
                             color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.85f),
                             maxLines = 1,
@@ -3406,8 +3480,8 @@ fun StudentLoginDialog(
                         localError = null
                         viewModel.loginEmail = it
                     },
-                    label = { Text("Nama Siswa (atau 'guru')") },
-                    placeholder = { Text("Nama sesuai kartu") },
+                    label = { Text("Nama / Username (Siswa atau Guru)") },
+                    placeholder = { Text("Nama sesuai kartu / username") },
                     singleLine = true,
                     leadingIcon = {
                         Icon(Icons.Default.Person, contentDescription = null)
@@ -3454,15 +3528,15 @@ fun StudentLoginDialog(
                 ) {
                     Column(modifier = Modifier.padding(10.dp)) {
                         Text(
-                            text = "🔒 Hak Akses Login Siswa:",
+                            text = "🔒 Hak Akses Login Sekolah:",
                             fontSize = 11.sp,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.primary
                         )
                         Spacer(modifier = Modifier.height(4.dp))
-                        Text("• Username & Sandi hanya dibuat oleh Guru melalui Portal Admin.", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurface)
+                        Text("• Username & Sandi Siswa/Guru dikelola langsung melalui Portal Admin.", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurface)
                         Text("• Kelas VII: Sandi '2027' | Kelas VIII: Sandi '2026' | Kelas IX: Sandi '2025'", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurface)
-                        Text("• Akun di luar data Guru/Portal Admin akan ditolak sistem.", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.error)
+                        Text("• Akun yang dihapus Admin otomatis ditolak sistem.", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.error)
                     }
                 }
 

@@ -68,6 +68,7 @@ service cloud.firestore {
              data.gradeClass is string && data.gradeClass.size() >= 1 && data.gradeClass.size() <= 60 &&
              (!('teacherOwner' in data) || (data.teacherOwner is string && data.teacherOwner.size() <= 120)) &&
              (!('year' in data) || (data.year is string && data.year.size() <= 20)) &&
+             (!('pageCount' in data) || (data.pageCount is int && data.pageCount >= 0 && data.pageCount <= 5000)) &&
              data.fileUrl is string && data.fileUrl.size() >= 1 && data.fileUrl.size() <= 1000 &&
              data.category in ['Buku', 'Modul', 'Video', 'Kontekstual', 'Asesmen'] &&
              (!('description' in data) || (data.description is string && data.description.size() <= 1500)) &&
@@ -84,7 +85,15 @@ service cloud.firestore {
              data.role in ['STUDENT', 'TEACHER'] &&
              (!('subject' in data) || (data.subject is string && data.subject.size() <= 120)) &&
              (!('rekapUrl' in data) || (data.rekapUrl is string && data.rekapUrl.size() <= 1000)) &&
+             (!('passwordHash' in data) || (data.passwordHash is string && data.passwordHash.size() <= 128)) &&
+             (!('active' in data) || data.active is bool) &&
              data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidAppConfig(data) {
+      return (!('catalogAuthoritative' in data) || data.catalogAuthoritative is bool) &&
+             (!('accountsAuthoritative' in data) || data.accountsAuthoritative is bool) &&
              data.updatedAt is timestamp && data.updatedAt <= request.time;
     }
 
@@ -194,6 +203,17 @@ service cloud.firestore {
       }
     }
 
+    // App Config (/app_config/{configId}) - Global Cloud authority flags
+    match /app_config/{configId} {
+      allow get: if isValidId(configId) && isSignedIn();
+      allow list: if isVerifiedAdminEmail();
+      allow create, update: if isValidId(configId) &&
+                               isAdmin() &&
+                               incoming().keys().hasOnly(['catalogAuthoritative', 'accountsAuthoritative', 'updatedAt']) &&
+                               isValidAppConfig(incoming());
+      allow delete: if isValidId(configId) && isAdmin();
+    }
+
     // Shared Catalog (/catalog/{bookId})
     match /catalog/{bookId} {
       allow get: if isValidId(bookId) && isSignedIn() && (existing().published == true || existing().userId == request.auth.uid || isAdmin());
@@ -203,7 +223,7 @@ service cloud.firestore {
                        isAdmin() &&
                        incoming().userId == request.auth.uid &&
                        incoming().keys().hasAll(['userId', 'title', 'subject', 'gradeClass', 'fileUrl', 'category', 'published', 'createdAt', 'updatedAt']) &&
-                       incoming().keys().hasOnly(['userId', 'title', 'author', 'subject', 'gradeClass', 'teacherOwner', 'year', 'fileUrl', 'category', 'description', 'published', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'title', 'author', 'subject', 'gradeClass', 'teacherOwner', 'year', 'pageCount', 'fileUrl', 'category', 'description', 'published', 'createdAt', 'updatedAt']) &&
                        isValidCatalogItem(incoming());
 
       allow update: if isValidId(bookId) &&
@@ -211,21 +231,21 @@ service cloud.firestore {
                        isValidCatalogItem(incoming()) &&
                        incoming().userId == existing().userId &&
                        incoming().createdAt == existing().createdAt &&
-                       incoming().diff(existing()).affectedKeys().hasOnly(['title', 'author', 'subject', 'gradeClass', 'teacherOwner', 'year', 'fileUrl', 'category', 'description', 'published', 'updatedAt']);
+                       incoming().diff(existing()).affectedKeys().hasOnly(['title', 'author', 'subject', 'gradeClass', 'teacherOwner', 'year', 'pageCount', 'fileUrl', 'category', 'description', 'published', 'updatedAt']);
 
       allow delete: if isValidId(bookId) && isAdmin();
     }
 
-    // School Accounts Roster (/school_accounts/{accountId}) - PII isolated to admin/owner
+    // School Accounts Roster (/school_accounts/{accountId}) - Hashed password only; signed-in devices can read active accounts for card login
     match /school_accounts/{accountId} {
-      allow get: if isValidId(accountId) && isSignedIn() && (existing().ownerUid == request.auth.uid || isAdmin());
-      allow list: if isSignedIn() && (resource.data.ownerUid == request.auth.uid || isVerifiedAdminEmail());
+      allow get: if isValidId(accountId) && isSignedIn() && (existing().active == true || existing().ownerUid == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (resource.data.active == true || resource.data.ownerUid == request.auth.uid || isVerifiedAdminEmail());
 
       allow create: if isValidId(accountId) &&
                        isAdmin() &&
                        incoming().ownerUid == request.auth.uid &&
                        incoming().keys().hasAll(['ownerUid', 'nama', 'username', 'kelas', 'role', 'createdAt', 'updatedAt']) &&
-                       incoming().keys().hasOnly(['ownerUid', 'nama', 'username', 'kelas', 'role', 'subject', 'rekapUrl', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['ownerUid', 'nama', 'username', 'kelas', 'role', 'subject', 'rekapUrl', 'passwordHash', 'active', 'createdAt', 'updatedAt']) &&
                        isValidSchoolAccount(incoming());
 
       allow update: if isValidId(accountId) &&
@@ -233,7 +253,7 @@ service cloud.firestore {
                        isValidSchoolAccount(incoming()) &&
                        incoming().ownerUid == existing().ownerUid &&
                        incoming().createdAt == existing().createdAt &&
-                       incoming().diff(existing()).affectedKeys().hasOnly(['nama', 'username', 'kelas', 'role', 'subject', 'rekapUrl', 'updatedAt']);
+                       incoming().diff(existing()).affectedKeys().hasOnly(['nama', 'username', 'kelas', 'role', 'subject', 'rekapUrl', 'passwordHash', 'active', 'updatedAt']);
 
       allow delete: if isValidId(accountId) && isAdmin();
     }
