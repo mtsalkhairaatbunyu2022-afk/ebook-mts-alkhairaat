@@ -69,6 +69,20 @@
       },
       "required": ["ownerUid", "nama", "username", "kelas", "role", "createdAt", "updatedAt"]
     },
+    "ClassAccount": {
+      "title": "ClassAccount",
+      "description": "Shared class account managed by admin in /class_accounts/{accountId}.",
+      "type": "object",
+      "properties": {
+        "gradeClass": { "type": "string" },
+        "email": { "type": "string" },
+        "password": { "type": "string" },
+        "notes": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["gradeClass", "email", "password", "createdAt", "updatedAt"]
+    },
     "LmsAssignment": {
       "title": "LmsAssignment",
       "description": "Assignment or learning task posted by teacher/admin in /lms_assignments/{assignmentId}.",
@@ -127,6 +141,10 @@
     "/school_accounts/{accountId}": {
       "schema": { "$ref": "#/entities/SchoolAccount" },
       "description": "Admin-managed student and teacher roster entries."
+    },
+    "/class_accounts/{accountId}": {
+      "schema": { "$ref": "#/entities/ClassAccount" },
+      "description": "Admin-managed shared class accounts for LMS."
     },
     "/lms_assignments/{assignmentId}": {
       "schema": { "$ref": "#/entities/LmsAssignment" },

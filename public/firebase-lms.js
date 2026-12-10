@@ -382,7 +382,9 @@ export async function submitStudentAssignment({
   const validTypes = ["FILE", "IMAGE", "YOUTUBE", "LINK"];
   const safeType = validTypes.includes(submissionType) ? submissionType : "LINK";
   const cleanNote = String(note || "").trim().slice(0, 2000) || undefined;
-  const subId = sanitizeDocId(`${user.uid}_${cleanAssignmentId}`, "sub").slice(0, 128);
+  const cleanStudentName = String(studentName || user.displayName || "Siswa").trim();
+  const studentSlug = sanitizeDocId(cleanStudentName, "std").slice(0, 40);
+  const subId = sanitizeDocId(`${user.uid}_${studentSlug}_${cleanAssignmentId}`, "sub").slice(0, 128);
   const ref = doc(db, "lms_submissions", subId);
   const snap = await getDoc(ref);
 
@@ -392,6 +394,8 @@ export async function submitStudentAssignment({
       throw new Error("Tugas ini sudah dinilai oleh guru dan tidak dapat diubah lagi.");
     }
     await updateDoc(ref, stripUndefined({
+      studentName: cleanStudentName.slice(0, 120),
+      gradeClass: String(gradeClass || "Kelas VII").trim().slice(0, 60),
       submissionType: safeType,
       attachmentUrl: cleanUrl,
       note: cleanNote,
@@ -402,7 +406,7 @@ export async function submitStudentAssignment({
       userId: user.uid,
       assignmentId: cleanAssignmentId,
       assignmentTitle: String(assignmentTitle || "Tugas LMS").trim().slice(0, 200),
-      studentName: String(studentName || user.displayName || "Siswa").trim().slice(0, 120),
+      studentName: cleanStudentName.slice(0, 120),
       gradeClass: String(gradeClass || "Kelas VII").trim().slice(0, 60),
       submissionType: safeType,
       attachmentUrl: cleanUrl,
@@ -427,4 +431,42 @@ export async function gradeLmsSubmission(submissionId, score, feedback = "") {
     feedback: String(feedback || "").trim().slice(0, 1000) || undefined,
     updatedAt: serverTimestamp()
   }));
+}
+
+// ==========================================
+// CLASS SHARED ACCOUNTS MANAGEMENT (Admin)
+// ==========================================
+
+export async function saveClassAccountToCloud({ id, gradeClass, email, password, notes }) {
+  const user = auth.currentUser;
+  if (!isVerifiedAdmin(user)) throw new Error("Hanya Admin yang dapat mengelola akun bersama kelas.");
+  const cleanId = sanitizeDocId(id || `cls_${gradeClass}`, "cls");
+  const ref = doc(db, "class_accounts", cleanId);
+  await setDoc(ref, stripUndefined({
+    gradeClass: String(gradeClass || "Kelas VII").trim().slice(0, 60),
+    email: String(email || "").trim().slice(0, 150),
+    password: String(password || "").trim().slice(0, 100),
+    notes: String(notes || "").trim().slice(0, 500) || undefined,
+    updatedAt: serverTimestamp()
+  }), { merge: true });
+  return cleanId;
+}
+
+export async function deleteClassAccountFromCloud(accountId) {
+  const user = auth.currentUser;
+  if (!isVerifiedAdmin(user)) throw new Error("Hanya Admin yang dapat menghapus akun kelas.");
+  await deleteDoc(doc(db, "class_accounts", sanitizeDocId(accountId, "cls")));
+}
+
+export function observeClassAccounts(onData, onError) {
+  return onSnapshot(
+    collection(db, "class_accounts"),
+    (snapshot) => {
+      const list = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
+      onData(list);
+    },
+    (err) => {
+      if (onError) onError(err);
+    }
+  );
 }

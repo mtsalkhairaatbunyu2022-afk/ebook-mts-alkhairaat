@@ -238,7 +238,8 @@ class CloudRepository(
             val cleanGrade = gradeClass.trim().ifBlank { "Kelas VII" }.take(60)
             val cleanNote = note?.trim()?.takeIf { it.isNotEmpty() }?.take(2000)
 
-            val docId = "${uid}_${cleanAssignmentId}".take(128)
+            val studentSlug = cleanStudent.lowercase().replace(Regex("[^a-z0-9_]"), "_").take(30).ifBlank { "std" }
+            val docId = "${uid}_${studentSlug}_${cleanAssignmentId}".take(128)
             require(VALID_ID_REGEX.matches(docId)) { "ID pengumpulan tidak valid." }
 
             val docRef = db.collection("lms_submissions").document(docId)

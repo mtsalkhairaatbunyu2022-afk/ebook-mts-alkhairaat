@@ -4271,6 +4271,11 @@
 
       const userGrade = currentUser && currentUser.grade ? currentUser.grade : '';
       const isTeacherOrAdmin = currentUser && (currentUser.role === 'TEACHER' || currentUser.role === 'ADMIN');
+      const activeStudentName = currentUser && currentUser.name ? String(currentUser.name).trim().toLowerCase() : '';
+
+      const myVisibleSubmissions = (!isTeacherOrAdmin && activeStudentName)
+        ? latestSubmissions.filter(s => String(s.studentName || '').trim().toLowerCase() === activeStudentName)
+        : latestSubmissions;
 
       const visibleAssignments = latestAssignments.filter(a => {
         if (isTeacherOrAdmin || !userGrade || a.gradeClass === 'Semua Kelas') return true;
@@ -4278,9 +4283,9 @@
       });
 
       if (tasksBadge) tasksBadge.textContent = String(visibleAssignments.length);
-      if (subsBadge) subsBadge.textContent = String(latestSubmissions.length);
+      if (subsBadge) subsBadge.textContent = String(myVisibleSubmissions.length);
 
-      const subMap = new Map(latestSubmissions.map(s => [s.assignmentId, s]));
+      const subMap = new Map(myVisibleSubmissions.map(s => [s.assignmentId, s]));
 
       if (tasksEl) {
         if (visibleAssignments.length === 0) {
@@ -4342,10 +4347,10 @@
       }
 
       if (subsEl) {
-        if (latestSubmissions.length === 0) {
+        if (myVisibleSubmissions.length === 0) {
           subsEl.innerHTML = `<div class="col-12 text-center text-muted py-4 small">Belum ada tugas yang dikumpulkan.</div>`;
         } else {
-          subsEl.innerHTML = latestSubmissions.map(s => {
+          subsEl.innerHTML = myVisibleSubmissions.map(s => {
             const isGraded = s.status === 'GRADED';
             return `
               <div class="col-12 col-md-6">
@@ -4427,7 +4432,11 @@
         btnLogout?.classList.add('d-none');
         workspace?.classList.add('d-none');
         if (statusText) {
-          statusText.textContent = 'Masuk dengan akun Google Anda untuk melihat tugas guru, mengirim jawaban (Google Drive, Foto, atau YouTube), dan memantau nilai secara langsung.';
+          const g = currentUser && currentUser.grade ? String(currentUser.grade).toUpperCase() : '';
+          const suggested = (g.includes('IX') || g.includes('9'))
+            ? 'kelas9.mtsalkhairaat@gmail.com'
+            : ((g.includes('VIII') || g.includes('8')) ? 'kelas8.mtsalkhairaat@gmail.com' : 'kelas7.mtsalkhairaat@gmail.com');
+          statusText.innerHTML = `Masuk menggunakan <strong>Akun Kelas Resmi dari Admin</strong> (disarankan: <code>${suggested}</code>) untuk melihat tugas guru dan mengirim jawaban tanpa mengekspos akun pribadi.`;
         }
         return;
       }
@@ -4441,7 +4450,7 @@
       const role = (currentUser && currentUser.role) ? currentUser.role : 'STUDENT';
 
       if (statusText) {
-        statusText.innerHTML = `<span class="text-success fw-bold">Terhubung Cloud:</span> ${esc(user.email || displayName)} (${esc(gradeClass)})`;
+        statusText.innerHTML = `<span class="text-success fw-bold">Terhubung Cloud LMS:</span> <strong>${esc(displayName)}</strong> (${esc(gradeClass)}) <span class="text-muted">• Email pribadi tidak dipublikasikan</span>`;
       }
 
       try {

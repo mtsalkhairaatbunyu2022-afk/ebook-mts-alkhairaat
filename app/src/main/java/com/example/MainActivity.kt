@@ -410,7 +410,8 @@ fun MainAppContent(
                                 val signedUser = firebaseUser
                                 if (signedUser == null) {
                                     CloudAuthGateCard(
-                                        onSignedIn = {}
+                                        onSignedIn = {},
+                                        schoolUser = user
                                     )
                                 } else {
                                     val uid = signedUser.uid

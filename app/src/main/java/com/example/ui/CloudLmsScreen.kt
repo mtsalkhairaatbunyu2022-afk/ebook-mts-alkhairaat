@@ -38,9 +38,18 @@ import com.google.firebase.auth.FirebaseUser
 @Composable
 fun CloudAuthGateCard(
     onSignedIn: () -> Unit,
+    schoolUser: UserEntity? = null,
     modifier: Modifier = Modifier
 ) {
     var errorMessage by remember { mutableStateOf<String?>(null) }
+    val suggestedClassEmail = remember(schoolUser?.gradeClass) {
+        val grade = schoolUser?.gradeClass.orEmpty().uppercase()
+        when {
+            grade.contains("IX") || grade.contains("9") -> "kelas9.mtsalkhairaat@gmail.com"
+            grade.contains("VIII") || grade.contains("8") -> "kelas8.mtsalkhairaat@gmail.com"
+            else -> "kelas7.mtsalkhairaat@gmail.com"
+        }
+    }
 
     Box(
         modifier = modifier
@@ -89,13 +98,39 @@ fun CloudAuthGateCard(
                 Spacer(modifier = Modifier.height(8.dp))
 
                 Text(
-                    text = "Masuk dengan akun Google Anda untuk melihat daftar tugas guru, mengirim jawaban (File/Drive, Foto, atau YouTube), dan menerima nilai serta katalog terbaru secara real-time.",
+                    text = "Masuk menggunakan Akun Kelas Resmi dari Admin/Wali Kelas untuk melihat daftar tugas, mengirim jawaban, dan menerima nilai. Pengirim tetap tercatat sesuai Kartu Akun Siswa Anda.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center
                 )
 
-                Spacer(modifier = Modifier.height(20.dp))
+                Spacer(modifier = Modifier.height(12.dp))
+
+                Surface(
+                    color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.65f),
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Text(
+                            text = "Akun Bersama Kelas yang Disarankan:",
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onSecondaryContainer
+                        )
+                        Text(
+                            text = suggestedClassEmail,
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(18.dp))
 
                 GoogleSignInButton(
                     onAuthSuccess = {
@@ -105,7 +140,7 @@ fun CloudAuthGateCard(
                     onAuthError = { msg ->
                         errorMessage = msg
                     },
-                    label = "Masuk dengan Google (Cloud LMS)"
+                    label = "Masuk dengan Akun Kelas (Google)"
                 )
 
                 if (!errorMessage.isNullOrBlank()) {
@@ -205,7 +240,11 @@ fun CloudLmsScreen(
                             color = MaterialTheme.colorScheme.primary
                         )
                         Text(
-                            text = firebaseUser.email ?: firebaseUser.displayName ?: "Akun Google",
+                            text = if (cloudViewModel.isAdminUser) {
+                                firebaseUser.email ?: "Admin MTs Al-Khairaat"
+                            } else {
+                                "${schoolUser.name.ifBlank { "Siswa MTs Al-Khairaat" }} • ${schoolUser.gradeClass}"
+                            },
                             fontSize = 13.sp,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onPrimaryContainer,
@@ -213,7 +252,11 @@ fun CloudLmsScreen(
                             overflow = TextOverflow.Ellipsis
                         )
                         Text(
-                            text = if (cloudViewModel.isAdminUser) "Mode Admin Cloud (Bisa Buat & Nilai Tugas)" else "Siswa: ${schoolUser.name} • ${schoolUser.gradeClass}",
+                            text = if (cloudViewModel.isAdminUser) {
+                                "Mode Admin Cloud (Bisa Buat & Nilai Tugas)"
+                            } else {
+                                "Terhubung via Akun Kelas Resmi (Email pribadi tidak dipublikasikan)"
+                            },
                             fontSize = 11.sp,
                             color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f)
                         )
@@ -302,7 +345,13 @@ fun CloudLmsScreen(
                         }
                     }
                     is CloudUiState.Success -> {
-                        val mySubmissions = (mySubmissionsState as? CloudUiState.Success)?.data ?: emptyList()
+                        val allMySubmissions = (mySubmissionsState as? CloudUiState.Success)?.data ?: emptyList()
+                        val activeStudentName = schoolUser.name.trim()
+                        val mySubmissions = if (!cloudViewModel.isAdminUser && schoolUser.role == "STUDENT" && activeStudentName.isNotBlank()) {
+                            allMySubmissions.filter { it.studentName.trim().equals(activeStudentName, ignoreCase = true) }
+                        } else {
+                            allMySubmissions
+                        }
                         val filteredAssignments = state.data.filter { task ->
                             cloudViewModel.isAdminUser ||
                                 schoolUser.role == "TEACHER" ||
@@ -369,7 +418,13 @@ fun CloudLmsScreen(
                         }
                     }
                     is CloudUiState.Success -> {
-                        if (subState.data.isEmpty()) {
+                        val activeStudentName = schoolUser.name.trim()
+                        val visibleSubmissions = if (!cloudViewModel.isAdminUser && schoolUser.role == "STUDENT" && activeStudentName.isNotBlank()) {
+                            subState.data.filter { it.studentName.trim().equals(activeStudentName, ignoreCase = true) }
+                        } else {
+                            subState.data
+                        }
+                        if (visibleSubmissions.isEmpty()) {
                             Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                                 Text(
                                     text = "Belum ada pengumpulan tugas.",
@@ -381,7 +436,7 @@ fun CloudLmsScreen(
                                 verticalArrangement = Arrangement.spacedBy(10.dp),
                                 modifier = Modifier.fillMaxSize()
                             ) {
-                                items(subState.data, key = { it.id }) { sub ->
+                                items(visibleSubmissions, key = { it.id }) { sub ->
                                     SubmissionStatusCard(
                                         submission = sub,
                                         isAdmin = cloudViewModel.isAdminUser,
@@ -402,8 +457,13 @@ fun CloudLmsScreen(
     }
 
     selectedAssignmentForSubmit?.let { assignment ->
+        val activeStudentName = schoolUser.name.trim()
         val existingSub = (mySubmissionsState as? CloudUiState.Success)
-            ?.data?.firstOrNull { it.assignmentId == assignment.id }
+            ?.data?.firstOrNull { sub ->
+                sub.assignmentId == assignment.id &&
+                    (cloudViewModel.isAdminUser || schoolUser.role != "STUDENT" || activeStudentName.isBlank() ||
+                        sub.studentName.trim().equals(activeStudentName, ignoreCase = true))
+            }
         SubmitAssignmentDialog(
             assignment = assignment,
             existingSubmission = existingSub,

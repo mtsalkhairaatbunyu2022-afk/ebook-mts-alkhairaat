@@ -328,3 +328,36 @@ test("LMS Assignments & Submissions: parent gate, student upload, grading & term
   );
   await assertFails(aliceDb.collection("lms_submissions").doc("sub_1").delete());
 });
+
+test("Class shared accounts: admin can write and read; non-admin users are denied", async () => {
+  const adminDb = adminCtx().firestore();
+  const aliceDb = testEnv.authenticatedContext(ALICE_UID).firestore();
+  const now = new Date(Date.now() - 2000);
+
+  await assertSucceeds(
+    adminDb.collection("class_accounts").doc("cls_7").set({
+      gradeClass: "Kelas VII",
+      email: "kelas7.mtsalkhairaat@gmail.com",
+      password: "MtsAlkhairaat2026",
+      notes: "Akun bersama kelas 7",
+      createdAt: now,
+      updatedAt: now,
+    })
+  );
+
+  await assertSucceeds(adminDb.collection("class_accounts").doc("cls_7").get());
+  await assertSucceeds(adminDb.collection("class_accounts").get());
+  await assertFails(aliceDb.collection("class_accounts").doc("cls_7").get());
+  await assertFails(aliceDb.collection("class_accounts").get());
+
+  const bobDb = testEnv.authenticatedContext(BOB_UID).firestore();
+  await assertFails(
+    bobDb.collection("class_accounts").doc("cls_7").set({
+      gradeClass: "Kelas VII",
+      email: "tampered@gmail.com",
+      password: "hack",
+      createdAt: now,
+      updatedAt: now,
+    })
+  );
+});

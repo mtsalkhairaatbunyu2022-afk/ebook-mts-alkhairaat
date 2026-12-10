@@ -119,7 +119,25 @@ service cloud.firestore {
              data.updatedAt is timestamp && data.updatedAt <= request.time;
     }
 
+    function isValidClassAccount(data) {
+      return data.gradeClass is string && data.gradeClass.size() >= 1 && data.gradeClass.size() <= 60 &&
+             data.email is string && data.email.size() >= 3 && data.email.size() <= 150 &&
+             data.password is string && data.password.size() >= 1 && data.password.size() <= 100 &&
+             (!('notes' in data) || (data.notes is string && data.notes.size() <= 500)) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
     // 4. Collection Rules
+
+    // Class Shared Accounts (/class_accounts/{accountId}) - Admin-only credentials & class email notes
+    match /class_accounts/{accountId} {
+      allow get: if isValidId(accountId) && isAdmin();
+      allow list: if isVerifiedAdminEmail();
+      allow create: if isValidId(accountId) && isAdmin() && isValidClassAccount(incoming());
+      allow update: if isValidId(accountId) && isAdmin() && isValidClassAccount(incoming());
+      allow delete: if isValidId(accountId) && isAdmin();
+    }
 
     // Admin roster (read-only by self or verified super admin)
     match /admins/{adminUid} {
