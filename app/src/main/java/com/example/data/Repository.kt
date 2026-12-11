@@ -185,23 +185,8 @@ class Repository(
             }
 
             if (jsonString.isNullOrBlank()) {
-                jsonString = """
-                [
-                  {"id":"stu_1","no":1,"nama":"AQEELA ZAHRATUSSYIFA","username":"AQEELA ZAHRATUSSYIFA","kelas":"Kelas VIII","password":"2026"},
-                  {"id":"stu_2","no":2,"nama":"BRAYN NUR","username":"BRAYN NUR","kelas":"Kelas VIII","password":"2026"},
-                  {"id":"stu_3","no":3,"nama":"EVAN SYAHPUTRA","username":"EVAN SYAHPUTRA","kelas":"Kelas VIII","password":"2026"},
-                  {"id":"stu_4","no":4,"nama":"HAZRAH NUR FATIYAH","username":"HAZRAH NUR FATIYAH","kelas":"Kelas VIII","password":"2026"},
-                  {"id":"stu_5","no":5,"nama":"MUHAMMAD FADHIL PRASETYA","username":"MUHAMMAD FADHIL PRASETYA","kelas":"Kelas VIII","password":"2026"},
-                  {"id":"stu_6","no":6,"nama":"ALGEZI ACHMAD GIFAHRI","username":"ALGEZI ACHMAD GIFAHRI","kelas":"Kelas IX","password":"2025"},
-                  {"id":"stu_7","no":7,"nama":"ASHILAH AZZARAH","username":"ASHILAH AZZARAH","kelas":"Kelas IX","password":"2025"},
-                  {"id":"stu_8","no":8,"nama":"M DARMA","username":"M DARMA","kelas":"Kelas IX","password":"2025"},
-                  {"id":"stu_9","no":9,"nama":"MUHAMAT SYAFRI","username":"MUHAMAT SYAFRI","kelas":"Kelas IX","password":"2025"},
-                  {"id":"stu_10","no":10,"nama":"WULAN PURNAMA SARI","username":"WULAN PURNAMA SARI","kelas":"Kelas IX","password":"2025"},
-                  {"id":"stu_11","no":11,"nama":"AHMAD FAUZI","username":"AHMAD FAUZI","kelas":"Kelas VII","password":"2027"},
-                  {"id":"stu_12","no":12,"nama":"SITI NURHALIZA","username":"SITI NURHALIZA","kelas":"Kelas VII","password":"2027"}
-                ]
-                """.trimIndent()
-                sourceUsed = "hardcoded fallback"
+                jsonString = "[]"
+                sourceUsed = "empty fallback"
             }
 
             val jsonArray = JSONArray(jsonString)
