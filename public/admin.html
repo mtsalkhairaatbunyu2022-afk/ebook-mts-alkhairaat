@@ -402,6 +402,21 @@
         transform: translateX(-100%);
       }
     }
+    .update-alert-persistent {
+      background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%) !important;
+      color: #ffffff !important;
+      border: 2px solid #fef3c7 !important;
+      box-shadow: 0 8px 24px rgba(217, 119, 6, 0.35);
+      animation: updateNoticePulse 2.4s ease-in-out infinite;
+    }
+    @keyframes updateNoticePulse {
+      0%, 100% {
+        box-shadow: 0 6px 20px rgba(217, 119, 6, 0.32);
+      }
+      50% {
+        box-shadow: 0 10px 28px rgba(217, 119, 6, 0.5);
+      }
+    }
     .landing-footer-text {
       font-size: 0.8rem;
       opacity: 0.8;
@@ -427,6 +442,27 @@
         <span class="running-text-track">
           SISTEM PEMBELAJARAN TERPADU MTs AL-KHAIRAAT BUNYU
         </span>
+      </div>
+
+      <!-- Banner Notifikasi Pembaruan Khusus Admin di Landing Page -->
+      <div id="pwaUpdateBannerAdminLanding" class="alert update-alert-persistent mb-2 py-2 px-3 rounded-3 shadow-sm d-none w-100" style="max-width: 800px;" role="alert">
+        <div class="d-flex align-items-center justify-content-between gap-2 flex-wrap text-start">
+          <div class="d-flex align-items-center gap-2 flex-grow-1">
+            <i class="bi bi-bell-fill fs-5 text-white flex-shrink-0"></i>
+            <div>
+              <div class="fw-bold small text-white" id="pwaUpdateTitleAdminLanding">🔔 Pembaharuan Portal Admin Tersedia!</div>
+              <div class="fs-9 text-white opacity-90" id="pwaUpdateDescAdminLanding">Versi baru telah dirilis. Klik tombol untuk memperbarui.</div>
+            </div>
+          </div>
+          <div class="d-flex align-items-center gap-2">
+            <button type="button" class="btn btn-light btn-sm fw-bold text-warning-emphasis px-3 shadow-sm" onclick="checkAdminAppUpdate()">
+              <i class="bi bi-arrow-repeat me-1"></i> Perbarui
+            </button>
+            <button type="button" class="btn btn-sm text-white p-0 px-1" onclick="hideAdminUpdateBanner()" aria-label="Tutup Notifikasi">
+              <i class="bi bi-x-lg fs-6"></i>
+            </button>
+          </div>
+        </div>
       </div>
 
       <div class="school-image-container mb-2">
@@ -488,6 +524,27 @@
   </nav>
 
   <div class="container my-4">
+
+    <!-- Banner Notifikasi Pembaruan Khusus Admin di Management View -->
+    <div id="pwaUpdateBannerAdmin" class="alert update-alert-persistent mb-3 py-2 px-3 rounded-3 shadow-sm d-none" role="alert">
+      <div class="d-flex align-items-center justify-content-between gap-2 flex-wrap">
+        <div class="d-flex align-items-center gap-2 flex-grow-1" style="min-width: 220px;">
+          <i class="bi bi-bell-fill fs-4 text-white flex-shrink-0"></i>
+          <div>
+            <div class="fw-bold small text-white" id="pwaUpdateTitleAdmin">🔔 Pembaharuan Portal Admin Tersedia!</div>
+            <div class="fs-8 text-white opacity-90" id="pwaUpdateDescAdmin">Versi sistem baru siap diterapkan. Klik tombol Cek Update untuk memperbarui.</div>
+          </div>
+        </div>
+        <div class="d-flex align-items-center gap-2">
+          <button id="pwaUpdateBannerBtnAdmin" type="button" class="btn btn-light btn-sm fw-bold text-warning-emphasis px-3 shadow-sm flex-shrink-0" onclick="checkAdminAppUpdate()">
+            <i class="bi bi-arrow-repeat me-1"></i> Cek Update
+          </button>
+          <button type="button" class="btn btn-sm text-white p-0 px-2" onclick="hideAdminUpdateBanner()" aria-label="Tutup Notifikasi" title="Tutup Notifikasi">
+            <i class="bi bi-x-lg fs-6"></i>
+          </button>
+        </div>
+      </div>
+    </div>
 
     <!-- Global Full-Cloud Auto-Sync Status Banner -->
     <div id="globalCloudAutoSyncBanner" class="alert alert-warning border-warning d-flex flex-wrap align-items-center justify-content-between gap-2 shadow-sm rounded-3 mb-3 py-2 px-3">
@@ -1589,9 +1646,117 @@
       pdfjsLib.GlobalWorkerOptions.workerSrc = ADMIN_PDFJS_WORKER_URL;
     }
 
+    let adminNewWorker = null;
+    let adminSwReg = null;
+    const LS_ADMIN_ACKED_VER = "admin_acked_version_key";
+
+    function showAdminUpdateBanner(title, desc) {
+      const b1 = document.getElementById('pwaUpdateBannerAdmin');
+      const b2 = document.getElementById('pwaUpdateBannerAdminLanding');
+      const t1 = document.getElementById('pwaUpdateTitleAdmin');
+      const t2 = document.getElementById('pwaUpdateTitleAdminLanding');
+      const d1 = document.getElementById('pwaUpdateDescAdmin');
+      const d2 = document.getElementById('pwaUpdateDescAdminLanding');
+      if (t1 && title) t1.innerText = title;
+      if (t2 && title) t2.innerText = title;
+      if (d1 && desc) d1.innerText = desc;
+      if (d2 && desc) d2.innerText = desc;
+      if (b1) b1.classList.remove('d-none');
+      if (b2) b2.classList.remove('d-none');
+    }
+
+    window.hideAdminUpdateBanner = function() {
+      const b1 = document.getElementById('pwaUpdateBannerAdmin');
+      const b2 = document.getElementById('pwaUpdateBannerAdminLanding');
+      if (b1) b1.classList.add('d-none');
+      if (b2) b2.classList.add('d-none');
+    };
+
+    async function loadAdminVersionInfo() {
+      try {
+        const res = await fetch('/version.json?t=' + Date.now(), { cache: 'no-store' });
+        if (!res.ok) return;
+        const data = await res.json();
+        if (data && data.versionName) {
+          const serverVerName = String(data.versionName).trim();
+          const serverVersionKey = `${data.versionCode || ''}|${serverVerName}`;
+          const ackedVer = localStorage.getItem(LS_ADMIN_ACKED_VER);
+
+          if (!ackedVer) {
+            try { localStorage.setItem(LS_ADMIN_ACKED_VER, serverVersionKey); } catch (_) {}
+          } else if (ackedVer !== serverVersionKey) {
+            showAdminUpdateBanner(
+              `🔔 Pembaharuan Portal Admin (v${serverVerName}) Tersedia!`,
+              `${data.releaseNotes || 'Versi sistem baru siap diterapkan.'} Klik tombol untuk memperbarui halaman.`
+            );
+          }
+        }
+      } catch (_) {}
+    }
+
+    window.checkAdminAppUpdate = async function() {
+      const btn = document.getElementById('pwaUpdateBannerBtnAdmin');
+      if (btn) btn.disabled = true;
+      try {
+        if ('serviceWorker' in navigator) {
+          const reg = await navigator.serviceWorker.getRegistration();
+          if (reg) {
+            await reg.update();
+            const waiting = adminNewWorker || reg.waiting;
+            if (waiting) {
+              waiting.postMessage('skipWaiting');
+              return;
+            }
+          }
+        }
+        const res = await fetch('/version.json?t=' + Date.now(), { cache: 'no-store' });
+        if (res.ok) {
+          const data = await res.json();
+          if (data && data.versionName) {
+            const serverVersionKey = `${data.versionCode || ''}|${String(data.versionName).trim()}`;
+            try { localStorage.setItem(LS_ADMIN_ACKED_VER, serverVersionKey); } catch (_) {}
+          }
+        }
+        hideAdminUpdateBanner();
+        window.location.reload();
+      } catch (_) {
+        window.location.reload();
+      }
+    };
+
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', () => {
-        navigator.serviceWorker.register('/sw.js').catch(() => {});
+        navigator.serviceWorker.register('/sw.js').then(reg => {
+          adminSwReg = reg;
+          if (reg.waiting && navigator.serviceWorker.controller) {
+            adminNewWorker = reg.waiting;
+            showAdminUpdateBanner(
+              "🔔 Pembaharuan Portal Admin Tersedia!",
+              "Versi sistem baru siap diterapkan. Klik tombol untuk memuat versi terbaru."
+            );
+          }
+          reg.addEventListener('updatefound', () => {
+            adminNewWorker = reg.installing;
+            if (!adminNewWorker) return;
+            adminNewWorker.addEventListener('statechange', () => {
+              if (adminNewWorker.state === 'installed' && navigator.serviceWorker.controller) {
+                showAdminUpdateBanner(
+                  "🔔 Pembaharuan Portal Admin Tersedia!",
+                  "Pembaruan telah terunduh. Klik tombol untuk menerapkan versi terbaru."
+                );
+              }
+            });
+          });
+        }).catch(() => {});
+        loadAdminVersionInfo();
+      });
+
+      let refreshingAdmin = false;
+      navigator.serviceWorker.addEventListener('controllerchange', () => {
+        if (!refreshingAdmin) {
+          refreshingAdmin = true;
+          window.location.reload();
+        }
       });
     }
 
