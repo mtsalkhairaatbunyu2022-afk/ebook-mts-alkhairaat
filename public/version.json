@@ -1,5 +1,5 @@
 {
-  "versionCode": 15,
-  "versionName": "2.2.14",
-  "releaseNotes": "Full Cloud Firestore: perubahan buku, video, dan akun siswa/guru dari Portal Admin langsung sinkron otomatis tanpa perlu push ke GitHub."
+  "versionCode": 16,
+  "versionName": "2.2.15",
+  "releaseNotes": "Perbaikan sinkronisasi penghapusan buku & video dari Portal Admin ke seluruh aplikasi siswa serta dukungan instal Portal Admin."
 }

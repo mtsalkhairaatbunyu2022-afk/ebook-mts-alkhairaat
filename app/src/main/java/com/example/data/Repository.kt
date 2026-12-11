@@ -10,6 +10,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.firstOrNull
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.FileOutputStream
@@ -42,6 +44,9 @@ class Repository(
     @Volatile
     var isCloudAccountsAuthoritative: Boolean = false
         private set
+
+    private val catalogSyncMutex = Mutex()
+    private val accountsSyncMutex = Mutex()
 
     fun getDeletedBookIds(): MutableSet<String> {
         return prefs.getStringSet("deleted_book_ids", mutableSetOf()) ?: mutableSetOf()
@@ -247,7 +252,12 @@ class Repository(
             }
 
             if (studentsList.isNotEmpty()) {
-                userDao.insertUsers(studentsList)
+                accountsSyncMutex.withLock {
+                    if (isCloudAccountsAuthoritative) {
+                        return@withContext Result.success(0)
+                    }
+                    userDao.insertUsers(studentsList)
+                }
             }
 
             Log.i("Repository", "Sync $count akun siswa dari $sourceUsed")
@@ -382,31 +392,37 @@ class Repository(
             val catalogLoaded = catalogArray != null
             val videoLoaded = videoArray != null
 
-            if (catalogArray != null) {
-                upsertFromArray(catalogArray, "mp", "Buku Baru", "Buku Bacaan Siswa", remoteCatalogIds)
-            }
-            if (videoArray != null) {
-                upsertFromArray(videoArray, "Video", "Video Pembelajaran", "Video Pembelajaran Siswa", remoteVideoIds)
-            }
-
-            // Remove stale local items ONLY within their own source (catalog.json vs video.json) so books & videos never wipe each other out
-            val currentBooks = bookDao.getAllBooks().firstOrNull() ?: emptyList()
-            for (cb in currentBooks) {
-                if (cb.id.startsWith("custom_") || cb.id.startsWith("cloud_")) continue
-                val isVideo = cb.category.equals("Video", ignoreCase = true) ||
-                    cb.fileUrl.contains("youtube.com", ignoreCase = true) ||
-                    cb.fileUrl.contains("youtu.be", ignoreCase = true)
-                val shouldDelete = if (isVideo) {
-                    videoLoaded && !remoteVideoIds.contains(cb.id) && !remoteCatalogIds.contains(cb.id)
-                } else {
-                    catalogLoaded && !remoteCatalogIds.contains(cb.id)
+            catalogSyncMutex.withLock {
+                if (isCloudCatalogAuthoritative) {
+                    return@withContext Result.success(0)
                 }
-                if (shouldDelete) {
-                    bookDao.deleteBookById(cb.id)
-                    try {
-                        val f = File(context.filesDir, "${cb.id}.pdf")
-                        if (f.exists()) f.delete()
-                    } catch (_: Exception) {}
+
+                if (catalogArray != null) {
+                    upsertFromArray(catalogArray, "mp", "Buku Baru", "Buku Bacaan Siswa", remoteCatalogIds)
+                }
+                if (videoArray != null) {
+                    upsertFromArray(videoArray, "Video", "Video Pembelajaran", "Video Pembelajaran Siswa", remoteVideoIds)
+                }
+
+                // Remove stale local items ONLY within their own source (catalog.json vs video.json) so books & videos never wipe each other out
+                val currentBooks = bookDao.getAllBooks().firstOrNull() ?: emptyList()
+                for (cb in currentBooks) {
+                    if (cb.id.startsWith("custom_") || cb.id.startsWith("cloud_")) continue
+                    val isVideo = cb.category.equals("Video", ignoreCase = true) ||
+                        cb.fileUrl.contains("youtube.com", ignoreCase = true) ||
+                        cb.fileUrl.contains("youtu.be", ignoreCase = true)
+                    val shouldDelete = if (isVideo) {
+                        videoLoaded && !remoteVideoIds.contains(cb.id) && !remoteCatalogIds.contains(cb.id)
+                    } else {
+                        catalogLoaded && !remoteCatalogIds.contains(cb.id)
+                    }
+                    if (shouldDelete) {
+                        bookDao.deleteBookById(cb.id)
+                        try {
+                            val f = File(context.filesDir, "${cb.id}.pdf")
+                            if (f.exists()) f.delete()
+                        } catch (_: Exception) {}
+                    }
                 }
             }
 
@@ -442,34 +458,36 @@ class Repository(
 
     suspend fun replaceOrMergeCloudCatalog(items: List<CloudCatalogItem>, authoritative: Boolean) = withContext(Dispatchers.IO) {
         if (!authoritative && items.isEmpty()) return@withContext
-        if (authoritative) {
-            isCloudCatalogAuthoritative = true
-        }
-        val cloudIds = mutableSetOf<String>()
-        for (item in items) {
-            val rawId = item.id.trim()
-            if (rawId.isBlank()) continue
-            cloudIds.add(rawId)
-            val existing = bookDao.getBookByIdSync(rawId)
-            val entity = item.toBookEntity().copy(
-                id = rawId,
-                localFilePath = existing?.localFilePath,
-                isDownloaded = existing?.isDownloaded ?: false,
-                fileSize = existing?.fileSize ?: 0L,
-                pageCount = item.pageCount ?: existing?.pageCount ?: if (item.category.equals("Video", ignoreCase = true)) 1 else 100
-            )
-            bookDao.insertBook(entity)
-        }
-        if (authoritative) {
-            val currentBooks = bookDao.getAllBooks().firstOrNull() ?: emptyList()
-            for (cb in currentBooks) {
-                if (cb.id.startsWith("custom_")) continue
-                if (!cloudIds.contains(cb.id)) {
-                    bookDao.deleteBookById(cb.id)
-                    try {
-                        val f = File(context.filesDir, "${cb.id}.pdf")
-                        if (f.exists()) f.delete()
-                    } catch (_: Exception) {}
+        catalogSyncMutex.withLock {
+            if (authoritative) {
+                isCloudCatalogAuthoritative = true
+            }
+            val cloudIds = mutableSetOf<String>()
+            for (item in items) {
+                val rawId = item.id.trim()
+                if (rawId.isBlank()) continue
+                cloudIds.add(rawId)
+                val existing = bookDao.getBookByIdSync(rawId)
+                val entity = item.toBookEntity().copy(
+                    id = rawId,
+                    localFilePath = existing?.localFilePath,
+                    isDownloaded = existing?.isDownloaded ?: false,
+                    fileSize = existing?.fileSize ?: 0L,
+                    pageCount = item.pageCount ?: existing?.pageCount ?: if (item.category.equals("Video", ignoreCase = true)) 1 else 100
+                )
+                bookDao.insertBook(entity)
+            }
+            if (authoritative) {
+                val currentBooks = bookDao.getAllBooks().firstOrNull() ?: emptyList()
+                for (cb in currentBooks) {
+                    if (cb.id.startsWith("custom_")) continue
+                    if (!cloudIds.contains(cb.id)) {
+                        bookDao.deleteBookById(cb.id)
+                        try {
+                            val f = File(context.filesDir, "${cb.id}.pdf")
+                            if (f.exists()) f.delete()
+                        } catch (_: Exception) {}
+                    }
                 }
             }
         }
@@ -481,71 +499,73 @@ class Repository(
 
     suspend fun syncCloudSchoolAccounts(accounts: List<CloudSchoolAccount>, authoritative: Boolean) = withContext(Dispatchers.IO) {
         if (!authoritative && accounts.isEmpty()) return@withContext
-        if (authoritative) {
-            isCloudAccountsAuthoritative = true
-        }
-        val localUsers = userDao.getAllUsers().firstOrNull() ?: emptyList()
-        val cloudIds = mutableSetOf<String>()
-        val mappedUsers = mutableListOf<UserEntity>()
+        accountsSyncMutex.withLock {
+            if (authoritative) {
+                isCloudAccountsAuthoritative = true
+            }
+            val localUsers = userDao.getAllUsers().firstOrNull() ?: emptyList()
+            val cloudIds = mutableSetOf<String>()
+            val mappedUsers = mutableListOf<UserEntity>()
 
-        for (acc in accounts) {
-            val nama = acc.nama.trim()
-            val username = acc.username.trim().ifBlank { nama }
-            if (nama.isBlank() || username.isBlank()) continue
+            for (acc in accounts) {
+                val nama = acc.nama.trim()
+                val username = acc.username.trim().ifBlank { nama }
+                if (nama.isBlank() || username.isBlank()) continue
 
-            val effectiveRole = if (acc.role.equals("TEACHER", ignoreCase = true)) "TEACHER" else "STUDENT"
-            val effectiveGrade = if (effectiveRole == "TEACHER") {
-                val cleanSubject = acc.subject?.trim().orEmpty()
-                when {
-                    acc.kelas.startsWith("Mapel:") -> acc.kelas
-                    cleanSubject.isNotBlank() -> "Mapel: $cleanSubject"
-                    else -> acc.kelas.ifBlank { "Semua Kelas" }
+                val effectiveRole = if (acc.role.equals("TEACHER", ignoreCase = true)) "TEACHER" else "STUDENT"
+                val effectiveGrade = if (effectiveRole == "TEACHER") {
+                    val cleanSubject = acc.subject?.trim().orEmpty()
+                    when {
+                        acc.kelas.startsWith("Mapel:") -> acc.kelas
+                        cleanSubject.isNotBlank() -> "Mapel: $cleanSubject"
+                        else -> acc.kelas.ifBlank { "Semua Kelas" }
+                    }
+                } else {
+                    acc.kelas.ifBlank { "Kelas VII" }
                 }
-            } else {
-                acc.kelas.ifBlank { "Kelas VII" }
-            }
 
-            val cloudId = acc.id.trim().ifBlank {
-                "usr_${effectiveRole.lowercase()}_${username.lowercase().replace(Regex("[^a-z0-9]"), "_")}"
-            }
-            cloudIds.add(cloudId)
+                val cloudId = acc.id.trim().ifBlank {
+                    "usr_${effectiveRole.lowercase()}_${username.lowercase().replace(Regex("[^a-z0-9]"), "_")}"
+                }
+                cloudIds.add(cloudId)
 
-            val existing = localUsers.firstOrNull {
-                it.id == cloudId ||
-                    (it.id != "usr_admin" && it.id != "usr_teacher" &&
-                        (it.email.equals(username, ignoreCase = true) || it.name.equals(nama, ignoreCase = true)))
-            }
-            if (existing != null && existing.id != cloudId && existing.id != "usr_admin" && existing.id != "usr_teacher") {
-                userDao.deleteUserById(existing.id)
-            }
+                val existing = localUsers.firstOrNull {
+                    it.id == cloudId ||
+                        (it.id != "usr_admin" && it.id != "usr_teacher" &&
+                            (it.email.equals(username, ignoreCase = true) || it.name.equals(nama, ignoreCase = true)))
+                }
+                if (existing != null && existing.id != cloudId && existing.id != "usr_admin" && existing.id != "usr_teacher") {
+                    userDao.deleteUserById(existing.id)
+                }
 
-            mappedUsers.add(
-                UserEntity(
-                    id = cloudId,
-                    name = nama,
-                    email = username,
-                    role = effectiveRole,
-                    token = "cloud_account",
-                    password = acc.passwordHash.trim(),
-                    gradeClass = effectiveGrade,
-                    isLoggedIn = existing?.isLoggedIn ?: false,
-                    lastActive = existing?.lastActive ?: System.currentTimeMillis()
+                mappedUsers.add(
+                    UserEntity(
+                        id = cloudId,
+                        name = nama,
+                        email = username,
+                        role = effectiveRole,
+                        token = "cloud_account",
+                        password = acc.passwordHash.trim(),
+                        gradeClass = effectiveGrade,
+                        isLoggedIn = existing?.isLoggedIn ?: false,
+                        lastActive = existing?.lastActive ?: System.currentTimeMillis()
+                    )
                 )
-            )
-        }
+            }
 
-        if (mappedUsers.isNotEmpty()) {
-            userDao.insertUsers(mappedUsers)
-        }
+            if (mappedUsers.isNotEmpty()) {
+                userDao.insertUsers(mappedUsers)
+            }
 
-        if (authoritative) {
-            val latestLocalUsers = userDao.getAllUsers().firstOrNull() ?: emptyList()
-            for (localUser in latestLocalUsers) {
-                if (localUser.id == "usr_admin" || localUser.id == "usr_teacher" || localUser.role == "ADMIN") {
-                    continue
-                }
-                if (!cloudIds.contains(localUser.id)) {
-                    userDao.deleteUserById(localUser.id)
+            if (authoritative) {
+                val latestLocalUsers = userDao.getAllUsers().firstOrNull() ?: emptyList()
+                for (localUser in latestLocalUsers) {
+                    if (localUser.id == "usr_admin" || localUser.id == "usr_teacher" || localUser.role == "ADMIN") {
+                        continue
+                    }
+                    if (!cloudIds.contains(localUser.id)) {
+                        userDao.deleteUserById(localUser.id)
+                    }
                 }
             }
         }

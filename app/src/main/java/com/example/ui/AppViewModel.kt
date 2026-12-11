@@ -7,6 +7,8 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.data.*
+import com.google.firebase.Firebase
+import com.google.firebase.auth.auth
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
@@ -182,14 +184,30 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     var syncStatusMessage by mutableStateOf<String?>(null)
 
     fun syncCatalogFromCloudflare() {
-        if (repository.isCloudCatalogAuthoritative) {
-            isSyncingCatalog = false
-            syncStatusMessage = "Katalog sudah sinkron otomatis dari Cloud Portal Admin."
-            return
-        }
         isSyncingCatalog = true
         syncStatusMessage = null
         viewModelScope.launch {
+            val firebaseUser = Firebase.auth.currentUser
+            if (firebaseUser != null) {
+                val cloudRepo = CloudRepository(getApplication())
+                val cloudRes = cloudRepo.fetchCatalogSnapshotOnce()
+                if (cloudRes.isSuccess) {
+                    val (syncState, items) = cloudRes.getOrThrow()
+                    if (syncState.catalogAuthoritative || repository.isCloudCatalogAuthoritative) {
+                        repository.replaceOrMergeCloudCatalog(items, authoritative = true)
+                        isSyncingCatalog = false
+                        syncStatusMessage = "Katalog Cloud sinkron (${items.size} materi dari Portal Admin)."
+                        return@launch
+                    } else if (items.isNotEmpty()) {
+                        repository.replaceOrMergeCloudCatalog(items, authoritative = false)
+                    }
+                }
+            }
+            if (repository.isCloudCatalogAuthoritative) {
+                isSyncingCatalog = false
+                syncStatusMessage = "Katalog sudah sinkron otomatis dari Cloud Portal Admin."
+                return@launch
+            }
             repository.syncRemoteCatalog(appShareUrl)
                 .onSuccess { count ->
                     isSyncingCatalog = false
@@ -240,7 +258,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     fun checkAppUpdate() {
         viewModelScope.launch {
             isCheckingUpdate = true
-            repository.checkAppUpdate(currentVersionCode = 15)
+            repository.checkAppUpdate(currentVersionCode = 16)
                 .onSuccess { info ->
                     appUpdateInfo = info
                 }

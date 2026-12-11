@@ -1745,6 +1745,12 @@
     }
 
     async function loadCatalogData(options = {}) {
+      if (window.__cloudCatalogAuthoritativeActive) {
+        if (typeof window.refreshCloudCatalogNow === "function") {
+          await window.refreshCloudCatalogNow();
+        }
+        return;
+      }
       const suppressUpdateNotice = Boolean(options && options.suppressUpdateNotice);
       let prevBooks = [];
       let prevVideos = [];
@@ -1754,7 +1760,7 @@
       try {
         ackedSig = localStorage.getItem(LS_ACKED_CONTENT_SIG_KEY);
         const localSaved = localStorage.getItem("app_catalog_json");
-        if (localSaved) {
+        if (localSaved && !window.__cloudCatalogAuthoritativeActive) {
           const parsedBooks = JSON.parse(localSaved);
           if (Array.isArray(parsedBooks)) {
             prevBooks = parsedBooks;
@@ -4213,11 +4219,13 @@
 
   <script type="module">
     import {
+      auth,
       signInGoogle,
       signOutGoogle,
       watchAuth,
       syncUserProfile,
       hashAccountPassword,
+      fetchPublishedCatalogAndSyncStateOnce,
       observeSyncState,
       observePublishedCatalog,
       observeActiveSchoolAccounts,
@@ -4298,9 +4306,7 @@
           category: item.category || 'Buku',
           description: item.description || ''
         };
-        const isVid = String(mapped.category).toLowerCase() === 'video' ||
-          String(mapped.fileUrl).toLowerCase().includes('youtube.com') ||
-          String(mapped.fileUrl).toLowerCase().includes('youtu.be');
+        const isVid = isVideoItem(mapped);
         if (isVid) {
           mappedVideos.push(mapped);
         } else {
@@ -4336,6 +4342,24 @@
       }
       if (typeof renderBooks === 'function') renderBooks();
     }
+
+    window.refreshCloudCatalogNow = async function () {
+      if (!auth.currentUser) return false;
+      try {
+        const res = await fetchPublishedCatalogAndSyncStateOnce();
+        if (!res) return false;
+        cloudSyncFlags = {
+          catalogAuthoritative: Boolean(res.syncState && res.syncState.catalogAuthoritative),
+          accountsAuthoritative: Boolean(res.syncState && res.syncState.accountsAuthoritative)
+        };
+        latestCloudCatalog = Array.isArray(res.items) ? res.items : [];
+        applyCloudCatalogToShelf(latestCloudCatalog);
+        return true;
+      } catch (e) {
+        console.warn('Manual Cloud catalog refresh error:', e);
+        return false;
+      }
+    };
 
     function applyCloudAccountsToApp(cloudAccounts) {
       if (!Array.isArray(cloudAccounts)) return;
@@ -4596,8 +4620,8 @@
             catalogAuthoritative: Boolean(flags && flags.catalogAuthoritative),
             accountsAuthoritative: Boolean(flags && flags.accountsAuthoritative)
           };
-          if (latestCloudCatalog) applyCloudCatalogToShelf(latestCloudCatalog);
-          if (latestCloudAccounts) applyCloudAccountsToApp(latestCloudAccounts);
+          if (Array.isArray(latestCloudCatalog)) applyCloudCatalogToShelf(latestCloudCatalog);
+          if (Array.isArray(latestCloudAccounts)) applyCloudAccountsToApp(latestCloudAccounts);
         },
         (err) => console.warn('Cloud sync state observer error:', err)
       );

@@ -164,22 +164,55 @@ export function observeSyncState(onData, onError) {
 // CATALOG CLOUD SYNC (Admin -> Firestore -> App)
 // ==========================================
 
+export async function fetchPublishedCatalogAndSyncStateOnce() {
+  const user = auth.currentUser;
+  if (!user) return null;
+  const [stateSnap, catalogSnap] = await Promise.all([
+    getDoc(doc(db, "app_config", "sync_state")),
+    getDocs(query(collection(db, "catalog"), where("published", "==", true)))
+  ]);
+  const syncState = stateSnap.exists()
+    ? stateSnap.data()
+    : { catalogAuthoritative: false, accountsAuthoritative: false };
+  const items = catalogSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
+  return { syncState, items };
+}
+
+export async function fetchCloudAdminSnapshot() {
+  const user = auth.currentUser;
+  if (!isVerifiedAdmin(user)) {
+    throw new Error(`Hanya akun Admin (${ADMIN_EMAIL}) yang dapat memuat snapshot Cloud.`);
+  }
+  const [stateSnap, catalogSnap, accountsSnap] = await Promise.all([
+    getDoc(doc(db, "app_config", "sync_state")),
+    getDocs(collection(db, "catalog")),
+    getDocs(collection(db, "school_accounts"))
+  ]);
+  const syncState = stateSnap.exists()
+    ? stateSnap.data()
+    : { catalogAuthoritative: false, accountsAuthoritative: false };
+  const catalogItems = catalogSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
+  const schoolAccounts = accountsSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
+  return { syncState, catalogItems, schoolAccounts };
+}
+
 export async function syncCatalogBatchToCloud(items = [], { replaceAll = true } = {}) {
   const user = auth.currentUser;
   if (!isVerifiedAdmin(user)) {
     throw new Error(`Hanya akun Admin (${ADMIN_EMAIL}) yang dapat menyinkronkan katalog ke Cloud.`);
   }
+
+  const prepared = [];
   const activeIds = new Set();
-  let synced = 0;
-  for (const item of items) {
+
+  for (const item of (Array.isArray(items) ? items : [])) {
+    if (!item || typeof item !== "object") continue;
     const title = String(item.title || "").trim().slice(0, 200);
     const fileUrl = String(item.fileUrl || "").trim().slice(0, 1000);
     if (!title || !fileUrl) continue;
 
     const id = sanitizeDocId(item.id || `cat_${title}`, "cat");
     activeIds.add(id);
-    const ref = doc(db, "catalog", id);
-    const snap = await getDoc(ref);
     const parsedPages = parseInt(item.pageCount, 10);
     const safePages = Number.isFinite(parsedPages) && parsedPages >= 0 && parsedPages <= 5000 ? parsedPages : undefined;
 
@@ -197,19 +230,10 @@ export async function syncCatalogBatchToCloud(items = [], { replaceAll = true } 
       published: true,
       updatedAt: serverTimestamp()
     });
-
-    if (snap.exists()) {
-      await updateDoc(ref, payloadBase);
-    } else {
-      await setDoc(ref, {
-        userId: user.uid,
-        ...payloadBase,
-        createdAt: serverTimestamp()
-      });
-    }
-    synced++;
+    prepared.push({ id, title, payloadBase });
   }
 
+  // Delete removed docs FIRST so deleted books are always purged immediately even if items is empty or another item fails
   if (replaceAll) {
     const existingSnap = await getDocs(collection(db, "catalog"));
     for (const d of existingSnap.docs) {
@@ -218,14 +242,66 @@ export async function syncCatalogBatchToCloud(items = [], { replaceAll = true } 
       }
     }
   }
+
+  let synced = 0;
+  const failedTitles = [];
+  for (const entry of prepared) {
+    try {
+      const ref = doc(db, "catalog", entry.id);
+      const snap = await getDoc(ref);
+      if (snap.exists()) {
+        const existingData = snap.data() || {};
+        if (existingData.userId && existingData.createdAt) {
+          await updateDoc(ref, entry.payloadBase);
+        } else {
+          await setDoc(ref, {
+            userId: user.uid,
+            ...entry.payloadBase,
+            createdAt: serverTimestamp()
+          });
+        }
+      } else {
+        await setDoc(ref, {
+          userId: user.uid,
+          ...entry.payloadBase,
+          createdAt: serverTimestamp()
+        });
+      }
+      synced++;
+    } catch (itemErr) {
+      console.warn(`Gagal menyinkronkan materi "${entry.title}":`, itemErr);
+      failedTitles.push(`${entry.title} (${itemErr?.message || "ditolak aturan Cloud"})`);
+    }
+  }
+
   await markSyncState({ catalogAuthoritative: true });
+  if (failedTitles.length > 0 && synced === 0 && prepared.length > 0) {
+    throw new Error(`Sebagian materi gagal tersimpan ke Cloud: ${failedTitles.slice(0, 2).join(", ")}`);
+  }
   return synced;
 }
 
-export async function deleteCatalogItemFromCloud(itemId) {
+export async function deleteCatalogItemFromCloud(itemId, fallbackTitle = "") {
   const user = auth.currentUser;
   if (!isVerifiedAdmin(user)) throw new Error("Hanya Admin yang dapat menghapus item katalog Cloud.");
-  await deleteDoc(doc(db, "catalog", sanitizeDocId(itemId, "cat")));
+
+  const candidateIds = new Set();
+  if (itemId) {
+    candidateIds.add(sanitizeDocId(itemId, "cat"));
+    const raw = String(itemId).trim();
+    if (/^[a-zA-Z0-9_-]{1,128}$/.test(raw)) candidateIds.add(raw);
+  }
+  if (fallbackTitle) {
+    candidateIds.add(sanitizeDocId(`cat_${String(fallbackTitle).trim()}`, "cat"));
+  }
+
+  for (const cid of candidateIds) {
+    try {
+      await deleteDoc(doc(db, "catalog", cid));
+    } catch (e) {
+      console.warn(`Cloud delete attempt failed for ${cid}:`, e);
+    }
+  }
   await markSyncState({ catalogAuthoritative: true });
 }
 
@@ -253,9 +329,12 @@ export async function syncSchoolAccountsToCloud(accounts = [], { replaceAll = tr
   if (!isVerifiedAdmin(user)) {
     throw new Error(`Hanya akun Admin (${ADMIN_EMAIL}) yang dapat menyinkronkan akun siswa/guru ke Cloud.`);
   }
+
+  const prepared = [];
   const activeIds = new Set();
-  let synced = 0;
-  for (const acc of accounts) {
+
+  for (const acc of (Array.isArray(accounts) ? accounts : [])) {
+    if (!acc || typeof acc !== "object") continue;
     const nama = String(acc.nama || "").trim().slice(0, 120);
     const username = String(acc.username || nama).trim().slice(0, 120);
     const kelas = String(acc.kelas || "Kelas VII").trim().slice(0, 100);
@@ -264,11 +343,11 @@ export async function syncSchoolAccountsToCloud(accounts = [], { replaceAll = tr
     const role = String(acc.role || "").toUpperCase() === "TEACHER" ? "TEACHER" : "STUDENT";
     const id = sanitizeDocId(acc.id || `${role.toLowerCase()}_${username}`, role.toLowerCase());
     activeIds.add(id);
-    const ref = doc(db, "school_accounts", id);
-    const snap = await getDoc(ref);
 
     const rawPass = String(acc.password || (role === "TEACHER" ? "guru2026" : "2026")).trim();
-    const passwordHash = await hashAccountPassword(username, rawPass);
+    const passwordHash = acc.passwordHash && /^[a-f0-9]{64}$/i.test(String(acc.passwordHash)) && !acc.password
+      ? String(acc.passwordHash)
+      : await hashAccountPassword(username, rawPass);
 
     const payloadBase = stripUndefined({
       nama,
@@ -281,19 +360,10 @@ export async function syncSchoolAccountsToCloud(accounts = [], { replaceAll = tr
       active: true,
       updatedAt: serverTimestamp()
     });
-
-    if (snap.exists()) {
-      await updateDoc(ref, payloadBase);
-    } else {
-      await setDoc(ref, {
-        ownerUid: user.uid,
-        ...payloadBase,
-        createdAt: serverTimestamp()
-      });
-    }
-    synced++;
+    prepared.push({ id, nama, payloadBase });
   }
 
+  // Delete removed accounts FIRST so deleted accounts stay deleted even if accounts is empty
   if (replaceAll) {
     const existingSnap = await getDocs(collection(db, "school_accounts"));
     for (const d of existingSnap.docs) {
@@ -302,6 +372,36 @@ export async function syncSchoolAccountsToCloud(accounts = [], { replaceAll = tr
       }
     }
   }
+
+  let synced = 0;
+  for (const entry of prepared) {
+    try {
+      const ref = doc(db, "school_accounts", entry.id);
+      const snap = await getDoc(ref);
+      if (snap.exists()) {
+        const existingData = snap.data() || {};
+        if (existingData.ownerUid && existingData.createdAt) {
+          await updateDoc(ref, entry.payloadBase);
+        } else {
+          await setDoc(ref, {
+            ownerUid: user.uid,
+            ...entry.payloadBase,
+            createdAt: serverTimestamp()
+          });
+        }
+      } else {
+        await setDoc(ref, {
+          ownerUid: user.uid,
+          ...entry.payloadBase,
+          createdAt: serverTimestamp()
+        });
+      }
+      synced++;
+    } catch (accErr) {
+      console.warn(`Gagal menyinkronkan akun "${entry.nama}":`, accErr);
+    }
+  }
+
   await markSyncState({ accountsAuthoritative: true });
   return synced;
 }

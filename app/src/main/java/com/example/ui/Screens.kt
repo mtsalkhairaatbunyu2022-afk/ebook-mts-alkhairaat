@@ -534,7 +534,7 @@ fun DashboardNotificationsHeader(
                             text = if (updateInfo?.hasUpdate == true)
                                 updateInfo.releaseNotes.ifBlank { "Tersedia pembaruan sistem aplikasi sekolah." }
                             else
-                                "Sistem v2.2.14 siap & terhubung Cloud.",
+                                "Sistem v2.2.15 siap & terhubung Cloud.",
                             fontSize = 10.sp,
                             color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.85f),
                             maxLines = 1,

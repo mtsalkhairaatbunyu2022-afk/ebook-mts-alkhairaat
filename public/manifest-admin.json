@@ -11,6 +11,12 @@
       "purpose": "any"
     },
     {
+      "src": "/logo_alkhairaat_3d_192.png?v=20261208b",
+      "type": "image/png",
+      "sizes": "192x192",
+      "purpose": "maskable"
+    },
+    {
       "src": "/app_icon_safe_512.png?v=20261208b",
       "type": "image/png",
       "sizes": "512x512",
@@ -33,5 +39,6 @@
   "scope": "/admin",
   "background_color": "#064e3b",
   "theme_color": "#064e3b",
-  "display": "standalone"
+  "display": "standalone",
+  "prefer_related_applications": false
 }

@@ -58,6 +58,30 @@ class CloudRepository(
             }
     }
 
+    suspend fun fetchCatalogSnapshotOnce(): Result<Pair<CloudSyncState, List<CloudCatalogItem>>> {
+        return try {
+            requireUserId()
+            val stateSnap = db.collection("app_config").document("sync_state").get().await()
+            val syncState = if (stateSnap.exists()) {
+                stateSnap.toObject(CloudSyncState::class.java) ?: CloudSyncState()
+            } else {
+                CloudSyncState()
+            }
+            val catalogSnap = db.collection("catalog")
+                .whereEqualTo("published", true)
+                .get()
+                .await()
+            val items = catalogSnap.toObjects(CloudCatalogItem::class.java)
+                .sortedByDescending { it.createdAt?.seconds ?: 0L }
+            Result.success(syncState to items)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.LIST, "catalog")
+            Result.failure(e)
+        }
+    }
+
     fun observeSyncState(uid: String): Flow<CloudSyncState> {
         if (uid.isBlank() || auth.currentUser?.uid != uid) return flowOf(CloudSyncState())
         val path = "app_config/sync_state"
