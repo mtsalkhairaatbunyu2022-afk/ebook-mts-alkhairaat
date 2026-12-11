@@ -495,83 +495,72 @@ fun DashboardNotificationsHeader(
         modifier = modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        // 1. Notifikasi Pembaharuan Aplikasi (Awal Dashboard)
-        Card(
-            colors = CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.95f)
-            ),
-            shape = RoundedCornerShape(12.dp),
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.5f)),
-            modifier = Modifier.fillMaxWidth().testTag("top_app_update_card")
-        ) {
-            Row(
-                modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
+        // 1. Notifikasi Pembaharuan Aplikasi (Awal Dashboard) - HANYA tampil jika benar-benar ada pembaruan versi baru
+        if (updateInfo?.hasUpdate == true) {
+            Card(
+                colors = CardDefaults.cardColors(
+                    containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.95f)
+                ),
+                shape = RoundedCornerShape(12.dp),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.5f)),
+                modifier = Modifier.fillMaxWidth().testTag("top_app_update_card")
             ) {
                 Row(
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
                     verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.weight(1f)
+                    horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    Icon(
-                        imageVector = Icons.Default.SystemUpdate,
-                        contentDescription = "Update App",
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(22.dp)
-                    )
-                    Spacer(modifier = Modifier.width(10.dp))
-                    Column {
-                        Text(
-                            text = if (updateInfo?.hasUpdate == true) 
-                                "🎉 Versi Baru Aplikasi Sekolah (v${updateInfo.latestVersionName})" 
-                            else 
-                                "⚡ Notifikasi Pembaharuan Aplikasi",
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onPrimaryContainer
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.SystemUpdate,
+                            contentDescription = "Update App",
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(22.dp)
                         )
-                        Text(
-                            text = if (updateInfo?.hasUpdate == true)
-                                updateInfo.releaseNotes.ifBlank { "Tersedia pembaruan sistem aplikasi sekolah." }
-                            else
-                                "Sistem v2.2.15 siap & terhubung Cloud.",
-                            fontSize = 10.sp,
-                            color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.85f),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
-                }
-
-                Spacer(modifier = Modifier.width(8.dp))
-
-                Button(
-                    onClick = {
-                        if (updateInfo?.hasUpdate == true && updateInfo.apkUrl.isNotBlank()) {
-                            try {
-                                val intent = Intent(Intent.ACTION_VIEW, Uri.parse(updateInfo.apkUrl))
-                                context.startActivity(intent)
-                            } catch (_: Exception) {
-                                android.widget.Toast.makeText(context, "Membuka halaman unduh update...", android.widget.Toast.LENGTH_SHORT).show()
-                            }
-                        } else {
-                            viewModel.checkAppUpdate()
-                            android.widget.Toast.makeText(context, "Memeriksa pembaruan aplikasi ke Cloudflare...", android.widget.Toast.LENGTH_SHORT).show()
+                        Spacer(modifier = Modifier.width(10.dp))
+                        Column {
+                            Text(
+                                text = "🎉 Versi Baru Aplikasi Sekolah (v${updateInfo.latestVersionName})",
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onPrimaryContainer
+                            )
+                            Text(
+                                text = updateInfo.releaseNotes.ifBlank { "Tersedia pembaruan sistem aplikasi sekolah." },
+                                fontSize = 10.sp,
+                                color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.85f),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
                         }
-                    },
-                    shape = RoundedCornerShape(8.dp),
-                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
-                    modifier = Modifier.height(34.dp).testTag("btn_top_app_update")
-                ) {
-                    if (isCheckingUpdate) {
-                        CircularProgressIndicator(modifier = Modifier.size(12.dp), strokeWidth = 2.dp, color = Color.White)
-                        Spacer(modifier = Modifier.width(4.dp))
                     }
-                    Text(
-                        text = if (updateInfo?.hasUpdate == true) "Perbarui" else "Cek Update",
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Bold
-                    )
+
+                    Spacer(modifier = Modifier.width(8.dp))
+
+                    Button(
+                        onClick = {
+                            if (updateInfo.apkUrl.isNotBlank()) {
+                                try {
+                                    val intent = Intent(Intent.ACTION_VIEW, Uri.parse(updateInfo.apkUrl))
+                                    context.startActivity(intent)
+                                } catch (_: Exception) {
+                                    android.widget.Toast.makeText(context, "Membuka halaman unduh update...", android.widget.Toast.LENGTH_SHORT).show()
+                                }
+                            }
+                        },
+                        shape = RoundedCornerShape(8.dp),
+                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
+                        modifier = Modifier.height(34.dp).testTag("btn_top_app_update")
+                    ) {
+                        Text(
+                            text = "Perbarui",
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
                 }
             }
         }
@@ -664,78 +653,70 @@ fun DashboardNotificationsFooter(
             .padding(horizontal = 16.dp, vertical = 4.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        // Notifikasi Pembaharuan Aplikasi (Bagian Paling Bawah)
-        Card(
-            colors = CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.85f)
-            ),
-            shape = RoundedCornerShape(12.dp),
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.4f)),
-            modifier = Modifier.fillMaxWidth().testTag("bottom_app_update_card")
-        ) {
-            Row(
-                modifier = Modifier.padding(12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
+        // Notifikasi Pembaharuan Aplikasi (Bagian Paling Bawah) - HANYA tampil jika benar-benar ada pembaruan
+        if (updateInfo?.hasUpdate == true) {
+            Card(
+                colors = CardDefaults.cardColors(
+                    containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.85f)
+                ),
+                shape = RoundedCornerShape(12.dp),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.4f)),
+                modifier = Modifier.fillMaxWidth().testTag("bottom_app_update_card")
             ) {
                 Row(
+                    modifier = Modifier.padding(12.dp),
                     verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.weight(1f)
+                    horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    Icon(
-                        imageVector = Icons.Default.SystemUpdate,
-                        contentDescription = "Update App Bottom",
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(20.dp)
-                    )
-                    Spacer(modifier = Modifier.width(10.dp))
-                    Column {
-                        Text(
-                            text = "⚡ Notifikasi Pembaharuan Aplikasi",
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onPrimaryContainer
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.SystemUpdate,
+                            contentDescription = "Update App Bottom",
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(20.dp)
                         )
-                        Text(
-                            text = if (updateInfo?.hasUpdate == true)
-                                "Versi ${updateInfo.latestVersionName} tersedia untuk diunduh."
-                            else
-                                "Status: Versi aplikasi v1.0.0 aktif & terhubung ke server.",
-                            fontSize = 10.sp,
-                            color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f)
-                        )
-                    }
-                }
-
-                Spacer(modifier = Modifier.width(8.dp))
-
-                Button(
-                    onClick = {
-                        if (updateInfo?.hasUpdate == true && updateInfo.apkUrl.isNotBlank()) {
-                            try {
-                                val intent = Intent(Intent.ACTION_VIEW, Uri.parse(updateInfo.apkUrl))
-                                context.startActivity(intent)
-                            } catch (_: Exception) {
-                                android.widget.Toast.makeText(context, "Membuka link download APK...", android.widget.Toast.LENGTH_SHORT).show()
-                            }
-                        } else {
-                            viewModel.checkAppUpdate()
-                            android.widget.Toast.makeText(context, "Pemeriksaan pembaruan aplikasi dijalankan.", android.widget.Toast.LENGTH_SHORT).show()
+                        Spacer(modifier = Modifier.width(10.dp))
+                        Column {
+                            Text(
+                                text = "🎉 Versi Baru Aplikasi Sekolah (v${updateInfo.latestVersionName})",
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onPrimaryContainer
+                            )
+                            Text(
+                                text = updateInfo.releaseNotes.ifBlank { "Versi ${updateInfo.latestVersionName} tersedia untuk diunduh." },
+                                fontSize = 10.sp,
+                                color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f)
+                            )
                         }
-                    },
-                    shape = RoundedCornerShape(8.dp),
-                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
-                    modifier = Modifier.height(34.dp).testTag("btn_bottom_check_update")
-                ) {
-                    if (isCheckingUpdate) {
-                        CircularProgressIndicator(modifier = Modifier.size(12.dp), strokeWidth = 2.dp, color = Color.White)
-                        Spacer(modifier = Modifier.width(4.dp))
                     }
-                    Text(
-                        text = if (updateInfo?.hasUpdate == true) "Unduh Update" else "Cek Update",
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Bold
-                    )
+
+                    Spacer(modifier = Modifier.width(8.dp))
+
+                    Button(
+                        onClick = {
+                            if (updateInfo.apkUrl.isNotBlank()) {
+                                try {
+                                    val intent = Intent(Intent.ACTION_VIEW, Uri.parse(updateInfo.apkUrl))
+                                    context.startActivity(intent)
+                                } catch (_: Exception) {
+                                    android.widget.Toast.makeText(context, "Membuka link download APK...", android.widget.Toast.LENGTH_SHORT).show()
+                                }
+                            }
+                        },
+                        shape = RoundedCornerShape(8.dp),
+                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
+                        modifier = Modifier.height(34.dp).testTag("btn_bottom_check_update")
+                    ) {
+                        Text(
+                            text = "Unduh Update",
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
                 }
             }
         }
