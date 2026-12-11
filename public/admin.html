@@ -141,17 +141,18 @@
     /* Landing Page Styles */
     #landingPageView {
       background: linear-gradient(135deg, #065f46 0%, #064e3b 100%);
-      height: 100vh;
       min-height: 100vh;
+      min-height: 100dvh;
       display: flex;
       flex-direction: column;
       align-items: center;
-      justify-content: space-between;
+      justify-content: center;
       color: white;
       text-align: center;
-      padding: 0;
+      padding: clamp(8px, 1.5vh, 16px) 16px;
       margin: 0;
-      overflow: hidden;
+      overflow-y: auto;
+      overflow-x: hidden;
       box-sizing: border-box;
     }
     .landing-header {
@@ -166,41 +167,42 @@
       flex-shrink: 0;
     }
     .landing-body-wrapper {
-      flex: 1;
       width: 100%;
+      max-width: 860px;
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      padding: 0 16px 12px 16px;
-      gap: 8px;
+      padding: 0;
+      margin: auto 0;
+      gap: clamp(4px, 1vh, 10px);
     }
     .landing-logos-row {
       display: flex;
       align-items: center;
       justify-content: center;
-      gap: 12px;
-      margin-top: -18px;
+      gap: clamp(8px, 1.5vw, 14px);
+      margin-top: 0;
       z-index: 5;
       flex-shrink: 0;
     }
     .landing-partner-logo {
-      width: 90px;
-      height: 90px;
+      width: clamp(54px, 8.5vh, 80px);
+      height: clamp(54px, 8.5vh, 80px);
       border-radius: 50%;
-      border: 3.5px solid #ffffff;
-      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+      border: 3px solid #ffffff;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.4);
       background-color: #ffffff;
-      padding: 6px;
+      padding: clamp(3px, 0.6vh, 6px);
       object-fit: contain;
       flex-shrink: 0;
     }
     .landing-logo {
-      width: 90px;
-      height: 90px;
+      width: clamp(54px, 8.5vh, 80px);
+      height: clamp(54px, 8.5vh, 80px);
       border-radius: 50%;
-      border: 3.5px solid #ffffff;
-      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45), 0 0 16px rgba(16, 185, 129, 0.35);
+      border: 3px solid #ffffff;
+      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.45), 0 0 14px rgba(16, 185, 129, 0.35);
       background: radial-gradient(circle at 35% 35%, #15803d 0%, #064e3b 65%, #022c22 100%);
       object-fit: cover;
       flex-shrink: 0;
@@ -211,8 +213,8 @@
       box-shadow: 0 12px 32px rgba(16, 185, 129, 0.5);
     }
     .landing-exit-wrapper {
-      margin-top: 16px;
-      margin-bottom: 8px;
+      margin-top: clamp(4px, 1vh, 10px);
+      margin-bottom: 4px;
       display: flex;
       justify-content: center;
       align-items: center;
@@ -223,19 +225,19 @@
       background: linear-gradient(135deg, rgba(220, 38, 38, 0.9), rgba(153, 27, 27, 0.98));
       color: #ffffff;
       font-weight: 700;
-      font-size: 1rem;
-      padding: 10px 32px;
+      font-size: clamp(0.85rem, 1vw, 0.98rem);
+      padding: clamp(6px, 1vh, 10px) clamp(18px, 2vw, 28px);
       border-radius: 50px;
       border: 1.5px solid rgba(255, 255, 255, 0.6);
       display: inline-flex;
       align-items: center;
-      gap: 10px;
-      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45), 0 0 14px rgba(220, 38, 38, 0.4);
+      gap: 8px;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45), 0 0 12px rgba(220, 38, 38, 0.4);
       cursor: pointer;
       transition: all 0.22s ease-in-out;
       backdrop-filter: blur(8px);
       text-decoration: none;
-      min-height: 48px;
+      min-height: 40px;
     }
     .landing-exit-btn:hover {
       background: linear-gradient(135deg, #ef4444, #b91c1c);
@@ -248,32 +250,57 @@
     }
     .school-image-container {
       width: 95%;
-      max-width: 920px;
+      max-width: 800px;
+      max-height: 48vh;
       position: relative;
-      border-radius: 20px;
+      border-radius: 18px;
       overflow: hidden;
-      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45);
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.45);
       background-color: transparent;
-      aspect-ratio: 16 / 12;
+      aspect-ratio: 16 / 9;
       display: flex;
       justify-content: center;
       align-items: center;
     }
     @media (min-width: 768px) {
-      .landing-logos-row {
-        gap: 18px;
+      .school-image-container {
+        aspect-ratio: 16 / 9;
+        max-height: 48vh;
       }
-      .landing-partner-logo {
-        width: 105px;
-        height: 105px;
-        padding: 7px;
-      }
-      .landing-logo {
-        width: 105px;
-        height: 105px;
+    }
+    @media (max-height: 750px) {
+      .landing-partner-logo, .landing-logo {
+        width: 58px !important;
+        height: 58px !important;
+        padding: 3px !important;
       }
       .school-image-container {
-        aspect-ratio: 21 / 13;
+        max-height: 42vh !important;
+        aspect-ratio: 16 / 9 !important;
+      }
+      .enter-btn {
+        padding: 6px 18px !important;
+        font-size: 0.9rem !important;
+      }
+      .landing-exit-btn {
+        padding: 6px 20px !important;
+        font-size: 0.88rem !important;
+        min-height: 38px !important;
+      }
+      #btnInstallAdminLanding {
+        padding: 6px 18px !important;
+        font-size: 0.88rem !important;
+      }
+    }
+    @media (max-height: 600px) {
+      .landing-partner-logo, .landing-logo {
+        width: 48px !important;
+        height: 48px !important;
+        padding: 2px !important;
+      }
+      .school-image-container {
+        max-height: 36vh !important;
+        aspect-ratio: 2 / 1 !important;
       }
     }
     .school-image {
@@ -282,11 +309,11 @@
       object-fit: cover;
       object-position: center;
       display: block;
-      border-radius: 20px;
+      border-radius: 18px;
     }
     .enter-btn-overlay {
       position: absolute;
-      bottom: 20px;
+      bottom: clamp(10px, 2vh, 18px);
       left: 50%;
       transform: translateX(-50%);
       z-index: 10;
@@ -296,14 +323,14 @@
       background-color: #00ffc2; /* Diamond Green */
       color: #064e3b;
       font-weight: 800;
-      padding: 10px 26px;
+      padding: clamp(7px, 1.2vh, 10px) clamp(16px, 2.2vw, 24px);
       border-radius: 12px;
       border: none;
-      font-size: 1.05rem;
+      font-size: clamp(0.88rem, 1vw, 1.02rem);
       transition: all 0.25s ease;
       display: flex;
       align-items: center;
-      gap: 10px;
+      gap: 8px;
       box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35);
       cursor: pointer;
     }
@@ -390,19 +417,19 @@
 
   <!-- Landing Page View -->
   <div id="landingPageView">
-    <div class="landing-body-wrapper py-4">
-      <div class="landing-logos-row mb-3">
+    <div class="landing-body-wrapper py-1 py-md-2">
+      <div class="landing-logos-row mb-1 mb-md-2">
         <img src="/assets/aistudio/image_4831d2a3.png" alt="Logo Kementerian Agama RI" class="landing-partner-logo">
         <img src="/assets/aistudio/image_88cddbc0.png" alt="Logo Tut Wuri Handayani" class="landing-partner-logo">
         <img src="/logo_alkhairaat_3d.png?v=20261208b" alt="Logo MTs Al-Khairaat Bunyu" class="landing-logo">
       </div>
-      <div class="running-text-container mb-3 px-3">
+      <div class="running-text-container mb-1 mb-md-2 px-2">
         <span class="running-text-track">
           SISTEM PEMBELAJARAN TERPADU MTs AL-KHAIRAAT BUNYU
         </span>
       </div>
 
-      <div class="school-image-container mb-3">
+      <div class="school-image-container mb-2">
         <img src="assets/aistudio/school_building_clean.jpg?v=16" alt="School Building" class="school-image">
         <div class="enter-btn-overlay">
           <button type="button" class="enter-btn" onclick="enterMainApp()" aria-label="Masuk Ke Aplikasi Utama">
@@ -414,7 +441,7 @@
 
       <!-- Tombol Instal & Tutup Aplikasi -->
       <div class="landing-exit-wrapper d-flex flex-wrap justify-content-center gap-2 text-center">
-        <button type="button" id="btnInstallAdminLanding" class="btn btn-warning fw-bold rounded-pill px-4 py-2 shadow-sm d-inline-flex align-items-center gap-2" onclick="triggerAdminPwaInstall()" aria-label="Instal Portal Admin">
+        <button type="button" id="btnInstallAdminLanding" class="btn btn-warning fw-bold rounded-pill px-3 py-2 shadow-sm d-inline-flex align-items-center gap-2" onclick="triggerAdminPwaInstall()" aria-label="Instal Portal Admin">
           <i class="bi bi-download fs-5"></i>
           <span>Instal Portal Admin</span>
         </button>
