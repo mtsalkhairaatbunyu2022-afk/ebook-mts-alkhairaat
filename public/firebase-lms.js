@@ -4,7 +4,9 @@ import {
   GoogleAuthProvider,
   signInWithPopup,
   signOut,
-  onAuthStateChanged
+  onAuthStateChanged,
+  setPersistence,
+  browserLocalPersistence
 } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 import {
   getFirestore,
@@ -36,6 +38,10 @@ export const ADMIN_EMAIL = "mtsalkhairaatbunyu2022@gmail.com";
 const app = initializeApp(FIREBASE_CONFIG);
 export const auth = getAuth(app);
 export const db = getFirestore(app, FIRESTORE_DATABASE_ID);
+
+setPersistence(auth, browserLocalPersistence).catch((err) => {
+  console.warn("Gagal menyetel persistence auth:", err);
+});
 
 export function isVerifiedAdmin(user) {
   return Boolean(
@@ -75,7 +81,6 @@ function stripUndefined(obj) {
 
 export async function signInGoogle() {
   const provider = new GoogleAuthProvider();
-  provider.setCustomParameters({ prompt: "select_account" });
   try {
     const result = await signInWithPopup(auth, provider);
     return result.user;
