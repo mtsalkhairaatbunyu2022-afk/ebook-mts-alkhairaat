@@ -10,6 +10,7 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
@@ -216,7 +217,12 @@ fun MainAppContent(
                                             .clip(CircleShape)
                                     )
                                     Text(
-                                        text = "E-Book MTs Al-Khairaat Bunyu", fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                                        text = "E-Book MTs Al-Khairaat Bunyu",
+                                        fontSize = 15.sp,
+                                        maxLines = 1,
+                                        modifier = Modifier
+                                            .basicMarquee()
+                                            .weight(1f, fill = false),
                                         fontWeight = FontWeight.Black,
                                         color = MaterialTheme.colorScheme.primary
                                     )
