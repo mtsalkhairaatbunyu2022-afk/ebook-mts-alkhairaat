@@ -1440,7 +1440,13 @@
                   </h6>
                   <small class="text-muted">Periksa tautan Google Drive, foto, atau video YouTube siswa lalu berikan nilai 0–100.</small>
                 </div>
-                <span id="lmsSubmissionsCountBadge" class="badge bg-success-subtle text-success fs-7">0 Kiriman</span>
+                <div class="d-flex flex-wrap align-items-center gap-2">
+                  <button id="btnExportGradesExcel" type="button" class="btn btn-outline-success btn-sm fw-bold shadow-sm d-flex align-items-center gap-1" onclick="exportLmsGradesToExcel()">
+                    <i class="bi bi-file-earmark-excel-fill fs-6 text-success"></i>
+                    <span>Unduh Rekap Nilai (Excel .xlsx)</span>
+                  </button>
+                  <span id="lmsSubmissionsCountBadge" class="badge bg-success-subtle text-success fs-7">0 Kiriman</span>
+                </div>
               </div>
 
               <div id="lmsSubmissionsList" class="d-flex flex-column gap-3" style="max-height: 680px; overflow-y: auto;">
@@ -6628,7 +6634,67 @@ Video: Materi Nahwu Dasar Kelas VIII\tNahwu\tVIII\tGuru MTs Al-Khairaat Bunyu\th
       });
     }
 
+    let latestAdminSubmissionsList = [];
+
+    window.exportLmsGradesToExcel = function () {
+      const list = latestAdminSubmissionsList || [];
+      if (!list || list.length === 0) {
+        alert("Belum ada kiriman tugas atau nilai siswa yang tersimpan untuk diunduh ke Excel.");
+        return;
+      }
+      if (typeof XLSX === 'undefined') {
+        alert("Pustaka SheetJS Excel belum dimuat. Silakan periksa koneksi internet atau muat ulang halaman.");
+        return;
+      }
+
+      const rows = list.map((s, index) => {
+        const isGraded = s.status === 'GRADED';
+        let submitDate = '-';
+        if (s.createdAt) {
+          if (s.createdAt.toDate && typeof s.createdAt.toDate === 'function') {
+            submitDate = s.createdAt.toDate().toLocaleString('id-ID');
+          } else if (typeof s.createdAt === 'string') {
+            submitDate = s.createdAt;
+          }
+        }
+        return {
+          "No": index + 1,
+          "Nama Siswa": s.studentName || '-',
+          "Jenjang Kelas": s.gradeClass || '-',
+          "Judul Tugas LMS": s.assignmentTitle || '-',
+          "Nilai (0-100)": isGraded && s.score !== undefined ? Number(s.score) : 'Belum Dinilai',
+          "Status Penilaian": isGraded ? 'Sudah Dinilai' : 'Menunggu Nilai',
+          "Komentar / Masukan Guru": s.feedback || '-',
+          "Catatan dari Siswa": s.note || '-',
+          "Tipe Lampiran": s.submissionType || 'FILE',
+          "Link Berkas / Jawaban": s.attachmentUrl || '-',
+          "Waktu Pengumpulan": submitDate
+        };
+      });
+
+      const ws = XLSX.utils.json_to_sheet(rows);
+      ws['!cols'] = [
+        { wch: 6 },  // No
+        { wch: 26 }, // Nama Siswa
+        { wch: 14 }, // Jenjang Kelas
+        { wch: 32 }, // Judul Tugas
+        { wch: 15 }, // Nilai
+        { wch: 18 }, // Status
+        { wch: 30 }, // Feedback
+        { wch: 25 }, // Catatan
+        { wch: 14 }, // Tipe
+        { wch: 42 }, // Link
+        { wch: 20 }  // Waktu
+      ];
+
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, "Rekap_Nilai_Siswa");
+      const today = new Date().toISOString().slice(0, 10);
+      XLSX.writeFile(wb, `Rekap_Nilai_MTs_Al-Khairaat_${today}.xlsx`);
+    };
+
     function renderAdminSubmissions(list) {
+      latestAdminSubmissionsList = Array.isArray(list) ? list : [];
       const container = document.getElementById('lmsSubmissionsList');
       const badge = document.getElementById('lmsSubmissionsCountBadge');
       if (badge) badge.textContent = `${list.length} Kiriman`;
