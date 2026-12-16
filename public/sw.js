@@ -1,4 +1,4 @@
-const CACHE_NAME = 'ebook-mts-v2.46';
+const CACHE_NAME = 'ebook-mts-v2.47';
 const CDN_CACHE_NAME = 'ebook-mts-cdn-v2';
 
 const urlsToCache = [
@@ -93,10 +93,12 @@ self.addEventListener('fetch', event => {
   }
 
   const isJsonRequest = url.pathname.endsWith('.json');
+  const isLmsScript = url.pathname === '/firebase-lms.js';
 
-  // Network-First for HTML navigation and JSON catalogs so updates & existing books are always fresh when online, with offline fallback
+  // Network-First for HTML navigation, firebase-lms.js, and JSON catalogs so updates & existing books are always fresh when online, with offline fallback
   if (
     isJsonRequest ||
+    isLmsScript ||
     event.request.mode === 'navigate' ||
     (event.request.headers.get('accept') && event.request.headers.get('accept').includes('text/html'))
   ) {

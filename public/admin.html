@@ -496,10 +496,17 @@
 
       <div class="school-image-container mb-2">
         <img src="assets/aistudio/school_building_clean.jpg?v=16" alt="School Building" class="school-image">
-        <div class="enter-btn-overlay">
-          <button type="button" class="enter-btn" onclick="enterMainApp()" aria-label="Masuk Ke Aplikasi Utama">
-            <span>Masuk Ke Aplikasi Utama</span>
-            <i class="bi bi-arrow-right"></i>
+        <div class="enter-btn-overlay d-flex flex-column align-items-center justify-content-center gap-2 p-3">
+          <div class="d-flex flex-wrap justify-content-center gap-2 w-100">
+            <button type="button" class="btn fw-bold px-3 py-2 shadow-sm text-white rounded-pill" onclick="handleLandingLogin('TEACHER')" style="background-color: #d97706; border: none; font-size: 0.9rem;" title="Masuk sebagai Guru Pengelola">
+              <i class="bi bi-person-badge-fill me-1"></i> Masuk sebagai Guru
+            </button>
+            <button type="button" class="btn fw-bold px-3 py-2 shadow-sm text-white rounded-pill" onclick="handleLandingLogin('ADMIN')" style="background-color: #dc2626; border: none; font-size: 0.9rem;" title="Masuk sebagai Admin Utama">
+              <i class="bi bi-shield-lock-fill me-1"></i> Masuk sebagai Admin
+            </button>
+          </div>
+          <button type="button" class="btn btn-light btn-sm fw-bold px-3 py-1 text-primary shadow-sm rounded-pill mt-1" onclick="checkAdminAppUpdate()" title="Cek Pembaharuan Sistem">
+            <i class="bi bi-arrow-repeat me-1"></i> Cek Pembaharuan / Refresh
           </button>
         </div>
       </div>
@@ -2051,7 +2058,6 @@
             });
           });
         }).catch(() => {});
-        loadAdminVersionInfo();
       });
 
       let refreshingAdmin = false;
@@ -2062,6 +2068,7 @@
         }
       });
     }
+    window.addEventListener('load', loadAdminVersionInfo);
 
     let deferredAdminPwaPrompt = null;
     function isAdminRunningStandalone() {
@@ -2132,7 +2139,7 @@
       let explicitlyDeletedStudentKeys = new Set();
       let studentsExplicitlyReset = false;
 
-      function enterMainApp() {
+    function enterMainApp() {
         document.getElementById('landingPageView').classList.add('d-none');
         document.getElementById('mainManagementView').classList.remove('d-none');
         window.scrollTo(0, 0);
@@ -7768,6 +7775,35 @@ M DARMA, IX, 2025, kelas9.mtsalkhairaat@gmail.com`;
         await signOutGoogle();
       });
     }
+
+    window.handleLandingLogin = async function(role) {
+      clearCloudAdminError();
+      try {
+        const user = await signInGoogle({ selectAccount: true });
+        if (!user) return;
+        const syncState = await fetchSyncStateOnce();
+        const isSuper = isVerifiedAdmin(user);
+        const isTeacher = !isSuper && isVerifiedTeacher(user, syncState);
+
+        if (!isSuper && !isTeacher) {
+          alert(`Akun ${user.email || ''} belum terdaftar sebagai Guru Pengelola maupun Admin Utama (${ADMIN_EMAIL}).\n\nMinta Admin utama mendaftarkan email ini terlebih dahulu di tab Impor Massal Guru atau Kelola Akses Multi-Guru.`);
+          return;
+        }
+        if (role === 'ADMIN' && !isSuper) {
+          alert(`Akun ${user.email} terdaftar sebagai Guru Pengelola, bukan Admin Utama (${ADMIN_EMAIL}). Anda akan masuk ke Portal Guru.`);
+        } else if (role === 'TEACHER' && isSuper) {
+          alert(`Anda masuk menggunakan akun Admin Utama (${user.email}). Portal akan membuka mode Admin Utama.`);
+        }
+        if (typeof enterMainApp === 'function') {
+          enterMainApp();
+        }
+      } catch (e) {
+        const msg = e?.message || String(e || 'Gagal masuk Google.');
+        if (!msg.toLowerCase().includes('popup-closed')) {
+          alert('Gagal masuk Google: ' + msg);
+        }
+      }
+    };
 
     document.getElementById('btnSyncCatalogCloud')?.addEventListener('click', async () => {
       clearCloudAdminError();
