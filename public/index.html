@@ -156,23 +156,24 @@
       gap: 12px;
       flex-wrap: nowrap;
       perspective: 900px;
+      transform-style: preserve-3d;
     }
     @keyframes logoFloatGlow3D {
       0%, 100% {
-        transform: translateY(0px) scale(1) rotateY(0deg);
-        box-shadow: 0 10px 28px rgba(0, 0, 0, 0.38), 0 0 16px rgba(16, 185, 129, 0.35);
+        transform: translateY(0px) scale(0.98) rotateY(-14deg) rotateZ(-2.5deg);
+        box-shadow: 0 10px 26px rgba(0, 0, 0, 0.44), 0 0 16px rgba(16, 185, 129, 0.42);
       }
       25% {
-        transform: translateY(-6px) scale(1.03) rotateY(7deg);
-        box-shadow: 0 16px 32px rgba(0, 0, 0, 0.46), 0 0 22px rgba(254, 240, 138, 0.5);
+        transform: translateY(-10px) scale(1.06) rotateY(0deg) rotateZ(0deg);
+        box-shadow: 0 18px 34px rgba(0, 0, 0, 0.54), 0 0 26px rgba(254, 240, 138, 0.72);
       }
       50% {
-        transform: translateY(0px) scale(1) rotateY(0deg);
-        box-shadow: 0 10px 28px rgba(0, 0, 0, 0.38), 0 0 16px rgba(16, 185, 129, 0.35);
+        transform: translateY(-2px) scale(1.01) rotateY(14deg) rotateZ(2.5deg);
+        box-shadow: 0 12px 28px rgba(0, 0, 0, 0.48), 0 0 20px rgba(52, 211, 153, 0.62);
       }
       75% {
-        transform: translateY(-4px) scale(1.02) rotateY(-7deg);
-        box-shadow: 0 14px 30px rgba(0, 0, 0, 0.44), 0 0 20px rgba(52, 211, 153, 0.48);
+        transform: translateY(-9px) scale(1.05) rotateY(0deg) rotateZ(-1.5deg);
+        box-shadow: 0 16px 32px rgba(0, 0, 0, 0.52), 0 0 24px rgba(254, 240, 138, 0.62);
       }
     }
 
@@ -185,23 +186,22 @@
       padding: 2px;
       box-shadow: 0 10px 28px rgba(0, 0, 0, 0.38), 0 0 16px rgba(16, 185, 129, 0.35);
       flex-shrink: 0;
-      animation: logoFloatGlow3D 5.2s ease-in-out infinite;
+      animation: logoFloatGlow3D 3.2s ease-in-out infinite !important;
+      animation-play-state: running !important;
       will-change: transform, box-shadow;
-      transition: transform 0.3s ease, box-shadow 0.3s ease;
+      backface-visibility: visible;
     }
     .school-logos-row > div:nth-child(1) {
-      animation-delay: 0s;
+      animation-delay: 0s !important;
     }
     .school-logos-row > div:nth-child(2) {
-      animation-delay: 0.7s;
+      animation-delay: -1.05s !important;
     }
     .school-logos-row > div:nth-child(3) {
-      animation-delay: 1.4s;
+      animation-delay: -2.1s !important;
     }
-    .partner-logo-wrapper:hover {
-      animation-play-state: paused;
-      transform: scale(1.08) rotate(2deg);
-      box-shadow: 0 14px 34px rgba(16, 185, 129, 0.58), 0 0 24px rgba(254, 240, 138, 0.55);
+    .partner-logo-wrapper:active {
+      filter: brightness(1.08);
     }
 
     .partner-logo-img {
@@ -220,19 +220,13 @@
       padding: 2px;
       box-shadow: 0 10px 28px rgba(0, 0, 0, 0.38), 0 0 16px rgba(16, 185, 129, 0.35);
       flex-shrink: 0;
-      animation: logoFloatGlow3D 5.2s ease-in-out infinite;
+      animation: logoFloatGlow3D 3.2s ease-in-out infinite !important;
+      animation-play-state: running !important;
       will-change: transform, box-shadow;
-      transition: transform 0.3s ease, box-shadow 0.3s ease;
+      backface-visibility: visible;
     }
-    .school-logo-wrapper:hover {
-      animation-play-state: paused;
-      transform: scale(1.08) rotate(2deg);
-      box-shadow: 0 14px 34px rgba(16, 185, 129, 0.58), 0 0 24px rgba(254, 240, 138, 0.55);
-    }
-    @media (prefers-reduced-motion: reduce) {
-      .partner-logo-wrapper, .school-logo-wrapper {
-        animation: none;
-      }
+    .school-logo-wrapper:active {
+      filter: brightness(1.08);
     }
 
     .school-logo-img {

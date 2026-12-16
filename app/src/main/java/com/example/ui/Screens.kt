@@ -125,21 +125,30 @@ fun WelcomeDashboardScreen(
                     val logoTransition = rememberInfiniteTransition(label = "dashboard_logo_anim")
                     val logoFloatY by logoTransition.animateFloat(
                         initialValue = 0f,
-                        targetValue = -8f,
+                        targetValue = -10f,
                         animationSpec = infiniteRepeatable(
-                            animation = tween(durationMillis = 2400, easing = FastOutSlowInEasing),
+                            animation = tween(durationMillis = 2000, easing = FastOutSlowInEasing),
                             repeatMode = RepeatMode.Reverse
                         ),
                         label = "logo_float_y"
                     )
                     val logoScale by logoTransition.animateFloat(
-                        initialValue = 1f,
-                        targetValue = 1.04f,
+                        initialValue = 0.98f,
+                        targetValue = 1.05f,
                         animationSpec = infiniteRepeatable(
-                            animation = tween(durationMillis = 2400, easing = FastOutSlowInEasing),
+                            animation = tween(durationMillis = 2000, easing = FastOutSlowInEasing),
                             repeatMode = RepeatMode.Reverse
                         ),
                         label = "logo_scale"
+                    )
+                    val logoRotateY by logoTransition.animateFloat(
+                        initialValue = -8f,
+                        targetValue = 8f,
+                        animationSpec = infiniteRepeatable(
+                            animation = tween(durationMillis = 2800, easing = FastOutSlowInEasing),
+                            repeatMode = RepeatMode.Reverse
+                        ),
+                        label = "logo_rotate_y"
                     )
                     Surface(
                         modifier = Modifier
@@ -148,6 +157,8 @@ fun WelcomeDashboardScreen(
                                 translationY = logoFloatY
                                 scaleX = logoScale
                                 scaleY = logoScale
+                                rotationY = logoRotateY
+                                cameraDistance = 12f * density
                             }
                             .shadow(12.dp, CircleShape),
                         color = Color(0xFF064E3B),
