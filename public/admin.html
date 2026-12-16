@@ -1987,9 +1987,7 @@
           const serverVersionKey = `${data.versionCode || ''}|${serverVerName}`;
           const ackedVer = localStorage.getItem(LS_ADMIN_ACKED_VER);
 
-          if (!ackedVer) {
-            try { localStorage.setItem(LS_ADMIN_ACKED_VER, serverVersionKey); } catch (_) {}
-          } else if (ackedVer !== serverVersionKey) {
+          if (!ackedVer || ackedVer !== serverVersionKey) {
             showAdminUpdateBanner(
               `🔔 Pembaharuan Portal Admin (v${serverVerName}) Tersedia!`,
               `${data.releaseNotes || 'Versi sistem baru siap diterapkan.'} Klik tombol untuk memperbarui halaman.`

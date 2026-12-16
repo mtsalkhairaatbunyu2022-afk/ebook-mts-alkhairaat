@@ -1,5 +1,5 @@
 {
-  "versionCode": 16,
-  "versionName": "2.2.15",
-  "releaseNotes": "Perbaikan sinkronisasi penghapusan buku & video dari Portal Admin ke seluruh aplikasi siswa serta dukungan instal Portal Admin."
+  "versionCode": 17,
+  "versionName": "2.2.16",
+  "releaseNotes": "Pembaruan sistem penting: Peningkatan stabilitas sinkronisasi Cloud, perbaikan hak akses role admin/guru, dan pembaruan antarmuka."
 }
