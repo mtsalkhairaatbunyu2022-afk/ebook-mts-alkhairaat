@@ -11,11 +11,14 @@ import com.example.data.CloudUserNote
 import com.example.data.SubmissionType
 import com.google.firebase.firestore.FirebaseFirestoreException
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -26,6 +29,7 @@ sealed interface CloudUiState<out T> {
     data class Error(val message: String) : CloudUiState<Nothing>
 }
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class CloudLmsViewModel(
     private val cloudRepository: CloudRepository,
     val currentUserId: String
@@ -39,6 +43,12 @@ class CloudLmsViewModel(
 
     val isAdminUser: Boolean
         get() = cloudRepository.isVerifiedAdmin()
+
+    val isTeacherManager: StateFlow<Boolean> =
+        cloudRepository.observeSyncState(currentUserId)
+            .map { syncState -> !isAdminUser && cloudRepository.isVerifiedTeacher(syncState) }
+            .catch { emit(false) }
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000L), false)
 
     val catalogState: StateFlow<CloudUiState<List<CloudCatalogItem>>> =
         cloudRepository.observePublishedCatalog(currentUserId)
@@ -59,7 +69,13 @@ class CloudLmsViewModel(
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000L), CloudUiState.Loading)
 
     val adminSubmissionsState: StateFlow<CloudUiState<List<CloudLmsSubmission>>> =
-        cloudRepository.observeAllSubmissionsForAdmin(currentUserId)
+        isTeacherManager.flatMapLatest { isTeacher ->
+            when {
+                isAdminUser -> cloudRepository.observeAllSubmissionsForAdmin(currentUserId)
+                isTeacher -> cloudRepository.observeSubmissionsForTeacher(currentUserId)
+                else -> flowOf(emptyList())
+            }
+        }
             .map<List<CloudLmsSubmission>, CloudUiState<List<CloudLmsSubmission>>> { CloudUiState.Success(it) }
             .catch { error -> emit(unwrapFirestoreError(error, "Gagal memuat pengumpulan siswa")) }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000L), CloudUiState.Loading)
@@ -127,7 +143,8 @@ class CloudLmsViewModel(
                 teacherName = teacherName,
                 attachmentUrl = attachmentUrl,
                 youtubeUrl = youtubeUrl,
-                dueDateText = dueDateText
+                dueDateText = dueDateText,
+                isTeacherAuthorized = isTeacherManager.value
             )
             _isSubmitting.value = false
             res.onSuccess {
@@ -148,7 +165,12 @@ class CloudLmsViewModel(
     ) {
         viewModelScope.launch {
             _isSubmitting.value = true
-            val res = cloudRepository.gradeSubmissionForAdmin(submissionId, score, feedback)
+            val res = cloudRepository.gradeSubmissionForAdmin(
+                submissionId = submissionId,
+                score = score,
+                feedback = feedback,
+                isTeacherAuthorized = isTeacherManager.value
+            )
             _isSubmitting.value = false
             res.onSuccess {
                 _actionMessage.value = "Nilai tugas ($score) berhasil disimpan!"

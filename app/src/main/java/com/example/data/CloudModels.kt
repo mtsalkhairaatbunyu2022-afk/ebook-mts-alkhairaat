@@ -91,6 +91,11 @@ data class CloudSchoolAccount(
 data class CloudSyncState(
     val catalogAuthoritative: Boolean = false,
     val accountsAuthoritative: Boolean = false,
+    val lockSharedAccountsOnly: Boolean = true,
+    val allowedSharedEmails: List<String> = emptyList(),
+    val sharedEmailGrades: Map<String, String> = emptyMap(),
+    val allowedTeacherEmails: List<String> = emptyList(),
+    val teacherProfiles: Map<String, String> = emptyMap(),
     @ServerTimestamp val updatedAt: Timestamp? = null
 )
 
@@ -140,6 +145,7 @@ data class CloudLmsSubmission(
     @DocumentId val id: String = "",
     val userId: String = "",
     val assignmentId: String = "",
+    val teacherUid: String = "",
     val assignmentTitle: String = "",
     val studentName: String = "",
     val gradeClass: String = "Kelas VII",

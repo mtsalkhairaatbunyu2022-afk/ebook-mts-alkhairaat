@@ -79,11 +79,24 @@ class MainActivity : ComponentActivity() {
             }
 
             val activeCloudUid = topLevelFirebaseUser?.uid
+            var cloudAuthLockError by remember { mutableStateOf<String?>(null) }
+            var activeSyncState by remember { mutableStateOf(com.example.data.CloudSyncState()) }
+
             LaunchedEffect(activeCloudUid) {
                 if (activeCloudUid != null) {
                     val cloudRepo = CloudRepository(context)
+                    val initialSync = cloudRepo.fetchSyncStateOnce()
+                    activeSyncState = initialSync
+                    val currentEmail = topLevelFirebaseUser?.email
+                    if (!CloudRepository.isEmailAllowedForStudentApp(currentEmail, initialSync)) {
+                        cloudAuthLockError = "Akses Ditolak: Akun pribadi (${currentEmail ?: "tidak diketahui"}) tidak diizinkan. Gunakan Akun Bersama Kelas resmi (contoh: kelas7.mtsalkhairaat@gmail.com, kelas8.mtsalkhairaat@gmail.com, atau kelas9.mtsalkhairaat@gmail.com)."
+                        signOutGoogle(credentialManager, scope)
+                        return@LaunchedEffect
+                    }
+                    cloudAuthLockError = null
+
                     val syncStateFlow = cloudRepo.observeSyncState(activeCloudUid)
-                        .catch { emit(com.example.data.CloudSyncState()) }
+                        .catch { emit(initialSync) }
                     val catalogFlow = cloudRepo.observePublishedCatalog(activeCloudUid)
                         .catch { emit(emptyList()) }
                     val accountsFlow = cloudRepo.observeActiveSchoolAccounts(activeCloudUid)
@@ -95,6 +108,13 @@ class MainActivity : ComponentActivity() {
                     ) { syncState, catalogItems, schoolAccounts ->
                         Triple(syncState, catalogItems, schoolAccounts)
                     }.collect { (syncState, catalogItems, schoolAccounts) ->
+                        activeSyncState = syncState
+                        val liveEmail = Firebase.auth.currentUser?.email
+                        if (liveEmail != null && !CloudRepository.isEmailAllowedForStudentApp(liveEmail, syncState)) {
+                            cloudAuthLockError = "Akses Ditolak: Admin mengunci aplikasi hanya untuk Akun Bersama Kelas resmi. Akun ($liveEmail) dikeluarkan otomatis."
+                            signOutGoogle(credentialManager, scope)
+                            return@collect
+                        }
                         viewModel.applyCloudCatalog(catalogItems, syncState.catalogAuthoritative)
                         viewModel.applyCloudAccounts(schoolAccounts, syncState.accountsAuthoritative)
                     }
@@ -133,6 +153,21 @@ class MainActivity : ComponentActivity() {
                             MainAppContent(
                                 viewModel = viewModel,
                                 user = state.user,
+                                syncState = activeSyncState,
+                                cloudAuthLockError = cloudAuthLockError,
+                                onClearCloudAuthLockError = { cloudAuthLockError = null },
+                                onSwitchGoogleAccount = {
+                                    cloudAuthLockError = null
+                                    signOutGoogle(credentialManager, scope) {
+                                        onGoogleSignInClicked(
+                                            context = context,
+                                            credentialManager = credentialManager,
+                                            onAuthSuccess = { cloudAuthLockError = null },
+                                            onAuthError = { msg -> cloudAuthLockError = msg },
+                                            scope = scope
+                                        )
+                                    }
+                                },
                                 onBackToWelcome = {
                                     viewModel.performLogout()
                                 }
@@ -162,6 +197,10 @@ enum class LayoutState {
 fun MainAppContent(
     viewModel: AppViewModel,
     user: com.example.data.UserEntity,
+    syncState: com.example.data.CloudSyncState = com.example.data.CloudSyncState(),
+    cloudAuthLockError: String? = null,
+    onClearCloudAuthLockError: () -> Unit = {},
+    onSwitchGoogleAccount: () -> Unit = {},
     requestOpenLogin: Boolean = false,
     onResetOpenLogin: () -> Unit = {},
     onBackToWelcome: () -> Unit = {}
@@ -444,7 +483,9 @@ fun MainAppContent(
                                 if (signedUser == null) {
                                     CloudAuthGateCard(
                                         onSignedIn = {},
-                                        schoolUser = user
+                                        schoolUser = user,
+                                        externalErrorMessage = cloudAuthLockError,
+                                        onClearExternalError = onClearCloudAuthLockError
                                     )
                                 } else {
                                     val uid = signedUser.uid
@@ -466,6 +507,8 @@ fun MainAppContent(
                                             cloudViewModel = cloudViewModel,
                                             firebaseUser = signedUser,
                                             schoolUser = user,
+                                            syncState = syncState,
+                                            onSwitchGoogleAccount = onSwitchGoogleAccount,
                                             onSyncCatalogToLocal = { items ->
                                                 viewModel.mergeCloudCatalog(items)
                                             }

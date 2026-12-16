@@ -38,6 +38,16 @@ service cloud.firestore {
              (isSignedIn() && exists(/databases/$(database)/documents/admins/$(request.auth.uid)));
     }
 
+    function isVerifiedTeacher() {
+      return isSignedIn() &&
+             request.auth.token.email_verified == true &&
+             request.auth.token.email is string &&
+             exists(/databases/$(database)/documents/app_config/sync_state) &&
+             ('allowedTeacherEmails' in get(/databases/$(database)/documents/app_config/sync_state).data) &&
+             get(/databases/$(database)/documents/app_config/sync_state).data.allowedTeacherEmails is list &&
+             request.auth.token.email.lower() in get(/databases/$(database)/documents/app_config/sync_state).data.allowedTeacherEmails;
+    }
+
     // 3. Entity Validation Blueprints
     function isValidUserProfile(data) {
       return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
@@ -94,6 +104,11 @@ service cloud.firestore {
     function isValidAppConfig(data) {
       return (!('catalogAuthoritative' in data) || data.catalogAuthoritative is bool) &&
              (!('accountsAuthoritative' in data) || data.accountsAuthoritative is bool) &&
+             (!('lockSharedAccountsOnly' in data) || data.lockSharedAccountsOnly is bool) &&
+             (!('allowedSharedEmails' in data) || (data.allowedSharedEmails is list && data.allowedSharedEmails.size() <= 50)) &&
+             (!('sharedEmailGrades' in data) || (data.sharedEmailGrades is map && data.sharedEmailGrades.size() <= 50)) &&
+             (!('allowedTeacherEmails' in data) || (data.allowedTeacherEmails is list && data.allowedTeacherEmails.size() <= 50)) &&
+             (!('teacherProfiles' in data) || (data.teacherProfiles is map && data.teacherProfiles.size() <= 50)) &&
              data.updatedAt is timestamp && data.updatedAt <= request.time;
     }
 
@@ -115,6 +130,7 @@ service cloud.firestore {
     function isValidLmsSubmission(data) {
       return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
              data.assignmentId is string && isValidId(data.assignmentId) &&
+             (!('teacherUid' in data) || (data.teacherUid is string && data.teacherUid.size() >= 1 && data.teacherUid.size() <= 128)) &&
              data.assignmentTitle is string && data.assignmentTitle.size() >= 1 && data.assignmentTitle.size() <= 200 &&
              data.studentName is string && data.studentName.size() >= 1 && data.studentName.size() <= 120 &&
              data.gradeClass is string && data.gradeClass.size() >= 1 && data.gradeClass.size() <= 60 &&
@@ -209,7 +225,7 @@ service cloud.firestore {
       allow list: if isVerifiedAdminEmail();
       allow create, update: if isValidId(configId) &&
                                isAdmin() &&
-                               incoming().keys().hasOnly(['catalogAuthoritative', 'accountsAuthoritative', 'updatedAt']) &&
+                               incoming().keys().hasOnly(['catalogAuthoritative', 'accountsAuthoritative', 'lockSharedAccountsOnly', 'allowedSharedEmails', 'sharedEmailGrades', 'allowedTeacherEmails', 'teacherProfiles', 'updatedAt']) &&
                                isValidAppConfig(incoming());
       allow delete: if isValidId(configId) && isAdmin();
     }
@@ -220,20 +236,20 @@ service cloud.firestore {
       allow list: if isSignedIn() && (resource.data.published == true || resource.data.userId == request.auth.uid || isVerifiedAdminEmail());
 
       allow create: if isValidId(bookId) &&
-                       isAdmin() &&
+                       (isAdmin() || isVerifiedTeacher()) &&
                        incoming().userId == request.auth.uid &&
                        incoming().keys().hasAll(['userId', 'title', 'subject', 'gradeClass', 'fileUrl', 'category', 'published', 'createdAt', 'updatedAt']) &&
                        incoming().keys().hasOnly(['userId', 'title', 'author', 'subject', 'gradeClass', 'teacherOwner', 'year', 'pageCount', 'fileUrl', 'category', 'description', 'published', 'createdAt', 'updatedAt']) &&
                        isValidCatalogItem(incoming());
 
       allow update: if isValidId(bookId) &&
-                       isAdmin() &&
+                       (isAdmin() || (isVerifiedTeacher() && existing().userId == request.auth.uid)) &&
                        isValidCatalogItem(incoming()) &&
                        incoming().userId == existing().userId &&
                        incoming().createdAt == existing().createdAt &&
                        incoming().diff(existing()).affectedKeys().hasOnly(['title', 'author', 'subject', 'gradeClass', 'teacherOwner', 'year', 'pageCount', 'fileUrl', 'category', 'description', 'published', 'updatedAt']);
 
-      allow delete: if isValidId(bookId) && isAdmin();
+      allow delete: if isValidId(bookId) && (isAdmin() || (isVerifiedTeacher() && existing().userId == request.auth.uid));
     }
 
     // School Accounts Roster (/school_accounts/{accountId}) - Hashed password only; signed-in devices can read active accounts for card login
@@ -264,26 +280,34 @@ service cloud.firestore {
       allow list: if isSignedIn() && (resource.data.published == true || resource.data.userId == request.auth.uid || isVerifiedAdminEmail());
 
       allow create: if isValidId(assignmentId) &&
-                       isAdmin() &&
+                       (isAdmin() || isVerifiedTeacher()) &&
                        incoming().userId == request.auth.uid &&
                        incoming().keys().hasAll(['userId', 'title', 'subject', 'gradeClass', 'description', 'teacherName', 'published', 'createdAt', 'updatedAt']) &&
                        incoming().keys().hasOnly(['userId', 'title', 'subject', 'gradeClass', 'description', 'attachmentUrl', 'youtubeUrl', 'dueDateText', 'teacherName', 'published', 'createdAt', 'updatedAt']) &&
                        isValidLmsAssignment(incoming());
 
       allow update: if isValidId(assignmentId) &&
-                       isAdmin() &&
+                       (isAdmin() || (isVerifiedTeacher() && existing().userId == request.auth.uid)) &&
                        isValidLmsAssignment(incoming()) &&
                        incoming().userId == existing().userId &&
                        incoming().createdAt == existing().createdAt &&
                        incoming().diff(existing()).affectedKeys().hasOnly(['title', 'subject', 'gradeClass', 'description', 'attachmentUrl', 'youtubeUrl', 'dueDateText', 'teacherName', 'published', 'updatedAt']);
 
-      allow delete: if isValidId(assignmentId) && isAdmin();
+      allow delete: if isValidId(assignmentId) && (isAdmin() || (isVerifiedTeacher() && existing().userId == request.auth.uid));
     }
 
     // LMS Submissions (/lms_submissions/{submissionId})
     match /lms_submissions/{submissionId} {
-      allow get: if isValidId(submissionId) && isSignedIn() && (existing().userId == request.auth.uid || isAdmin());
-      allow list: if isSignedIn() && (resource.data.userId == request.auth.uid || isVerifiedAdminEmail());
+      allow get: if isValidId(submissionId) && isSignedIn() && (
+        existing().userId == request.auth.uid ||
+        isAdmin() ||
+        (isVerifiedTeacher() && (('teacherUid' in existing() && existing().teacherUid == request.auth.uid) || get(/databases/$(database)/documents/lms_assignments/$(existing().assignmentId)).data.userId == request.auth.uid))
+      );
+      allow list: if isSignedIn() && (
+        resource.data.userId == request.auth.uid ||
+        isVerifiedAdminEmail() ||
+        (isVerifiedTeacher() && resource.data.teacherUid == request.auth.uid)
+      );
 
       allow create: if isValidId(submissionId) &&
                        isSignedIn() &&
@@ -292,17 +316,19 @@ service cloud.firestore {
                        !('score' in incoming()) &&
                        !('feedback' in incoming()) &&
                        incoming().keys().hasAll(['userId', 'assignmentId', 'assignmentTitle', 'studentName', 'gradeClass', 'submissionType', 'attachmentUrl', 'status', 'createdAt', 'updatedAt']) &&
-                       incoming().keys().hasOnly(['userId', 'assignmentId', 'assignmentTitle', 'studentName', 'gradeClass', 'submissionType', 'attachmentUrl', 'note', 'status', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'assignmentId', 'teacherUid', 'assignmentTitle', 'studentName', 'gradeClass', 'submissionType', 'attachmentUrl', 'note', 'status', 'createdAt', 'updatedAt']) &&
                        isValidLmsSubmission(incoming()) &&
-                       exists(/databases/$(database)/documents/lms_assignments/$(incoming().assignmentId));
+                       exists(/databases/$(database)/documents/lms_assignments/$(incoming().assignmentId)) &&
+                       (!('teacherUid' in incoming()) || incoming().teacherUid == get(/databases/$(database)/documents/lms_assignments/$(incoming().assignmentId)).data.userId);
 
       allow update: if isValidId(submissionId) &&
                        isSignedIn() &&
                        isValidLmsSubmission(incoming()) &&
                        incoming().userId == existing().userId &&
                        incoming().assignmentId == existing().assignmentId &&
-                       incoming().createdAt == existing().createdAt && (
-                         isAdmin() &&
+                       incoming().createdAt == existing().createdAt &&
+                       (!('teacherUid' in existing()) || incoming().teacherUid == existing().teacherUid) && (
+                         (isAdmin() || (isVerifiedTeacher() && (('teacherUid' in existing() && existing().teacherUid == request.auth.uid) || get(/databases/$(database)/documents/lms_assignments/$(existing().assignmentId)).data.userId == request.auth.uid))) &&
                          incoming().diff(existing()).affectedKeys().hasOnly(['status', 'score', 'feedback', 'updatedAt']) ||
                          (existing().userId == request.auth.uid &&
                           existing().status == 'SUBMITTED' &&

@@ -220,6 +220,12 @@ test("Catalog & School Accounts: verified admin writes; students read published 
     adminDb.collection("app_config").doc("sync_state").set({
       catalogAuthoritative: true,
       accountsAuthoritative: true,
+      lockSharedAccountsOnly: true,
+      allowedSharedEmails: ["kelas7.mtsalkhairaat@gmail.com", "kelas8.mtsalkhairaat@gmail.com"],
+      sharedEmailGrades: {
+        "kelas7.mtsalkhairaat@gmail.com": "Kelas VII",
+        "kelas8.mtsalkhairaat@gmail.com": "Kelas VIII"
+      },
       updatedAt: now,
     })
   );
@@ -230,6 +236,7 @@ test("Catalog & School Accounts: verified admin writes; students read published 
   await assertFails(
     aliceDb.collection("app_config").doc("sync_state").set({
       catalogAuthoritative: false,
+      lockSharedAccountsOnly: false,
       updatedAt: now,
     })
   );
@@ -378,3 +385,130 @@ test("Class shared accounts: admin can write and read; non-admin users are denie
     })
   );
 });
+
+test("Multi-Teacher isolation: teachers manage only their own catalog, tasks, and submissions", async () => {
+  const adminDb = adminCtx().firestore();
+  const teacherAUid = "teacher_a_uid";
+  const teacherBUid = "teacher_b_uid";
+  const teacherAEmail = "guru.a@gmail.com";
+  const teacherBEmail = "guru.b@gmail.com";
+  const teacherADb = testEnv.authenticatedContext(teacherAUid, { email: teacherAEmail, email_verified: true }).firestore();
+  const teacherBDb = testEnv.authenticatedContext(teacherBUid, { email: teacherBEmail, email_verified: true }).firestore();
+  const aliceDb = testEnv.authenticatedContext(ALICE_UID).firestore();
+  const now = new Date(Date.now() - 4000);
+
+  // Admin registers Teacher A and Teacher B in app_config/sync_state
+  await assertSucceeds(
+    adminDb.collection("app_config").doc("sync_state").set({
+      catalogAuthoritative: true,
+      accountsAuthoritative: true,
+      lockSharedAccountsOnly: true,
+      allowedSharedEmails: ["kelas7.mtsalkhairaat@gmail.com"],
+      allowedTeacherEmails: [teacherAEmail, teacherBEmail],
+      teacherProfiles: {
+        [teacherAEmail]: "Guru A — Matematika",
+        [teacherBEmail]: "Guru B — IPA"
+      },
+      updatedAt: now,
+    })
+  );
+
+  // Teachers cannot modify app_config, school_accounts, or read class_accounts
+  await assertFails(
+    teacherADb.collection("app_config").doc("sync_state").set({
+      allowedTeacherEmails: ["hacker@gmail.com"],
+      updatedAt: now,
+    })
+  );
+  await assertFails(teacherADb.collection("class_accounts").get());
+  await assertFails(
+    teacherADb.collection("school_accounts").doc("stu_tamper").set({
+      ownerUid: teacherAUid,
+      nama: "Tamper",
+      username: "tamper",
+      kelas: "Kelas VII",
+      role: "STUDENT",
+      createdAt: now,
+      updatedAt: now,
+    })
+  );
+
+  // Teacher A creates own book & task; Teacher B cannot edit or delete Teacher A's items
+  await assertSucceeds(
+    teacherADb.collection("catalog").doc("book_teacher_a").set({
+      userId: teacherAUid,
+      title: "Matematika Kelas VII",
+      subject: "Matematika",
+      gradeClass: "Kelas VII",
+      teacherOwner: "Guru A",
+      fileUrl: "https://example.com/mtk.pdf",
+      category: "Buku",
+      published: true,
+      createdAt: now,
+      updatedAt: now,
+    })
+  );
+  await assertFails(
+    teacherBDb.collection("catalog").doc("book_teacher_a").update({
+      title: "Dibajak Guru B",
+      updatedAt: new Date(Date.now() - 2000),
+    })
+  );
+  await assertFails(teacherBDb.collection("catalog").doc("book_teacher_a").delete());
+
+  // Scoped list for Teacher A's own catalog & tasks succeeds
+  await assertSucceeds(teacherADb.collection("catalog").where("userId", "==", teacherAUid).get());
+
+  await assertSucceeds(
+    teacherADb.collection("lms_assignments").doc("tgs_a").set({
+      userId: teacherAUid,
+      title: "Tugas Aljabar",
+      subject: "Matematika",
+      gradeClass: "Kelas VII",
+      description: "Kerjakan soal 1-5",
+      teacherName: "Guru A",
+      published: true,
+      createdAt: now,
+      updatedAt: now,
+    })
+  );
+  await assertFails(teacherBDb.collection("lms_assignments").doc("tgs_a").delete());
+
+  // Student submits to Teacher A's assignment with teacherUid == teacherAUid
+  await assertSucceeds(
+    aliceDb.collection("lms_submissions").doc("sub_a1").set({
+      userId: ALICE_UID,
+      assignmentId: "tgs_a",
+      teacherUid: teacherAUid,
+      assignmentTitle: "Tugas Aljabar",
+      studentName: "Ahmad",
+      gradeClass: "Kelas VII",
+      submissionType: "FILE",
+      attachmentUrl: "https://drive.google.com/file/d/a1",
+      status: "SUBMITTED",
+      createdAt: now,
+      updatedAt: now,
+    })
+  );
+
+  // Teacher A lists & grades own submissions; Teacher B is denied
+  await assertSucceeds(teacherADb.collection("lms_submissions").where("teacherUid", "==", teacherAUid).get());
+  await assertFails(teacherBDb.collection("lms_submissions").where("teacherUid", "==", teacherAUid).get());
+  await assertFails(teacherBDb.collection("lms_submissions").doc("sub_a1").get());
+  await assertFails(
+    teacherBDb.collection("lms_submissions").doc("sub_a1").update({
+      status: "GRADED",
+      score: 10,
+      updatedAt: new Date(Date.now() - 1000),
+    })
+  );
+  await assertSucceeds(
+    teacherADb.collection("lms_submissions").doc("sub_a1").update({
+      status: "GRADED",
+      score: 92,
+      feedback: "Mantap",
+      updatedAt: new Date(Date.now() - 1000),
+    })
+  );
+});
+

@@ -30,6 +30,8 @@ import androidx.credentials.CredentialManager
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.data.CloudLmsAssignment
 import com.example.data.CloudLmsSubmission
+import com.example.data.CloudRepository
+import com.example.data.CloudSyncState
 import com.example.data.SubmissionStatus
 import com.example.data.SubmissionType
 import com.example.data.UserEntity
@@ -39,9 +41,12 @@ import com.google.firebase.auth.FirebaseUser
 fun CloudAuthGateCard(
     onSignedIn: () -> Unit,
     schoolUser: UserEntity? = null,
+    externalErrorMessage: String? = null,
+    onClearExternalError: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     var errorMessage by remember { mutableStateOf<String?>(null) }
+    val displayError = externalErrorMessage?.takeIf { it.isNotBlank() } ?: errorMessage
     val suggestedClassEmail = remember(schoolUser?.gradeClass) {
         val grade = schoolUser?.gradeClass.orEmpty().uppercase()
         when {
@@ -135,15 +140,17 @@ fun CloudAuthGateCard(
                 GoogleSignInButton(
                     onAuthSuccess = {
                         errorMessage = null
+                        onClearExternalError()
                         onSignedIn()
                     },
                     onAuthError = { msg ->
+                        onClearExternalError()
                         errorMessage = msg
                     },
                     label = "Masuk dengan Akun Kelas (Google)"
                 )
 
-                if (!errorMessage.isNullOrBlank()) {
+                if (!displayError.isNullOrBlank()) {
                     Spacer(modifier = Modifier.height(12.dp))
                     Surface(
                         color = MaterialTheme.colorScheme.errorContainer,
@@ -151,7 +158,7 @@ fun CloudAuthGateCard(
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Text(
-                            text = errorMessage ?: "",
+                            text = displayError,
                             color = MaterialTheme.colorScheme.onErrorContainer,
                             fontSize = 12.sp,
                             modifier = Modifier.padding(12.dp)
@@ -168,6 +175,8 @@ fun CloudLmsScreen(
     cloudViewModel: CloudLmsViewModel,
     firebaseUser: FirebaseUser,
     schoolUser: UserEntity,
+    syncState: CloudSyncState = CloudSyncState(),
+    onSwitchGoogleAccount: () -> Unit = {},
     onSyncCatalogToLocal: (List<com.example.data.CloudCatalogItem>) -> Unit
 ) {
     val context = LocalContext.current
@@ -180,6 +189,8 @@ fun CloudLmsScreen(
     val catalogState by cloudViewModel.catalogState.collectAsStateWithLifecycle()
     val actionMessage by cloudViewModel.actionMessage.collectAsStateWithLifecycle()
     val isSubmitting by cloudViewModel.isSubmitting.collectAsStateWithLifecycle()
+    val isTeacherManager by cloudViewModel.isTeacherManager.collectAsStateWithLifecycle()
+    val canManageLms = cloudViewModel.isAdminUser || isTeacherManager
 
     LaunchedEffect(firebaseUser.uid, schoolUser.name, schoolUser.role, schoolUser.gradeClass) {
         cloudViewModel.syncProfile(
@@ -203,7 +214,7 @@ fun CloudLmsScreen(
 
     Scaffold(
         floatingActionButton = {
-            if (cloudViewModel.isAdminUser) {
+            if (canManageLms) {
                 ExtendedFloatingActionButton(
                     onClick = { showCreateAssignmentDialog = true },
                     containerColor = MaterialTheme.colorScheme.secondary,
@@ -227,52 +238,104 @@ fun CloudLmsScreen(
                 shape = RoundedCornerShape(16.dp),
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Row(
-                    modifier = Modifier.padding(14.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = "Cloud LMS Terhubung",
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.ExtraBold,
-                            color = MaterialTheme.colorScheme.primary
-                        )
-                        Text(
-                            text = if (cloudViewModel.isAdminUser) {
-                                firebaseUser.email ?: "Admin MTs Al-Khairaat"
-                            } else {
-                                "${schoolUser.name.ifBlank { "Siswa MTs Al-Khairaat" }} • ${schoolUser.gradeClass}"
-                            },
-                            fontSize = 13.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onPrimaryContainer,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        Text(
-                            text = if (cloudViewModel.isAdminUser) {
-                                "Mode Admin Cloud (Bisa Buat & Nilai Tugas)"
-                            } else {
-                                "Terhubung via Akun Kelas Resmi (Email pribadi tidak dipublikasikan)"
-                            },
-                            fontSize = 11.sp,
-                            color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f)
-                        )
-                    }
-                    OutlinedButton(
-                        onClick = {
-                            signOutGoogle(credentialManager, scope)
+                Column(modifier = Modifier.padding(14.dp)) {
+                    Text(
+                        text = "Cloud LMS Terhubung",
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                    Text(
+                        text = when {
+                            cloudViewModel.isAdminUser -> firebaseUser.email ?: "Admin MTs Al-Khairaat"
+                            isTeacherManager -> firebaseUser.email ?: schoolUser.name.ifBlank { "Guru MTs Al-Khairaat" }
+                            else -> "${schoolUser.name.ifBlank { "Siswa MTs Al-Khairaat" }} • ${schoolUser.gradeClass}"
                         },
-                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
-                        modifier = Modifier
-                            .height(36.dp)
-                            .testTag("btn_google_sign_out")
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onPrimaryContainer,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Text(
+                        text = when {
+                            cloudViewModel.isAdminUser -> "Mode Admin Cloud (Bisa Buat & Nilai Tugas)"
+                            isTeacherManager -> "Mode Guru Pengelola (Data Terpisah per Akun)"
+                            else -> "Akun Google Kelas: ${firebaseUser.email ?: "Akun Bersama Resmi"}"
+                        },
+                        fontSize = 11.sp,
+                        color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.85f),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Spacer(modifier = Modifier.height(10.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        Icon(Icons.AutoMirrored.Filled.ExitToApp, contentDescription = "Keluar Google", modifier = Modifier.size(16.dp))
-                        Spacer(modifier = Modifier.width(4.dp))
-                        Text("Keluar", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                        FilledTonalButton(
+                            onClick = onSwitchGoogleAccount,
+                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+                            modifier = Modifier
+                                .weight(1f)
+                                .heightIn(min = 48.dp)
+                                .testTag("btn_google_switch_account")
+                        ) {
+                            Icon(Icons.Default.SwitchAccount, contentDescription = "Ganti Akun Google", modifier = Modifier.size(16.dp))
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text("Ganti Akun Google", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                        }
+                        OutlinedButton(
+                            onClick = {
+                                signOutGoogle(credentialManager, scope)
+                            },
+                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+                            modifier = Modifier
+                                .heightIn(min = 48.dp)
+                                .testTag("btn_google_sign_out")
+                        ) {
+                            Icon(Icons.AutoMirrored.Filled.ExitToApp, contentDescription = "Keluar Google", modifier = Modifier.size(16.dp))
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Text("Keluar", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                        }
+                    }
+                }
+            }
+
+            val expectedGradeForEmail = remember(firebaseUser.email, syncState) {
+                CloudRepository.getExpectedGradeForSharedEmail(firebaseUser.email, syncState)
+            }
+            val hasGradeMismatch = !canManageLms &&
+                schoolUser.role == "STUDENT" &&
+                !expectedGradeForEmail.isNullOrBlank() &&
+                expectedGradeForEmail.contains("Kelas", ignoreCase = true) &&
+                schoolUser.gradeClass.isNotBlank() &&
+                !schoolUser.gradeClass.equals(expectedGradeForEmail, ignoreCase = true)
+
+            if (hasGradeMismatch) {
+                Spacer(modifier = Modifier.height(8.dp))
+                Card(
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer),
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Row(
+                        modifier = Modifier.padding(12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Warning,
+                            contentDescription = "Peringatan Ketidaksesuaian Kelas",
+                            tint = MaterialTheme.colorScheme.onErrorContainer,
+                            modifier = Modifier.size(20.dp)
+                        )
+                        Text(
+                            text = "Ketidaksesuaian Kelas: Kartu Siswa Anda adalah ${schoolUser.gradeClass}, namun Google terhubung ke akun $expectedGradeForEmail (${firebaseUser.email}). Tekan \"Ganti Akun Google\" untuk beralih.",
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.onErrorContainer
+                        )
                     }
                 }
             }
@@ -320,7 +383,7 @@ fun CloudLmsScreen(
                 FilterChip(
                     selected = activeSubTab == 1,
                     onClick = { activeSubTab = 1 },
-                    label = { Text(if (cloudViewModel.isAdminUser) "Nilai Pengumpulan" else "Status & Nilai Saya", fontWeight = FontWeight.Bold) },
+                    label = { Text(if (canManageLms) "Nilai Pengumpulan" else "Status & Nilai Saya", fontWeight = FontWeight.Bold) },
                     leadingIcon = { Icon(Icons.Default.FactCheck, contentDescription = null, modifier = Modifier.size(16.dp)) },
                     modifier = Modifier.testTag("tab_lms_submissions")
                 )
@@ -347,17 +410,20 @@ fun CloudLmsScreen(
                     is CloudUiState.Success -> {
                         val allMySubmissions = (mySubmissionsState as? CloudUiState.Success)?.data ?: emptyList()
                         val activeStudentName = schoolUser.name.trim()
-                        val mySubmissions = if (!cloudViewModel.isAdminUser && schoolUser.role == "STUDENT" && activeStudentName.isNotBlank()) {
+                        val mySubmissions = if (!canManageLms && schoolUser.role == "STUDENT" && activeStudentName.isNotBlank()) {
                             allMySubmissions.filter { it.studentName.trim().equals(activeStudentName, ignoreCase = true) }
                         } else {
                             allMySubmissions
                         }
                         val filteredAssignments = state.data.filter { task ->
-                            cloudViewModel.isAdminUser ||
-                                schoolUser.role == "TEACHER" ||
-                                task.gradeClass.equals("Semua Kelas", ignoreCase = true) ||
-                                schoolUser.gradeClass.isBlank() ||
-                                task.gradeClass.equals(schoolUser.gradeClass, ignoreCase = true)
+                            when {
+                                cloudViewModel.isAdminUser -> true
+                                isTeacherManager -> task.userId == firebaseUser.uid
+                                schoolUser.role == "TEACHER" -> true
+                                else -> task.gradeClass.equals("Semua Kelas", ignoreCase = true) ||
+                                    schoolUser.gradeClass.isBlank() ||
+                                    task.gradeClass.equals(schoolUser.gradeClass, ignoreCase = true)
+                            }
                         }
                         if (filteredAssignments.isEmpty()) {
                             Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -405,7 +471,7 @@ fun CloudLmsScreen(
                     }
                 }
             } else {
-                val activeSubmissionsState = if (cloudViewModel.isAdminUser) adminSubmissionsState else mySubmissionsState
+                val activeSubmissionsState = if (canManageLms) adminSubmissionsState else mySubmissionsState
                 when (val subState = activeSubmissionsState) {
                     is CloudUiState.Loading -> {
                         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -419,7 +485,7 @@ fun CloudLmsScreen(
                     }
                     is CloudUiState.Success -> {
                         val activeStudentName = schoolUser.name.trim()
-                        val visibleSubmissions = if (!cloudViewModel.isAdminUser && schoolUser.role == "STUDENT" && activeStudentName.isNotBlank()) {
+                        val visibleSubmissions = if (!canManageLms && schoolUser.role == "STUDENT" && activeStudentName.isNotBlank()) {
                             subState.data.filter { it.studentName.trim().equals(activeStudentName, ignoreCase = true) }
                         } else {
                             subState.data
@@ -439,7 +505,7 @@ fun CloudLmsScreen(
                                 items(visibleSubmissions, key = { it.id }) { sub ->
                                     SubmissionStatusCard(
                                         submission = sub,
-                                        isAdmin = cloudViewModel.isAdminUser,
+                                        isAdmin = canManageLms,
                                         onOpenAttachment = { url ->
                                             try {
                                                 context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
@@ -461,7 +527,7 @@ fun CloudLmsScreen(
         val existingSub = (mySubmissionsState as? CloudUiState.Success)
             ?.data?.firstOrNull { sub ->
                 sub.assignmentId == assignment.id &&
-                    (cloudViewModel.isAdminUser || schoolUser.role != "STUDENT" || activeStudentName.isBlank() ||
+                    (canManageLms || schoolUser.role != "STUDENT" || activeStudentName.isBlank() ||
                         sub.studentName.trim().equals(activeStudentName, ignoreCase = true))
             }
         SubmitAssignmentDialog(
@@ -484,9 +550,9 @@ fun CloudLmsScreen(
         )
     }
 
-    if (showCreateAssignmentDialog && cloudViewModel.isAdminUser) {
+    if (showCreateAssignmentDialog && canManageLms) {
         CreateAssignmentDialog(
-            teacherDefaultName = schoolUser.name.ifBlank { "Guru MTs Al-Khairaat" },
+            teacherDefaultName = schoolUser.name.ifBlank { firebaseUser.displayName ?: "Guru MTs Al-Khairaat" },
             isSubmitting = isSubmitting,
             onDismiss = { showCreateAssignmentDialog = false },
             onCreate = { title, subject, grade, desc, teacher, fileUrl, ytUrl, due ->

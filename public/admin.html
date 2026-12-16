@@ -88,6 +88,35 @@
       background-color: #d1fae5;
       border-color: #059669;
     }
+    .upload-excel-box.drag-over {
+      background-color: #bbf7d0 !important;
+      border: 2.5px dashed #047857 !important;
+      box-shadow: 0 0 0 4px rgba(16, 185, 129, 0.22);
+      transform: scale(1.015);
+    }
+    .upload-excel-box.drag-over.drag-over-danger {
+      background-color: #fee2e2 !important;
+      border: 2.5px dashed #dc2626 !important;
+      box-shadow: 0 0 0 4px rgba(220, 38, 38, 0.2);
+    }
+    .upload-excel-box.drag-over.drag-over-info {
+      background-color: #cffafe !important;
+      border: 2.5px dashed #0284c7 !important;
+      box-shadow: 0 0 0 4px rgba(2, 132, 199, 0.22);
+    }
+    .upload-excel-box.drag-over *,
+    .drop-json-zone.drag-over * {
+      pointer-events: none;
+    }
+    .drop-json-zone {
+      transition: all 0.2s ease-in-out;
+    }
+    .drop-json-zone.drag-over {
+      outline: 2.5px dashed #2563eb;
+      outline-offset: -3px;
+      background-color: #eff6ff !important;
+      box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.18);
+    }
     .nav-tabs .nav-link {
       color: #475569;
       font-weight: 600;
@@ -551,42 +580,45 @@
       <div class="small fw-semibold" id="globalCloudAutoSyncText">
         <i class="bi bi-cloud-slash-fill me-1"></i> Mode Lokal: Klik <strong>Hubungkan Google Admin</strong> agar setiap tambah/edit/hapus buku, video, siswa, &amp; guru otomatis tersinkron ke aplikasi tanpa GitHub.
       </div>
-      <div class="d-flex gap-2 align-items-center">
+      <div class="d-flex flex-wrap gap-2 align-items-center">
         <span id="globalCloudLiveProgress" class="small fw-bold text-primary d-none"></span>
+        <button id="btnGlobalCloudRefresh" type="button" class="btn btn-outline-primary btn-sm fw-bold" title="Refresh dan cek apakah semua perubahan sudah tersimpan di Firebase Cloud">
+          <i class="bi bi-arrow-clockwise me-1"></i> Refresh &amp; Cek Cloud
+        </button>
         <button id="btnGlobalCloudLogin" type="button" class="btn btn-success btn-sm fw-bold">
-          <i class="bi bi-google me-1"></i> Hubungkan Google Admin
+          <i class="bi bi-google me-1"></i> Hubungkan Google (Admin / Guru)
         </button>
       </div>
     </div>
 
     <!-- Top Navigation Tabs: 1. Kelola Katalog Buku, 2. Kelola Video, 3. Impor Massal Siswa, 4. Impor Massal Guru, 5. Ruang Baca Guru -->
     <ul class="nav nav-tabs mb-4 bg-white p-2 rounded-3 shadow-sm" id="guruTabs" role="tablist">
-      <li class="nav-item" role="presentation">
+      <li class="nav-item" role="presentation" id="navItemCatalog">
         <button class="nav-link active fs-6" id="catalog-tab" data-bs-toggle="tab" data-bs-target="#catalogSection" type="button" role="tab">
           <i class="bi bi-gear-wide-connected text-primary me-2 fs-5"></i>Kelola Katalog (catalog.json)
         </button>
       </li>
-      <li class="nav-item" role="presentation">
+      <li class="nav-item" role="presentation" id="navItemVideos">
         <button class="nav-link fs-6" id="videos-tab" data-bs-toggle="tab" data-bs-target="#videosSection" type="button" role="tab">
           <i class="bi bi-camera-reels-fill text-danger me-2 fs-5"></i>Kelola Video (video.json)
         </button>
       </li>
-      <li class="nav-item" role="presentation">
+      <li class="nav-item" role="presentation" id="navItemStudents">
         <button class="nav-link fs-6" id="students-tab" data-bs-toggle="tab" data-bs-target="#studentsSection" type="button" role="tab">
           <i class="bi bi-people-fill text-success me-2 fs-5"></i>Impor Massal Siswa (Excel)
         </button>
       </li>
-      <li class="nav-item" role="presentation">
+      <li class="nav-item" role="presentation" id="navItemTeachersImport">
         <button class="nav-link fs-6" id="teachers-tab" data-bs-toggle="tab" data-bs-target="#teachersImportSection" type="button" role="tab">
           <i class="bi bi-person-badge-fill text-info me-2 fs-5"></i>Impor Massal Guru (Excel)
         </button>
       </li>
-      <li class="nav-item" role="presentation">
+      <li class="nav-item" role="presentation" id="navItemTeacherReader">
         <button class="nav-link fs-6" id="teacher-tab" data-bs-toggle="tab" data-bs-target="#teacherSection" type="button" role="tab">
           <i class="bi bi-book-half text-warning me-2 fs-5"></i>Ruang Baca Guru (Web Reader)
         </button>
       </li>
-      <li class="nav-item" role="presentation">
+      <li class="nav-item" role="presentation" id="navItemLmsAdmin">
         <button class="nav-link fs-6" id="lms-admin-tab" data-bs-toggle="tab" data-bs-target="#lmsAdminSection" type="button" role="tab">
           <i class="bi bi-mortarboard-fill text-success me-2 fs-5"></i>Kelola LMS &amp; Tugas
         </button>
@@ -601,11 +633,11 @@
       <div class="tab-pane fade show active" id="catalogSection" role="tabpanel">
 
         <!-- Top Action Bar for Catalog Sync & Import -->
-        <div class="card card-custom p-3 mb-4 bg-white">
+        <div id="catalogJsonDropZone" class="card card-custom p-3 mb-4 bg-white drop-json-zone">
           <div class="d-flex flex-wrap align-items-center justify-content-between gap-3">
             <div>
               <h6 class="fw-bold mb-1 text-dark"><i class="bi bi-arrow-repeat text-primary me-2"></i>Kelola & Buat Ulang catalog.json</h6>
-              <p class="text-muted small mb-0">Impor catalog.json lama dari laptop Anda atau muat langsung dari server Cloudflare.</p>
+              <p class="text-muted small mb-0">Impor atau tarik file <code>catalog.json</code> lama dari laptop Anda, atau muat langsung dari server.</p>
             </div>
             <div class="d-flex flex-wrap gap-2">
               <button id="fetchLiveCatalogBtn" class="btn btn-outline-primary btn-sm fw-bold">
@@ -647,10 +679,10 @@
               </div>
 
               <!-- Upload Excel for Books -->
-              <div class="upload-excel-box mb-3 py-3" onclick="document.getElementById('excelBookFileInput').click()">
+              <div id="excelBookDropZone" class="upload-excel-box mb-3 py-3" onclick="document.getElementById('excelBookFileInput').click()">
                 <i class="bi bi-file-earmark-excel-fill text-success fs-2"></i>
-                <h6 class="fw-bold text-dark mt-2 mb-1" id="excelBookUploadTitle">2. Unggah File Excel Buku (.xlsx / .csv)</h6>
-                <p class="text-muted fs-8 mb-0" id="excelBookUploadDesc">Kolom: Judul | Mata Pelajaran | Jenjang | Penulis | Link Google Drive</p>
+                <h6 class="fw-bold text-dark mt-2 mb-1" id="excelBookUploadTitle">2. Pilih / Tarik File Excel Buku (.xlsx / .csv)</h6>
+                <p class="text-muted fs-8 mb-0" id="excelBookUploadDesc">Klik atau tarik &amp; lepas file Excel di sini (Judul | Mapel | Jenjang | Penulis | Link)</p>
                 <input type="file" id="excelBookFileInput" accept=".xlsx, .xls, .csv" class="d-none">
               </div>
 
@@ -742,11 +774,11 @@
       <div class="tab-pane fade" id="videosSection" role="tabpanel">
 
         <!-- Top Action Bar for video.json Sync & Import -->
-        <div class="card card-custom p-3 mb-4 bg-white border-start border-danger border-4">
+        <div id="videoJsonDropZone" class="card card-custom p-3 mb-4 bg-white border-start border-danger border-4 drop-json-zone">
           <div class="d-flex flex-wrap align-items-center justify-content-between gap-3">
             <div>
               <h6 class="fw-bold mb-1 text-dark"><i class="bi bi-camera-reels-fill text-danger me-2"></i>Kelola &amp; Buat File <code>video.json</code> (Terpisah dari Buku)</h6>
-              <p class="text-muted small mb-0">Salin atau unduh kode <code>video.json</code> di sini lalu tempel ke file <code>public/video.json</code> di GitHub agar buku pelajaran di <code>catalog.json</code> tidak ikut tertimpa.</p>
+              <p class="text-muted small mb-0">Impor atau tarik file <code>video.json</code> ke kotak ini, atau salin kode untuk <code>public/video.json</code> agar buku pelajaran tidak tertimpa.</p>
             </div>
             <div class="d-flex flex-wrap gap-2">
               <button id="fetchLiveVideoBtn" class="btn btn-outline-danger btn-sm fw-bold">
@@ -830,10 +862,10 @@
                 </button>
               </div>
 
-              <div class="upload-excel-box mb-3 py-3" onclick="document.getElementById('excelVideoFileInput').click()">
+              <div id="excelVideoDropZone" class="upload-excel-box mb-3 py-3 border-danger" style="background-color: #fef2f2; border-color: #ef4444;" onclick="document.getElementById('excelVideoFileInput').click()">
                 <i class="bi bi-file-earmark-excel-fill text-danger fs-2"></i>
-                <h6 class="fw-bold text-dark mt-2 mb-1" id="excelVideoUploadTitle">2. Unggah File Excel Video (.xlsx / .csv)</h6>
-                <p class="text-muted fs-8 mb-0" id="excelVideoUploadDesc">Kolom: Judul Video | Mata Pelajaran | Jenjang | Guru | Link YouTube/Drive</p>
+                <h6 class="fw-bold text-dark mt-2 mb-1" id="excelVideoUploadTitle">2. Pilih / Tarik File Excel Video (.xlsx / .csv)</h6>
+                <p class="text-muted fs-8 mb-0" id="excelVideoUploadDesc">Klik atau tarik &amp; lepas file Excel video di sini (Judul | Mapel | Jenjang | Guru | Link)</p>
                 <input type="file" id="excelVideoFileInput" accept=".xlsx, .xls, .csv" class="d-none">
               </div>
 
@@ -931,7 +963,7 @@
               <p class="text-muted small mb-2">Pilih file Excel (<code>.xlsx</code> / <code>.csv</code>) 1 Sheet gabungan dengan kolom: <strong>No</strong>, <strong>Nama Siswa</strong>, <strong>Kelas</strong> (VII, VIII, IX), dan <strong>Kata Sandi</strong> (Opsional).</p>
 
               <!-- Sinkronisasi / Cadangan students.json Lama -->
-              <div class="alert alert-info border-0 bg-info-subtle text-dark py-2 px-3 mb-3 small">
+              <div id="studentJsonDropZone" class="alert alert-info border-0 bg-info-subtle text-dark py-2 px-3 mb-3 small drop-json-zone">
                 <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-1">
                   <span class="fw-bold"><i class="bi bi-shield-check text-primary me-1"></i>Pengaman Data Siswa Lama:</span>
                   <div class="d-flex flex-wrap gap-1">
@@ -944,7 +976,7 @@
                     </button>
                   </div>
                 </div>
-                <span class="fs-8 text-secondary d-block">Penambahan siswa baru otomatis <strong>digabungkan</strong> dengan daftar siswa lama agar data lama tetap terjaga saat menimpa <code>students.json</code> di GitHub.</span>
+                <span class="fs-8 text-secondary d-block">Penambahan siswa baru otomatis <strong>digabungkan</strong> dengan daftar siswa lama agar data lama tetap terjaga (bisa juga tarik file <code>students.json</code> ke kotak ini).</span>
               </div>
 
               <!-- Download Template Button -->
@@ -956,19 +988,20 @@
               </div>
 
               <!-- Upload Dropzone for Excel -->
-              <div class="upload-excel-box mb-3" onclick="document.getElementById('excelFileInput').click()">
+              <div id="excelStudentDropZone" class="upload-excel-box mb-3" onclick="document.getElementById('excelFileInput').click()">
                 <i class="bi bi-cloud-arrow-up-fill text-success fs-1"></i>
                 <h6 class="fw-bold text-dark mt-2 mb-1" id="excelUploadTitle">Pilih / Tarik File Excel (.xlsx / .csv)</h6>
-                <p class="text-muted fs-7 mb-0" id="excelUploadDesc">Siswa baru akan ditambahkan tanpa menghapus siswa lama</p>
+                <p class="text-muted fs-7 mb-0" id="excelUploadDesc">Klik atau tarik &amp; lepas file di sini (siswa baru digabung tanpa menghapus siswa lama)</p>
                 <input type="file" id="excelFileInput" accept=".xlsx, .xls, .csv" class="d-none">
               </div>
 
-              <div class="d-flex justify-content-between align-items-center mb-2">
-                <span class="fw-bold text-dark small">Atau Paste / Ketik Manual:</span>
+              <div class="d-flex justify-content-between align-items-center mb-1">
+                <span class="fw-bold text-dark small">Atau Paste / Ketik Manual (<code>nama,kelas,password</code>):</span>
                 <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none" onclick="loadSampleStudentData()">Isi Contoh Data</button>
               </div>
+              <p class="text-muted fs-8 mb-2">Tanpa nomor urut tetap bisa — sistem otomatis mengurutkan sesuai abjad (A–Z) dan memberi nomor urut pada tiap jenjang.</p>
 
-              <textarea id="manualStudentInput" class="form-control mb-3 fs-7" rows="5" placeholder="1, AQEELA ZAHRATUSSYIFA, VIII, pass123&#10;2, BRAYN NUR, VIII, brayn2026&#10;13, ALGEZI ACHMAD GIFAHRI, IX, algezi99"></textarea>
+              <textarea id="manualStudentInput" class="form-control mb-3 fs-7" rows="5" placeholder="AQEELA ZAHRATUSSYIFA, VIII, pass123&#10;BRAYN NUR, VII, brayn2027&#10;ALGEZI ACHMAD GIFAHRI, IX, algezi99"></textarea>
 
               <button id="processStudentDataBtn" class="btn btn-success w-100 py-2 fw-bold d-flex align-items-center justify-content-center gap-2">
                 <i class="bi bi-gear-wide-connected"></i>
@@ -983,7 +1016,7 @@
               <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
                 <div>
                   <h5 class="fw-bold mb-0 text-dark"><i class="bi bi-card-checklist text-primary me-2"></i>Daftar Akun Siswa Hasil Impor</h5>
-                  <p class="text-muted small mb-0">Otomatis urut Kelas VII → VIII → IX dengan nomor urut per kelas &amp; sandi sesuai jenjang.</p>
+                  <p class="text-muted small mb-0">Otomatis urut Kelas VII → VIII → IX (sesuai abjad A–Z per jenjang) &amp; sandi sesuai jenjang.</p>
                 </div>
                 <div class="d-flex align-items-center gap-2">
                   <button id="toggleStudentsVisibilityBtn" type="button" class="btn btn-outline-secondary btn-sm fw-bold" onclick="toggleStudentsVisibility()" title="Tampilkan atau sembunyikan daftar siswa">
@@ -1092,10 +1125,10 @@
               </div>
 
               <!-- Upload Dropzone for Teacher Excel -->
-              <div class="upload-excel-box mb-3 border-info" onclick="document.getElementById('excelTeacherFileInput').click()">
+              <div id="excelTeacherDropZone" class="upload-excel-box mb-3 border-info" style="background-color: #f0f9ff; border-color: #0ea5e9;" onclick="document.getElementById('excelTeacherFileInput').click()">
                 <i class="bi bi-cloud-arrow-up-fill text-info fs-1"></i>
                 <h6 class="fw-bold text-dark mt-2 mb-1" id="excelTeacherUploadTitle">Pilih / Tarik File Excel Guru (.xlsx / .csv)</h6>
-                <p class="text-muted fs-7 mb-0" id="excelTeacherUploadDesc">Format file Excel khusus akun Guru & Pengajar</p>
+                <p class="text-muted fs-7 mb-0" id="excelTeacherUploadDesc">Klik atau tarik &amp; lepas file Excel khusus akun Guru &amp; Pengajar</p>
                 <input type="file" id="excelTeacherFileInput" accept=".xlsx, .xls, .csv" class="d-none">
               </div>
 
@@ -1270,7 +1303,7 @@
             </div>
             <div class="d-flex flex-wrap gap-2">
               <button id="btnCloudGoogleLogin" type="button" class="btn btn-success fw-bold px-3 shadow-sm">
-                <i class="bi bi-google me-1"></i> Masuk Google Admin
+                <i class="bi bi-google me-1"></i> Masuk Google (Admin / Guru)
               </button>
               <button id="btnCloudGoogleLogout" type="button" class="btn btn-outline-danger fw-bold px-3 d-none">
                 <i class="bi bi-box-arrow-right me-1"></i> Keluar Google
@@ -1280,24 +1313,27 @@
 
           <div id="cloudAdminErrorBox" class="alert alert-danger mt-3 mb-0 small d-none"></div>
 
-          <!-- Instant Sync Actions (Visible when Verified Admin Signed In) -->
+          <!-- Instant Sync Actions (Visible when Verified Admin or Multi-Teacher Signed In) -->
           <div id="cloudSyncActionsBar" class="mt-3 pt-3 border-top d-none">
             <div class="d-flex flex-wrap align-items-center gap-2">
               <button id="btnSyncCatalogCloud" type="button" class="btn btn-primary btn-sm fw-bold px-3">
-                <i class="bi bi-cloud-arrow-up-fill me-1"></i> Sinkronkan Semua Buku &amp; Video ke Firebase Cloud
+                <i class="bi bi-cloud-arrow-up-fill me-1"></i> Sinkronkan Buku &amp; Video Saya ke Cloud
               </button>
               <button id="btnSyncAccountsCloud" type="button" class="btn btn-outline-primary btn-sm fw-bold px-3">
                 <i class="bi bi-people-fill me-1"></i> Sinkronkan Akun Siswa &amp; Guru ke Firebase Cloud
+              </button>
+              <button id="btnVerifyCloudSync" type="button" class="btn btn-outline-success btn-sm fw-bold px-3">
+                <i class="bi bi-arrow-clockwise me-1"></i> Refresh &amp; Cek Status Cloud
               </button>
               <span id="cloudSyncFeedback" class="small fw-semibold text-success ms-1"></span>
             </div>
           </div>
         </div>
 
-        <!-- LMS Management Grid (Unlocked for Verified Admin) -->
+        <!-- LMS Management Grid (Unlocked for Verified Admin or Multi-Teacher) -->
         <div id="lmsCloudWorkspace" class="row g-4 d-none">
-          <!-- Top: Shared Class Accounts Management Card -->
-          <div class="col-12">
+          <!-- Top: Shared Class Accounts Management Card (Super Admin Only) -->
+          <div class="col-12" id="classAccountsAdminCard">
             <div class="card card-custom p-4 bg-white border-start border-4 border-info">
               <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-3">
                 <div>
@@ -1308,7 +1344,13 @@
                     Kelola daftar akun Gmail bersama per kelas (misal: <code>kelas7.mtsalkhairaat@gmail.com</code>) langsung di Firebase Cloud <strong>tanpa perlu push ke GitHub</strong>. <em>Catatan: Pastikan akun Gmail tersebut sudah dibuat terlebih dahulu di Google (<code>accounts.google.com</code>) agar bisa dipakai di tombol Masuk dengan Google.</em>
                   </p>
                 </div>
-                <div class="d-flex gap-2">
+                <div class="d-flex flex-wrap align-items-center gap-2">
+                  <div class="form-check form-switch border rounded-3 px-3 py-2 bg-light mb-0">
+                    <input class="form-check-input ms-0 me-2" type="checkbox" role="switch" id="toggleLockSharedAccounts" checked>
+                    <label class="form-check-label small fw-bold text-dark" for="toggleLockSharedAccounts">
+                      <i class="bi bi-shield-lock-fill text-primary me-1"></i>Kunci Siswa Hanya Akun Bersama
+                    </label>
+                  </div>
                   <button id="btnQuickCreateDefaultClasses" type="button" class="btn btn-info btn-sm fw-bold text-white">
                     <i class="bi bi-magic me-1"></i> Buat Otomatis Akun Kelas 7, 8, &amp; 9
                   </button>
@@ -1325,6 +1367,7 @@
                         <option value="Kelas VII">Kelas VII</option>
                         <option value="Kelas VIII">Kelas VIII</option>
                         <option value="Kelas IX">Kelas IX</option>
+                        <option value="Guru / Pengajar">Guru / Pengajar</option>
                       </select>
                     </div>
                     <div class="mb-2">
@@ -1358,6 +1401,58 @@
                       </thead>
                       <tbody id="classAccountsTableBody">
                         <tr><td colspan="5" class="text-center text-muted py-3">Memuat akun kelas...</td></tr>
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Multi-Teacher Portal Access Manager (Super Admin Only) -->
+          <div class="col-12" id="multiTeacherAdminCard">
+            <div class="card card-custom p-4 bg-white border-start border-4 border-primary">
+              <div class="mb-3">
+                <h6 class="fw-bold text-dark mb-1">
+                  <i class="bi bi-person-check-fill text-primary me-1"></i> Kelola Akses Portal Multi-Guru (Terpisah per Akun Gmail Guru)
+                </h6>
+                <p class="text-secondary small mb-0">
+                  Daftarkan email Google pribadi para guru di bawah ini. Setiap guru yang terdaftar dapat masuk ke Portal Admin menggunakan akun Gmail masing-masing, dengan <strong>data buku, video, tugas LMS, dan nilai terisolasi otomatis per guru</strong> (tidak tercampur dengan guru lain &amp; tidak dapat mengubah daftar siswa sekolah).
+                </p>
+              </div>
+              <div class="row g-3">
+                <div class="col-12 col-md-4">
+                  <form id="multiTeacherForm" class="border p-3 rounded-3 bg-light">
+                    <h6 class="fw-bold text-primary small mb-2"><i class="bi bi-person-plus-fill me-1"></i> Daftarkan Akun Guru</h6>
+                    <div class="mb-2">
+                      <label class="form-label fs-9 fw-bold">Nama Guru *</label>
+                      <input id="multiTeacherName" type="text" class="form-control form-control-sm" placeholder="Cth: Ahmad Fauzi, S.Pd." required>
+                    </div>
+                    <div class="mb-2">
+                      <label class="form-label fs-9 fw-bold">Mata Pelajaran (Opsional)</label>
+                      <input id="multiTeacherSubject" type="text" class="form-control form-control-sm" placeholder="Cth: Matematika">
+                    </div>
+                    <div class="mb-3">
+                      <label class="form-label fs-9 fw-bold">Email Google Guru *</label>
+                      <input id="multiTeacherEmail" type="email" class="form-control form-control-sm" placeholder="Cth: ahmad.guru@gmail.com" required>
+                    </div>
+                    <button type="submit" class="btn btn-primary btn-sm w-100 fw-bold">
+                      <i class="bi bi-check-circle me-1"></i> Izinkan Guru Masuk Portal
+                    </button>
+                  </form>
+                </div>
+                <div class="col-12 col-md-8">
+                  <div class="table-responsive" style="max-height: 240px; overflow-y: auto;">
+                    <table class="table table-sm table-hover align-middle small mb-0">
+                      <thead class="table-light">
+                        <tr>
+                          <th>Nama &amp; Mapel Guru</th>
+                          <th>Email Google Terdaftar</th>
+                          <th class="text-end">Aksi</th>
+                        </tr>
+                      </thead>
+                      <tbody id="multiTeachersTableBody">
+                        <tr><td colspan="3" class="text-center text-muted py-3">Belum ada guru pengelola tambahan. Tambahkan email guru di formulir sebelah kiri.</td></tr>
                       </tbody>
                     </table>
                   </div>
@@ -3623,12 +3718,14 @@
       const bookCountBadge = document.getElementById('bookCountBadge');
       const bookTableBody = document.getElementById('bookTableBody');
 
-      // Persist catalog changes (additions, edits, deletions) to localStorage so page refresh doesn't resurrect deleted books
-      try {
-        localStorage.setItem('guru_catalog_override', JSON.stringify(catalog));
-        localStorage.setItem('guru_catalog_has_saved', 'true');
-      } catch (e) {
-        console.warn('Gagal menyimpan katalog ke localStorage:', e);
+      // Persist catalog changes only in non-isolated local/SuperAdmin mode so one teacher doesn't overwrite school localStorage
+      if (!window.__isTeacherIsolatedCloudMode) {
+        try {
+          localStorage.setItem('guru_catalog_override', JSON.stringify(catalog));
+          localStorage.setItem('guru_catalog_has_saved', 'true');
+        } catch (e) {
+          console.warn('Gagal menyimpan katalog ke localStorage:', e);
+        }
       }
 
       jsonViewer.textContent = JSON.stringify(catalog, null, 2);
@@ -3716,11 +3813,13 @@
       const videoTableBody = document.getElementById('videoTableBody');
       if (!jsonViewer || !videoCountBadge || !videoTableBody) return;
 
-      try {
-        localStorage.setItem('guru_videos_override', JSON.stringify(videoCatalog));
-        localStorage.setItem('guru_videos_has_saved', 'true');
-      } catch (e) {
-        console.warn('Gagal menyimpan daftar video ke localStorage:', e);
+      if (!window.__isTeacherIsolatedCloudMode) {
+        try {
+          localStorage.setItem('guru_videos_override', JSON.stringify(videoCatalog));
+          localStorage.setItem('guru_videos_has_saved', 'true');
+        } catch (e) {
+          console.warn('Gagal menyimpan daftar video ke localStorage:', e);
+        }
       }
 
       jsonViewer.textContent = JSON.stringify(videoCatalog, null, 2);
@@ -4250,9 +4349,8 @@ informatika kelas VIII\tinformatika\tVIII\tMTs Alkhairaat Bunyu\thttps://drive.g
       return matchedCount >= 2 ? map : null;
     }
 
-    // Excel File Upload for Books Handler
-    document.getElementById('excelBookFileInput').addEventListener('change', function(e) {
-      const file = e.target.files[0];
+    // Excel File Upload for Books Handler (shared by click & drag-and-drop)
+    function handleBookExcelFile(file, inputToReset) {
       if (!file) return;
 
       document.getElementById('excelBookUploadTitle').textContent = file.name;
@@ -4372,10 +4470,16 @@ informatika kelas VIII\tinformatika\tVIII\tMTs Alkhairaat Bunyu\thttps://drive.g
         } catch (err) {
           alert('Gagal membaca file Excel buku: ' + err.message);
         } finally {
-          e.target.value = '';
+          if (inputToReset) inputToReset.value = '';
         }
       };
       reader.readAsArrayBuffer(file);
+    }
+
+    document.getElementById('excelBookFileInput').addEventListener('change', function(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      handleBookExcelFile(file, e.target);
     });
 
     function getCatalogItemKey(item) {
@@ -4486,11 +4590,9 @@ informatika kelas VIII\tinformatika\tVIII\tMTs Alkhairaat Bunyu\thttps://drive.g
       }
     });
 
-    // Import Local JSON File
-    document.getElementById('importJsonFile').addEventListener('change', function(e) {
-      const file = e.target.files[0];
+    // Import Local JSON File (shared by click & drag-and-drop)
+    function handleCatalogJsonFile(file, inputToReset) {
       if (!file) return;
-
       const reader = new FileReader();
       reader.onload = function(evt) {
         try {
@@ -4504,14 +4606,22 @@ informatika kelas VIII\tinformatika\tVIII\tMTs Alkhairaat Bunyu\thttps://drive.g
             catalogExplicitlyReset = false;
             updateView();
             alert('Berhasil memuat ' + catalog.length + ' materi ke katalog!');
+          } else {
+            alert('Format file JSON katalog harus berupa array [ ... ].');
           }
         } catch (err) {
           alert('Gagal membaca file JSON: ' + err.message);
         } finally {
-          e.target.value = '';
+          if (inputToReset) inputToReset.value = '';
         }
       };
       reader.readAsText(file);
+    }
+
+    document.getElementById('importJsonFile').addEventListener('change', function(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      handleCatalogJsonFile(file, e.target);
     });
 
     // Fetch Live Catalog from Cloudflare
@@ -4707,112 +4817,117 @@ Video: Materi Nahwu Dasar Kelas VIII\tNahwu\tVIII\tGuru MTs Al-Khairaat Bunyu\th
       });
     }
 
-    // Batch Excel upload for videos
+    // Batch Excel upload for videos (shared by click & drag-and-drop)
+    function handleVideoExcelFile(file, inputToReset) {
+      if (!file) return;
+
+      document.getElementById('excelVideoUploadTitle').textContent = file.name;
+      document.getElementById('excelVideoUploadDesc').textContent = 'Membaca file Excel video...';
+
+      const reader = new FileReader();
+      reader.onload = function(evt) {
+        try {
+          const data = new Uint8Array(evt.target.result);
+          const workbook = XLSX.read(data, { type: 'array' });
+          const firstSheetName = workbook.SheetNames[0];
+          const worksheet = workbook.Sheets[firstSheetName];
+          const ref = worksheet['!ref'];
+
+          if (!ref) {
+            alert('File Excel kosong.');
+            return;
+          }
+
+          const range = XLSX.utils.decode_range(ref);
+          const rowsMatrix = [];
+
+          for (let r = range.s.r; r <= range.e.r; r++) {
+            const rowCells = [];
+            let hasAnyContent = false;
+            for (let c = range.s.c; c <= range.e.c; c++) {
+              const cellInfo = extractCellTextAndLink(worksheet, r, c);
+              if (cellInfo.text || cellInfo.link) hasAnyContent = true;
+              rowCells.push(cellInfo);
+            }
+            if (hasAnyContent && rowCells.length === 1 && rowCells[0].text.includes(';')) {
+              rowsMatrix.push(rowCells[0].text.split(';').map(p => ({ text: p.trim(), link: '' })));
+            } else if (hasAnyContent) {
+              rowsMatrix.push(rowCells);
+            }
+          }
+
+          if (rowsMatrix.length === 0) {
+            alert('Tidak ditemukan data video yang valid di file Excel.');
+            return;
+          }
+
+          const firstRowTexts = rowsMatrix[0].map(c => c.text);
+          const headerMap = detectBookHeaderMap(firstRowTexts);
+          const startIdx = headerMap ? 1 : 0;
+
+          const defaultMap = (() => {
+            if (headerMap) return headerMap;
+            const sample = rowsMatrix[startIdx] || [];
+            const firstIsNo = sample[0] && /^\d+$/.test(sample[0].text);
+            const offset = firstIsNo ? 1 : 0;
+            return {
+              title: offset + 0,
+              subject: offset + 1,
+              grade: offset + 2,
+              author: offset + 3,
+              fileUrl: offset + 4
+            };
+          })();
+
+          let count = 0;
+          for (let i = startIdx; i < rowsMatrix.length; i++) {
+            const row = rowsMatrix[i];
+            const getCell = (colIdx) => (colIdx >= 0 && colIdx < row.length) ? row[colIdx] : { text: '', link: '' };
+
+            const title = getCell(defaultMap.title).text;
+            const subject = getCell(defaultMap.subject).text || title;
+            if (!title && !subject) continue;
+
+            const gradeRaw = getCell(defaultMap.grade).text;
+            const author = getCell(defaultMap.author).text || 'Guru MTs Al-Khairaat Bunyu';
+            const urlCell = getCell(defaultMap.fileUrl);
+
+            let rawUrl = '';
+            if (urlCell.link && /^https?:\/\//i.test(urlCell.link)) rawUrl = urlCell.link;
+            else if (urlCell.text && /^https?:\/\//i.test(urlCell.text)) rawUrl = urlCell.text;
+            else if (urlCell.link || urlCell.text) rawUrl = urlCell.link || urlCell.text;
+            else {
+              const foundUrlCell = row.find(c => /^https?:\/\//i.test(c.link) || /^https?:\/\//i.test(c.text));
+              if (foundUrlCell) rawUrl = /^https?:\/\//i.test(foundUrlCell.link) ? foundUrlCell.link : foundUrlCell.text;
+            }
+
+            videoCatalog.push(buildVideoCatalogObject({ title, subject, gradeRaw, author, fileUrl: rawUrl }));
+            count++;
+          }
+
+          if (count > 0) {
+            videoCatalogExplicitlyReset = false;
+            updateVideoView();
+            document.getElementById('excelVideoUploadDesc').textContent = `Berhasil membaca ${count} video dari Excel!`;
+            alert(`✅ Berhasil mengimpor ${count} video dari file Excel "${file.name}" ke video.json!`);
+          } else {
+            alert('Tidak ditemukan data video yang valid di file Excel.');
+          }
+        } catch (err) {
+          alert('Gagal membaca file Excel video: ' + err.message);
+        } finally {
+          if (inputToReset) inputToReset.value = '';
+        }
+      };
+      reader.readAsArrayBuffer(file);
+    }
+
     const excelVideoFileInput = document.getElementById('excelVideoFileInput');
     if (excelVideoFileInput) {
       excelVideoFileInput.addEventListener('change', function(e) {
         const file = e.target.files[0];
         if (!file) return;
-
-        document.getElementById('excelVideoUploadTitle').textContent = file.name;
-        document.getElementById('excelVideoUploadDesc').textContent = 'Membaca file Excel video...';
-
-        const reader = new FileReader();
-        reader.onload = function(evt) {
-          try {
-            const data = new Uint8Array(evt.target.result);
-            const workbook = XLSX.read(data, { type: 'array' });
-            const firstSheetName = workbook.SheetNames[0];
-            const worksheet = workbook.Sheets[firstSheetName];
-            const ref = worksheet['!ref'];
-
-            if (!ref) {
-              alert('File Excel kosong.');
-              return;
-            }
-
-            const range = XLSX.utils.decode_range(ref);
-            const rowsMatrix = [];
-
-            for (let r = range.s.r; r <= range.e.r; r++) {
-              const rowCells = [];
-              let hasAnyContent = false;
-              for (let c = range.s.c; c <= range.e.c; c++) {
-                const cellInfo = extractCellTextAndLink(worksheet, r, c);
-                if (cellInfo.text || cellInfo.link) hasAnyContent = true;
-                rowCells.push(cellInfo);
-              }
-              if (hasAnyContent && rowCells.length === 1 && rowCells[0].text.includes(';')) {
-                rowsMatrix.push(rowCells[0].text.split(';').map(p => ({ text: p.trim(), link: '' })));
-              } else if (hasAnyContent) {
-                rowsMatrix.push(rowCells);
-              }
-            }
-
-            if (rowsMatrix.length === 0) {
-              alert('Tidak ditemukan data video yang valid di file Excel.');
-              return;
-            }
-
-            const firstRowTexts = rowsMatrix[0].map(c => c.text);
-            const headerMap = detectBookHeaderMap(firstRowTexts);
-            const startIdx = headerMap ? 1 : 0;
-
-            const defaultMap = (() => {
-              if (headerMap) return headerMap;
-              const sample = rowsMatrix[startIdx] || [];
-              const firstIsNo = sample[0] && /^\d+$/.test(sample[0].text);
-              const offset = firstIsNo ? 1 : 0;
-              return {
-                title: offset + 0,
-                subject: offset + 1,
-                grade: offset + 2,
-                author: offset + 3,
-                fileUrl: offset + 4
-              };
-            })();
-
-            let count = 0;
-            for (let i = startIdx; i < rowsMatrix.length; i++) {
-              const row = rowsMatrix[i];
-              const getCell = (colIdx) => (colIdx >= 0 && colIdx < row.length) ? row[colIdx] : { text: '', link: '' };
-
-              const title = getCell(defaultMap.title).text;
-              const subject = getCell(defaultMap.subject).text || title;
-              if (!title && !subject) continue;
-
-              const gradeRaw = getCell(defaultMap.grade).text;
-              const author = getCell(defaultMap.author).text || 'Guru MTs Al-Khairaat Bunyu';
-              const urlCell = getCell(defaultMap.fileUrl);
-
-              let rawUrl = '';
-              if (urlCell.link && /^https?:\/\//i.test(urlCell.link)) rawUrl = urlCell.link;
-              else if (urlCell.text && /^https?:\/\//i.test(urlCell.text)) rawUrl = urlCell.text;
-              else if (urlCell.link || urlCell.text) rawUrl = urlCell.link || urlCell.text;
-              else {
-                const foundUrlCell = row.find(c => /^https?:\/\//i.test(c.link) || /^https?:\/\//i.test(c.text));
-                if (foundUrlCell) rawUrl = /^https?:\/\//i.test(foundUrlCell.link) ? foundUrlCell.link : foundUrlCell.text;
-              }
-
-              videoCatalog.push(buildVideoCatalogObject({ title, subject, gradeRaw, author, fileUrl: rawUrl }));
-              count++;
-            }
-
-            if (count > 0) {
-              videoCatalogExplicitlyReset = false;
-              updateVideoView();
-              document.getElementById('excelVideoUploadDesc').textContent = `Berhasil membaca ${count} video dari Excel!`;
-              alert(`✅ Berhasil mengimpor ${count} video dari file Excel "${file.name}" ke video.json!`);
-            } else {
-              alert('Tidak ditemukan data video yang valid di file Excel.');
-            }
-          } catch (err) {
-            alert('Gagal membaca file Excel video: ' + err.message);
-          } finally {
-            e.target.value = '';
-          }
-        };
-        reader.readAsArrayBuffer(file);
+        handleVideoExcelFile(file, e.target);
       });
     }
 
@@ -4902,33 +5017,40 @@ Video: Materi Nahwu Dasar Kelas VIII\tNahwu\tVIII\tGuru MTs Al-Khairaat Bunyu\th
       });
     }
 
+    function handleVideoJsonFile(file, inputToReset) {
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(evt) {
+        try {
+          const imported = JSON.parse(evt.target.result);
+          if (Array.isArray(imported)) {
+            const normalized = imported.map(item => ({ ...item, category: 'Video' }));
+            if (videoCatalog.length > 0 && confirm(`Di daftar saat ini sudah ada ${videoCatalog.length} video. Gabungkan dengan ${normalized.length} video dari file JSON?\n\nOK = Gabungkan (Merge)\nBatal = Ganti Total dengan Isi File`)) {
+              videoCatalog = mergeCatalogItems(normalized, videoCatalog);
+            } else {
+              videoCatalog = normalized;
+            }
+            videoCatalogExplicitlyReset = false;
+            updateVideoView();
+            alert('Berhasil memuat ' + videoCatalog.length + ' video ke video.json!');
+          } else {
+            alert('Format file JSON video harus berupa array [ ... ].');
+          }
+        } catch (err) {
+          alert('Gagal membaca file video.json: ' + err.message);
+        } finally {
+          if (inputToReset) inputToReset.value = '';
+        }
+      };
+      reader.readAsText(file);
+    }
+
     const importVideoJsonFile = document.getElementById('importVideoJsonFile');
     if (importVideoJsonFile) {
       importVideoJsonFile.addEventListener('change', function(e) {
         const file = e.target.files[0];
         if (!file) return;
-        const reader = new FileReader();
-        reader.onload = function(evt) {
-          try {
-            const imported = JSON.parse(evt.target.result);
-            if (Array.isArray(imported)) {
-              const normalized = imported.map(item => ({ ...item, category: 'Video' }));
-              if (videoCatalog.length > 0 && confirm(`Di daftar saat ini sudah ada ${videoCatalog.length} video. Gabungkan dengan ${normalized.length} video dari file JSON?\n\nOK = Gabungkan (Merge)\nBatal = Ganti Total dengan Isi File`)) {
-                videoCatalog = mergeCatalogItems(normalized, videoCatalog);
-              } else {
-                videoCatalog = normalized;
-              }
-              videoCatalogExplicitlyReset = false;
-              updateVideoView();
-              alert('Berhasil memuat ' + videoCatalog.length + ' video ke video.json!');
-            }
-          } catch (err) {
-            alert('Gagal membaca file video.json: ' + err.message);
-          } finally {
-            e.target.value = '';
-          }
-        };
-        reader.readAsText(file);
+        handleVideoJsonFile(file, e.target);
       });
     }
 
@@ -5112,18 +5234,16 @@ Video: Materi Nahwu Dasar Kelas VIII\tNahwu\tVIII\tGuru MTs Al-Khairaat Bunyu\th
     function sortAndRenumberStudents() {
       const perGradeCounters = {};
       importedStudents = importedStudents
-        .map((stu, originalIndex) => ({
-          stu: {
-            ...stu,
-            kelas: normalizeGrade(stu.kelas)
-          },
-          originalIndex
+        .map((stu) => ({
+          ...stu,
+          kelas: normalizeGrade(stu.kelas)
         }))
         .sort((a, b) => {
-          const rankDiff = getStudentGradeOrder(a.stu.kelas) - getStudentGradeOrder(b.stu.kelas);
-          return rankDiff !== 0 ? rankDiff : (a.originalIndex - b.originalIndex);
+          const rankDiff = getStudentGradeOrder(a.kelas) - getStudentGradeOrder(b.kelas);
+          if (rankDiff !== 0) return rankDiff;
+          return (a.nama || '').toString().trim().localeCompare((b.nama || '').toString().trim(), 'id', { sensitivity: 'base' });
         })
-        .map(({ stu }) => {
+        .map((stu) => {
           const grade = stu.kelas;
           perGradeCounters[grade] = (perGradeCounters[grade] || 0) + 1;
           stu.no = perGradeCounters[grade];
@@ -5471,39 +5591,44 @@ Video: Materi Nahwu Dasar Kelas VIII\tNahwu\tVIII\tGuru MTs Al-Khairaat Bunyu\th
       });
     });
 
-    // Import Old students.json Backup File (Merge-Safe)
+    // Import Old students.json Backup File (Merge-Safe, shared by click & drag-and-drop)
+    function handleStudentsJsonFile(file, inputToReset) {
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(evt) {
+        try {
+          const parsed = JSON.parse(evt.target.result);
+          if (!Array.isArray(parsed)) {
+            alert('Format file JSON siswa harus berupa array [ ... ].');
+            return;
+          }
+          const studentOnly = parsed.filter(u => !u.role || u.role === 'STUDENT');
+          if (importedStudents.length > 0 && confirm(`Di daftar saat ini sudah ada ${importedStudents.length} siswa. Gabungkan dengan ${studentOnly.length} siswa dari file JSON agar siswa lama & baru tersimpan semua?\n\nOK = Gabungkan (Pertahankan Semua)\nBatal = Ganti Total dengan Isi File`)) {
+            importedStudents = mergeStudentItems(studentOnly, importedStudents).merged;
+          } else {
+            importedStudents = mergeStudentItems([], studentOnly).merged;
+          }
+          studentsExplicitlyReset = false;
+          sortAndRenumberStudents();
+          renderStudentTable();
+          saveStudentsToStorage();
+          const counts = getStudentGradeCounts();
+          alert(`✅ Berhasil memuat ${counts.all} siswa ke daftar!\n(Kelas VII: ${counts.vii} | Kelas VIII: ${counts.viii} | Kelas IX: ${counts.ix})`);
+        } catch (err) {
+          alert('Gagal membaca file students.json: ' + err.message);
+        } finally {
+          if (inputToReset) inputToReset.value = '';
+        }
+      };
+      reader.readAsText(file);
+    }
+
     const importStudentsJsonFile = document.getElementById('importStudentsJsonFile');
     if (importStudentsJsonFile) {
       importStudentsJsonFile.addEventListener('change', function(e) {
         const file = e.target.files[0];
         if (!file) return;
-        const reader = new FileReader();
-        reader.onload = function(evt) {
-          try {
-            const parsed = JSON.parse(evt.target.result);
-            if (!Array.isArray(parsed)) {
-              alert('Format file JSON siswa harus berupa array [ ... ].');
-              return;
-            }
-            const studentOnly = parsed.filter(u => !u.role || u.role === 'STUDENT');
-            if (importedStudents.length > 0 && confirm(`Di daftar saat ini sudah ada ${importedStudents.length} siswa. Gabungkan dengan ${studentOnly.length} siswa dari file JSON agar siswa lama & baru tersimpan semua?\n\nOK = Gabungkan (Pertahankan Semua)\nBatal = Ganti Total dengan Isi File`)) {
-              importedStudents = mergeStudentItems(studentOnly, importedStudents).merged;
-            } else {
-              importedStudents = mergeStudentItems([], studentOnly).merged;
-            }
-            studentsExplicitlyReset = false;
-            sortAndRenumberStudents();
-            renderStudentTable();
-            saveStudentsToStorage();
-            const counts = getStudentGradeCounts();
-            alert(`✅ Berhasil memuat ${counts.all} siswa ke daftar!\n(Kelas VII: ${counts.vii} | Kelas VIII: ${counts.viii} | Kelas IX: ${counts.ix})`);
-          } catch (err) {
-            alert('Gagal membaca file students.json: ' + err.message);
-          } finally {
-            e.target.value = '';
-          }
-        };
-        reader.readAsText(file);
+        handleStudentsJsonFile(file, e.target);
       });
     }
 
@@ -5551,42 +5676,47 @@ Video: Materi Nahwu Dasar Kelas VIII\tNahwu\tVIII\tGuru MTs Al-Khairaat Bunyu\th
       });
     }
 
-    // Student Excel File Upload Handler
+    // Student Excel File Upload Handler (shared by click & drag-and-drop)
+    function handleStudentExcelFile(file, inputToReset) {
+      if (!file) return;
+
+      document.getElementById('excelUploadTitle').textContent = file.name;
+      document.getElementById('excelUploadDesc').textContent = `Membaca & menggabungkan data Excel...`;
+
+      const reader = new FileReader();
+      reader.onload = function(evt) {
+        try {
+          const data = new Uint8Array(evt.target.result);
+          const workbook = XLSX.read(data, { type: 'array' });
+          const firstSheetName = workbook.SheetNames[0];
+          const worksheet = workbook.Sheets[firstSheetName];
+          const jsonRows = XLSX.utils.sheet_to_json(worksheet, { header: 1 });
+
+          const result = processStudentList(jsonRows);
+          const counts = getStudentGradeCounts();
+          document.getElementById('excelUploadDesc').textContent = `Total ${counts.all} siswa (VII: ${counts.vii}, VIII: ${counts.viii}, IX: ${counts.ix})`;
+          alert(
+            `✅ Impor dari "${file.name}" selesai!\n` +
+            `• Siswa baru ditambahkan: ${result.addedCount}\n` +
+            (result.updatedCount > 0 ? `• Sandi diperbarui: ${result.updatedCount}\n` : '') +
+            (result.skippedCount > 0 ? `• Siswa lama tetap terjaga: ${result.skippedCount}\n` : '') +
+            `• Total keseluruhan: ${counts.all} siswa (VII: ${counts.vii} | VIII: ${counts.viii} | IX: ${counts.ix})`
+          );
+        } catch (err) {
+          alert('Gagal membaca file Excel: ' + err.message);
+        } finally {
+          if (inputToReset) inputToReset.value = '';
+        }
+      };
+      reader.readAsArrayBuffer(file);
+    }
+
     const excelFileInput = document.getElementById('excelFileInput');
     if (excelFileInput) {
       excelFileInput.addEventListener('change', function(e) {
         const file = e.target.files[0];
         if (!file) return;
-
-        document.getElementById('excelUploadTitle').textContent = file.name;
-        document.getElementById('excelUploadDesc').textContent = `Membaca & menggabungkan data Excel...`;
-
-        const reader = new FileReader();
-        reader.onload = function(evt) {
-          try {
-            const data = new Uint8Array(evt.target.result);
-            const workbook = XLSX.read(data, { type: 'array' });
-            const firstSheetName = workbook.SheetNames[0];
-            const worksheet = workbook.Sheets[firstSheetName];
-            const jsonRows = XLSX.utils.sheet_to_json(worksheet, { header: 1 });
-
-            const result = processStudentList(jsonRows);
-            const counts = getStudentGradeCounts();
-            document.getElementById('excelUploadDesc').textContent = `Total ${counts.all} siswa (VII: ${counts.vii}, VIII: ${counts.viii}, IX: ${counts.ix})`;
-            alert(
-              `✅ Impor dari "${file.name}" selesai!\n` +
-              `• Siswa baru ditambahkan: ${result.addedCount}\n` +
-              (result.updatedCount > 0 ? `• Sandi diperbarui: ${result.updatedCount}\n` : '') +
-              (result.skippedCount > 0 ? `• Siswa lama tetap terjaga: ${result.skippedCount}\n` : '') +
-              `• Total keseluruhan: ${counts.all} siswa (VII: ${counts.vii} | VIII: ${counts.viii} | IX: ${counts.ix})`
-            );
-          } catch (err) {
-            alert('Gagal membaca file Excel: ' + err.message);
-          } finally {
-            e.target.value = '';
-          }
-        };
-        reader.readAsArrayBuffer(file);
+        handleStudentExcelFile(file, e.target);
       });
     }
 
@@ -5602,12 +5732,17 @@ Video: Materi Nahwu Dasar Kelas VIII\tNahwu\tVIII\tGuru MTs Al-Khairaat Bunyu\th
 
         if (rawText) {
           const lines = rawText.split('\n');
-          const rows = lines.map(line => line.split(','));
+          const rows = lines.map(line => {
+            if (line.includes('\t')) return line.split('\t').map(s => s.trim());
+            if (line.includes('|')) return line.split('|').map(s => s.trim());
+            if (line.includes(';')) return line.split(';').map(s => s.trim());
+            return line.split(',').map(s => s.trim());
+          });
           const result = processStudentList(rows);
           const counts = getStudentGradeCounts();
           document.getElementById('manualStudentInput').value = '';
           alert(
-            `✅ Data siswa berhasil digabungkan!\n` +
+            `✅ Data siswa berhasil ditambahkan & diurutkan sesuai abjad per jenjang!\n` +
             `• Siswa baru ditambahkan: ${result.addedCount}\n` +
             (result.updatedCount > 0 ? `• Sandi diperbarui: ${result.updatedCount}\n` : '') +
             `• Total keseluruhan: ${counts.all} siswa (VII: ${counts.vii} | VIII: ${counts.viii} | IX: ${counts.ix})`
@@ -5618,16 +5753,14 @@ Video: Materi Nahwu Dasar Kelas VIII\tNahwu\tVIII\tGuru MTs Al-Khairaat Bunyu\th
 
     function loadSampleStudentData() {
       document.getElementById('manualStudentInput').value = 
-`1, AQEELA ZAHRATUSSYIFA, VIII, pass2026
-2, BRAYN NUR, VIII, brayn77
-3, EVAN SYAHPUTRA, VIII, evan_oke
-4, HAZRAH NUR FATIYAH, VIII, hazrah123
-5, MUHAMMAD FADHIL PRASETYA, VIII, fadhil_m3
-6, ALGEZI ACHMAD GIFAHRI, IX, algezi99
-7, ASHILAH AZZARAH, IX, ashi_2025
-8, M DARMA, IX, darma_jaya
-9, MUHAMAT SYAFRI, IX, syafri_ix
-10, WULAN PURNAMA SARI, IX, wulan_sari`;
+`AQEELA ZAHRATUSSYIFA, VIII, pass2026
+BRAYN NUR, VII, brayn77
+EVAN SYAHPUTRA, VIII, evan_oke
+HAZRAH NUR FATIYAH, VII, hazrah123
+MUHAMMAD FADHIL PRASETYA, VIII, fadhil_m3
+ALGEZI ACHMAD GIFAHRI, IX, algezi99
+ASHILAH AZZARAH, IX, ashi_2025
+M DARMA, IX, darma_jaya`;
     }
 
     // =====================================
@@ -5807,35 +5940,182 @@ Video: Materi Nahwu Dasar Kelas VIII\tNahwu\tVIII\tGuru MTs Al-Khairaat Bunyu\th
       });
     }
 
-    // Teacher Excel File Upload Handler
+    // Teacher Excel File Upload Handler (shared by click & drag-and-drop)
+    function handleTeacherExcelFile(file, inputToReset) {
+      if (!file) return;
+
+      document.getElementById('excelTeacherUploadTitle').textContent = file.name;
+      document.getElementById('excelTeacherUploadDesc').textContent = `Membaca data Excel Guru...`;
+
+      const reader = new FileReader();
+      reader.onload = function(evt) {
+        try {
+          const data = new Uint8Array(evt.target.result);
+          const workbook = XLSX.read(data, { type: 'array' });
+          const firstSheetName = workbook.SheetNames[0];
+          const worksheet = workbook.Sheets[firstSheetName];
+          const jsonRows = XLSX.utils.sheet_to_json(worksheet, { header: 1 });
+
+          processTeacherList(jsonRows);
+          document.getElementById('excelTeacherUploadDesc').textContent = `Berhasil membaca ${importedTeachers.length} data guru!`;
+          alert(`✅ Berhasil mengimpor ${importedTeachers.length} akun guru dari file Excel "${file.name}"!`);
+        } catch (err) {
+          alert('Gagal membaca file Excel Guru: ' + err.message);
+        } finally {
+          if (inputToReset) inputToReset.value = '';
+        }
+      };
+      reader.readAsArrayBuffer(file);
+    }
+
     const excelTeacherFileInput = document.getElementById('excelTeacherFileInput');
     if (excelTeacherFileInput) {
       excelTeacherFileInput.addEventListener('change', function(e) {
         const file = e.target.files[0];
         if (!file) return;
-
-        document.getElementById('excelTeacherUploadTitle').textContent = file.name;
-        document.getElementById('excelTeacherUploadDesc').textContent = `Membaca data Excel Guru...`;
-
-        const reader = new FileReader();
-        reader.onload = function(evt) {
-          try {
-            const data = new Uint8Array(evt.target.result);
-            const workbook = XLSX.read(data, { type: 'array' });
-            const firstSheetName = workbook.SheetNames[0];
-            const worksheet = workbook.Sheets[firstSheetName];
-            const jsonRows = XLSX.utils.sheet_to_json(worksheet, { header: 1 });
-
-            processTeacherList(jsonRows);
-            document.getElementById('excelTeacherUploadDesc').textContent = `Berhasil membaca ${importedTeachers.length} data guru!`;
-            alert(`✅ Berhasil mengimpor ${importedTeachers.length} akun guru dari file Excel "${file.name}"!`);
-          } catch (err) {
-            alert('Gagal membaca file Excel Guru: ' + err.message);
-          }
-        };
-        reader.readAsArrayBuffer(file);
+        handleTeacherExcelFile(file, e.target);
       });
     }
+
+    // =====================================
+    // UNIFIED DRAG-AND-DROP HANDLER (EXCEL & JSON)
+    // =====================================
+    function getDroppedFileFromEvent(e) {
+      const dt = e && e.dataTransfer;
+      if (!dt) return null;
+      if (dt.files && dt.files.length > 0) return dt.files[0];
+      if (dt.items && dt.items.length > 0) {
+        for (let i = 0; i < dt.items.length; i++) {
+          if (dt.items[i].kind === 'file') {
+            const f = dt.items[i].getAsFile();
+            if (f) return f;
+          }
+        }
+      }
+      return null;
+    }
+
+    function bindFileDropZone({ elementId, themeClass = '', allowedExts = [], onValidFile, onJsonFallback = null, unsupportedMessage = '' }) {
+      const zone = document.getElementById(elementId);
+      if (!zone) return;
+
+      let dragDepth = 0;
+
+      const clearDragState = () => {
+        dragDepth = 0;
+        zone.classList.remove('drag-over');
+        if (themeClass) zone.classList.remove(themeClass);
+      };
+
+      zone.addEventListener('dragenter', function(e) {
+        e.preventDefault();
+        e.stopPropagation();
+        dragDepth++;
+        zone.classList.add('drag-over');
+        if (themeClass) zone.classList.add(themeClass);
+      }, false);
+
+      zone.addEventListener('dragover', function(e) {
+        e.preventDefault();
+        e.stopPropagation();
+        if (e.dataTransfer) {
+          e.dataTransfer.dropEffect = 'copy';
+        }
+        zone.classList.add('drag-over');
+        if (themeClass) zone.classList.add(themeClass);
+      }, false);
+
+      zone.addEventListener('dragleave', function(e) {
+        e.preventDefault();
+        e.stopPropagation();
+        dragDepth = Math.max(0, dragDepth - 1);
+        if (dragDepth === 0) {
+          clearDragState();
+        }
+      }, false);
+
+      zone.addEventListener('drop', function(e) {
+        e.preventDefault();
+        e.stopPropagation();
+        clearDragState();
+
+        const file = getDroppedFileFromEvent(e);
+        if (!file) {
+          alert('File tidak terbaca. Pastikan Anda menarik file langsung dari File Explorer / Finder laptop Anda.');
+          return;
+        }
+
+        const fileName = String(file.name || '').toLowerCase();
+        const ext = fileName.includes('.') ? '.' + fileName.split('.').pop() : '';
+
+        if (ext === '.json' && typeof onJsonFallback === 'function') {
+          onJsonFallback(file);
+          return;
+        }
+
+        if (allowedExts.length === 0 || allowedExts.includes(ext)) {
+          onValidFile(file);
+        } else {
+          alert(unsupportedMessage || `Format file "${file.name}" tidak didukung di kotak ini.\nGunakan file berformat: ${allowedExts.join(', ')}`);
+        }
+      }, false);
+    }
+
+    // Bind Excel Dropzones
+    bindFileDropZone({
+      elementId: 'excelBookDropZone',
+      allowedExts: ['.xlsx', '.xls', '.csv'],
+      onValidFile: (file) => handleBookExcelFile(file, document.getElementById('excelBookFileInput')),
+      onJsonFallback: (file) => handleCatalogJsonFile(file, document.getElementById('importJsonFile')),
+      unsupportedMessage: 'Format tidak didukung. Harap tarik file Excel Buku (.xlsx, .xls, .csv) atau catalog.json.'
+    });
+
+    bindFileDropZone({
+      elementId: 'excelVideoDropZone',
+      themeClass: 'drag-over-danger',
+      allowedExts: ['.xlsx', '.xls', '.csv'],
+      onValidFile: (file) => handleVideoExcelFile(file, document.getElementById('excelVideoFileInput')),
+      onJsonFallback: (file) => handleVideoJsonFile(file, document.getElementById('importVideoJsonFile')),
+      unsupportedMessage: 'Format tidak didukung. Harap tarik file Excel Video (.xlsx, .xls, .csv) atau video.json.'
+    });
+
+    bindFileDropZone({
+      elementId: 'excelStudentDropZone',
+      allowedExts: ['.xlsx', '.xls', '.csv'],
+      onValidFile: (file) => handleStudentExcelFile(file, document.getElementById('excelFileInput')),
+      onJsonFallback: (file) => handleStudentsJsonFile(file, document.getElementById('importStudentsJsonFile')),
+      unsupportedMessage: 'Format tidak didukung. Harap tarik file Excel Siswa (.xlsx, .xls, .csv) atau students.json.'
+    });
+
+    bindFileDropZone({
+      elementId: 'excelTeacherDropZone',
+      themeClass: 'drag-over-info',
+      allowedExts: ['.xlsx', '.xls', '.csv'],
+      onValidFile: (file) => handleTeacherExcelFile(file, document.getElementById('excelTeacherFileInput')),
+      unsupportedMessage: 'Format tidak didukung. Harap tarik file Excel Guru (.xlsx, .xls, .csv).'
+    });
+
+    // Bind JSON Backup Dropzones
+    bindFileDropZone({
+      elementId: 'catalogJsonDropZone',
+      allowedExts: ['.json'],
+      onValidFile: (file) => handleCatalogJsonFile(file, document.getElementById('importJsonFile')),
+      unsupportedMessage: 'Harap tarik file JSON katalog (catalog.json) ke area ini.'
+    });
+
+    bindFileDropZone({
+      elementId: 'videoJsonDropZone',
+      allowedExts: ['.json'],
+      onValidFile: (file) => handleVideoJsonFile(file, document.getElementById('importVideoJsonFile')),
+      unsupportedMessage: 'Harap tarik file JSON video (video.json) ke area ini.'
+    });
+
+    bindFileDropZone({
+      elementId: 'studentJsonDropZone',
+      allowedExts: ['.json'],
+      onValidFile: (file) => handleStudentsJsonFile(file, document.getElementById('importStudentsJsonFile')),
+      unsupportedMessage: 'Harap tarik file JSON cadangan siswa (students.json) ke area ini.'
+    });
 
     // Manual Teacher Textarea Handler
     const processTeacherDataBtn = document.getElementById('processTeacherDataBtn');
@@ -6612,9 +6892,13 @@ Video: Materi Nahwu Dasar Kelas VIII\tNahwu\tVIII\tGuru MTs Al-Khairaat Bunyu\th
       ADMIN_EMAIL,
       auth,
       isVerifiedAdmin,
+      isVerifiedTeacher,
+      isPortalManager,
+      getTeacherProfileLabel,
       signInGoogle,
       signOutGoogle,
       watchAuth,
+      fetchSyncStateOnce,
       fetchCloudAdminSnapshot,
       syncCatalogBatchToCloud,
       deleteCatalogItemFromCloud,
@@ -6622,12 +6906,14 @@ Video: Materi Nahwu Dasar Kelas VIII\tNahwu\tVIII\tGuru MTs Al-Khairaat Bunyu\th
       deleteSchoolAccountFromCloud,
       saveLmsAssignment,
       deleteLmsAssignment,
-      observePublishedAssignments,
+      observePortalAssignments,
       observeAllSubmissionsForAdmin,
       gradeLmsSubmission,
       saveClassAccountToCloud,
       deleteClassAccountFromCloud,
-      observeClassAccounts
+      observeClassAccounts,
+      syncSharedAccountPolicy,
+      saveMultiTeacherRoster
     } from '/firebase-lms.js';
 
     const btnLogin = document.getElementById('btnCloudGoogleLogin');
@@ -6637,10 +6923,20 @@ Video: Materi Nahwu Dasar Kelas VIII\tNahwu\tVIII\tGuru MTs Al-Khairaat Bunyu\th
     const syncBar = document.getElementById('cloudSyncActionsBar');
     const workspace = document.getElementById('lmsCloudWorkspace');
     const syncFeedback = document.getElementById('cloudSyncFeedback');
+    const toggleLockShared = document.getElementById('toggleLockSharedAccounts');
+    const navItemStudents = document.getElementById('navItemStudents');
+    const navItemTeachersImport = document.getElementById('navItemTeachersImport');
+    const classAccountsAdminCard = document.getElementById('classAccountsAdminCard');
+    const multiTeacherAdminCard = document.getElementById('multiTeacherAdminCard');
+    const btnSyncAccountsCloud = document.getElementById('btnSyncAccountsCloud');
+    const fetchLiveCatalogBtn = document.getElementById('fetchLiveCatalogBtn');
 
     let unsubTasks = null;
     let unsubSubs = null;
     let unsubClassAccs = null;
+    let latestClassAccountsList = [];
+    let currentSyncState = null;
+    let currentPortalRole = 'NONE'; // 'SUPER_ADMIN' | 'TEACHER' | 'NONE'
 
     function showCloudAdminError(msg) {
       if (!errBox) return;
@@ -6662,6 +6958,76 @@ Video: Materi Nahwu Dasar Kelas VIII\tNahwu\tVIII\tGuru MTs Al-Khairaat Bunyu\th
         .replace(/"/g, '&quot;');
     }
 
+    function applyPortalRoleVisibility(role) {
+      const isSuper = role === 'SUPER_ADMIN';
+      const isTeacher = role === 'TEACHER';
+      window.__isTeacherIsolatedCloudMode = isTeacher;
+
+      if (isTeacher) {
+        navItemStudents?.classList.add('d-none');
+        navItemTeachersImport?.classList.add('d-none');
+        classAccountsAdminCard?.classList.add('d-none');
+        multiTeacherAdminCard?.classList.add('d-none');
+        btnSyncAccountsCloud?.classList.add('d-none');
+        fetchLiveCatalogBtn?.classList.add('d-none');
+        const activeTab = document.querySelector('#guruTabs .nav-link.active');
+        if (activeTab && (activeTab.id === 'students-tab' || activeTab.id === 'teachers-tab')) {
+          document.getElementById('catalog-tab')?.click();
+        }
+      } else {
+        navItemStudents?.classList.remove('d-none');
+        navItemTeachersImport?.classList.remove('d-none');
+        classAccountsAdminCard?.classList.remove('d-none');
+        multiTeacherAdminCard?.classList.toggle('d-none', !isSuper);
+        btnSyncAccountsCloud?.classList.remove('d-none');
+        fetchLiveCatalogBtn?.classList.remove('d-none');
+      }
+    }
+
+    function renderMultiTeachers(syncState) {
+      const tbody = document.getElementById('multiTeachersTableBody');
+      if (!tbody) return;
+      const emails = Array.isArray(syncState?.allowedTeacherEmails) ? syncState.allowedTeacherEmails : [];
+      const profiles = (syncState?.teacherProfiles && typeof syncState.teacherProfiles === 'object') ? syncState.teacherProfiles : {};
+      if (emails.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="3" class="text-center text-muted py-3">Belum ada guru pengelola tambahan. Tambahkan email Google guru di formulir sebelah kiri.</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = emails.map(em => {
+        const cleanEmail = String(em || '').trim().toLowerCase();
+        const label = profiles[cleanEmail] || cleanEmail;
+        return `
+          <tr>
+            <td class="fw-semibold text-dark">${esc(label)}</td>
+            <td><code>${esc(cleanEmail)}</code></td>
+            <td class="text-end">
+              <button type="button" class="btn btn-outline-danger btn-sm py-0 px-2 btn-remove-multi-teacher" data-email="${esc(cleanEmail)}" title="Cabut Akses Portal Guru">
+                <i class="bi bi-trash"></i>
+              </button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+
+      tbody.querySelectorAll('.btn-remove-multi-teacher').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          const targetEmail = String(btn.getAttribute('data-email') || '').trim().toLowerCase();
+          if (!targetEmail || !confirm(`Cabut akses Portal Admin untuk akun guru ${targetEmail}? Data materi yang sudah dibuat guru tersebut tetap aman.`)) return;
+          try {
+            const nextEmails = (currentSyncState?.allowedTeacherEmails || []).filter(e => String(e || '').trim().toLowerCase() !== targetEmail);
+            const nextProfiles = { ...(currentSyncState?.teacherProfiles || {}) };
+            delete nextProfiles[targetEmail];
+            await saveMultiTeacherRoster({ allowedTeacherEmails: nextEmails, teacherProfiles: nextProfiles });
+            currentSyncState = { ...(currentSyncState || {}), allowedTeacherEmails: nextEmails, teacherProfiles: nextProfiles };
+            renderMultiTeachers(currentSyncState);
+            if (syncFeedback) syncFeedback.textContent = `✅ Akses guru ${targetEmail} telah dicabut.`;
+          } catch (err) {
+            showCloudAdminError(err.message || 'Gagal mencabut akses guru.');
+          }
+        });
+      });
+    }
+
     function stopListeners() {
       if (unsubTasks) { unsubTasks(); unsubTasks = null; }
       if (unsubSubs) { unsubSubs(); unsubSubs = null; }
@@ -6669,6 +7035,7 @@ Video: Materi Nahwu Dasar Kelas VIII\tNahwu\tVIII\tGuru MTs Al-Khairaat Bunyu\th
     }
 
     function renderClassAccounts(list) {
+      latestClassAccountsList = Array.isArray(list) ? list : [];
       const tbody = document.getElementById('classAccountsTableBody');
       if (!tbody) return;
       if (list.length === 0) {
@@ -6695,6 +7062,11 @@ Video: Materi Nahwu Dasar Kelas VIII\tNahwu\tVIII\tGuru MTs Al-Khairaat Bunyu\th
           if (!id || !confirm('Hapus akun kelas ini dari Cloud?')) return;
           try {
             await deleteClassAccountFromCloud(id);
+            const updatedList = latestClassAccountsList.filter(item => item.id !== id);
+            await syncSharedAccountPolicy({
+              lockSharedAccountsOnly: toggleLockShared ? toggleLockShared.checked : true,
+              classAccounts: updatedList
+            });
           } catch (e) {
             showCloudAdminError(e.message);
           }
@@ -6731,7 +7103,7 @@ Video: Materi Nahwu Dasar Kelas VIII\tNahwu\tVIII\tGuru MTs Al-Khairaat Bunyu\th
           const id = btn.getAttribute('data-id');
           if (!id || !confirm('Hapus tugas LMS ini dari Cloud?')) return;
           try {
-            await deleteLmsAssignment(id);
+            await deleteLmsAssignment(id, currentSyncState);
           } catch (e) {
             showCloudAdminError(e.message);
           }
@@ -6853,7 +7225,7 @@ Video: Materi Nahwu Dasar Kelas VIII\tNahwu\tVIII\tGuru MTs Al-Khairaat Bunyu\th
           const feedback = fbInput ? fbInput.value : '';
           btn.disabled = true;
           try {
-            await gradeLmsSubmission(id, score, feedback);
+            await gradeLmsSubmission(id, score, feedback, currentSyncState);
           } catch (e) {
             showCloudAdminError(e.message);
           } finally {
@@ -6868,7 +7240,7 @@ Video: Materi Nahwu Dasar Kelas VIII\tNahwu\tVIII\tGuru MTs Al-Khairaat Bunyu\th
         clearCloudAdminError();
         btnLogin.disabled = true;
         try {
-          await signInGoogle();
+          await signInGoogle({ selectAccount: true });
         } catch (e) {
           showCloudAdminError(e.message || 'Gagal login Google.');
         } finally {
@@ -6894,7 +7266,7 @@ Video: Materi Nahwu Dasar Kelas VIII\tNahwu\tVIII\tGuru MTs Al-Khairaat Bunyu\th
           ...(Array.isArray(window.catalog) ? window.catalog : (typeof catalog !== 'undefined' ? catalog : [])),
           ...(Array.isArray(window.videoCatalog) ? window.videoCatalog : (typeof videoCatalog !== 'undefined' ? videoCatalog : []))
         ];
-        const count = await syncCatalogBatchToCloud(merged);
+        const count = await syncCatalogBatchToCloud(merged, { replaceAll: true, syncState: currentSyncState });
         if (syncFeedback) syncFeedback.textContent = `✅ ${count} buku & video berhasil disinkronkan ke Firebase!`;
       } catch (e) {
         if (syncFeedback) syncFeedback.textContent = '';
@@ -6906,6 +7278,10 @@ Video: Materi Nahwu Dasar Kelas VIII\tNahwu\tVIII\tGuru MTs Al-Khairaat Bunyu\th
 
     document.getElementById('btnSyncAccountsCloud')?.addEventListener('click', async () => {
       clearCloudAdminError();
+      if (currentPortalRole !== 'SUPER_ADMIN') {
+        showCloudAdminError(`Hanya Admin utama (${ADMIN_EMAIL}) yang dapat menyinkronkan daftar siswa & guru.`);
+        return;
+      }
       const btn = document.getElementById('btnSyncAccountsCloud');
       btn.disabled = true;
       if (syncFeedback) syncFeedback.textContent = 'Menyinkronkan akun siswa & guru ke Cloud...';
@@ -6936,7 +7312,8 @@ Video: Materi Nahwu Dasar Kelas VIII\tNahwu\tVIII\tGuru MTs Al-Khairaat Bunyu\th
           dueDateText: document.getElementById('lmsTaskDueDate').value,
           description: document.getElementById('lmsTaskDesc').value,
           attachmentUrl: document.getElementById('lmsTaskFileUrl').value,
-          youtubeUrl: document.getElementById('lmsTaskYoutubeUrl').value
+          youtubeUrl: document.getElementById('lmsTaskYoutubeUrl').value,
+          syncState: currentSyncState
         });
         e.target.reset();
         if (syncFeedback) syncFeedback.textContent = '✅ Tugas baru berhasil diterbitkan ke semua siswa!';
@@ -6944,6 +7321,32 @@ Video: Materi Nahwu Dasar Kelas VIII\tNahwu\tVIII\tGuru MTs Al-Khairaat Bunyu\th
         showCloudAdminError(err.message || 'Gagal menerbitkan tugas.');
       } finally {
         btn.disabled = false;
+      }
+    });
+
+    document.getElementById('multiTeacherForm')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      clearCloudAdminError();
+      try {
+        const name = String(document.getElementById('multiTeacherName').value || '').trim();
+        const subject = String(document.getElementById('multiTeacherSubject').value || '').trim();
+        const email = String(document.getElementById('multiTeacherEmail').value || '').trim().toLowerCase();
+        if (!name || !email || !email.includes('@')) {
+          throw new Error('Nama Guru dan Email Google yang valid wajib diisi.');
+        }
+        const latestState = await fetchSyncStateOnce();
+        const emails = new Set((latestState.allowedTeacherEmails || []).map(x => String(x || '').trim().toLowerCase()).filter(Boolean));
+        emails.add(email);
+        const profiles = { ...(latestState.teacherProfiles || {}) };
+        profiles[email] = subject ? `${name} — ${subject}` : name;
+        const nextEmails = Array.from(emails);
+        await saveMultiTeacherRoster({ allowedTeacherEmails: nextEmails, teacherProfiles: profiles });
+        currentSyncState = { ...latestState, allowedTeacherEmails: nextEmails, teacherProfiles: profiles };
+        renderMultiTeachers(currentSyncState);
+        e.target.reset();
+        if (syncFeedback) syncFeedback.textContent = `✅ Guru ${name} (${email}) diizinkan masuk Portal dengan data terpisah!`;
+      } catch (err) {
+        showCloudAdminError(err.message || 'Gagal menambahkan guru pengelola.');
       }
     });
 
@@ -6957,11 +7360,31 @@ Video: Materi Nahwu Dasar Kelas VIII\tNahwu\tVIII\tGuru MTs Al-Khairaat Bunyu\th
         const notes = document.getElementById('classAccountNotes').value;
         const id = 'cls_' + grade.toLowerCase().replace(/[^a-z0-9]/g, '_');
         await saveClassAccountToCloud({ id, gradeClass: grade, email, password, notes });
+        await syncSharedAccountPolicy({ lockSharedAccountsOnly: toggleLockShared ? toggleLockShared.checked : true });
         e.target.reset();
         document.getElementById('classAccountId').value = '';
-        if (syncFeedback) syncFeedback.textContent = `✅ Akun bersama ${grade} berhasil disimpan ke Cloud!`;
+        if (syncFeedback) syncFeedback.textContent = `✅ Akun bersama ${grade} berhasil disimpan & diizinkan di Cloud!`;
       } catch (err) {
         showCloudAdminError(err.message || 'Gagal menyimpan akun kelas.');
+      }
+    });
+
+    toggleLockShared?.addEventListener('change', async () => {
+      clearCloudAdminError();
+      try {
+        const enabled = toggleLockShared.checked;
+        await syncSharedAccountPolicy({
+          lockSharedAccountsOnly: enabled,
+          classAccounts: latestClassAccountsList
+        });
+        const msg = enabled
+          ? '🔒 Login Google siswa dikunci HANYA untuk Akun Bersama Kelas resmi.'
+          : '🔓 Kunci akun bersama dinonaktifkan sementara (email Google lain diperbolehkan).';
+        setGlobalSyncProgress(msg);
+        if (syncFeedback) syncFeedback.textContent = msg;
+      } catch (err) {
+        toggleLockShared.checked = !toggleLockShared.checked;
+        showCloudAdminError(err.message || 'Gagal mengubah kebijakan kunci akun bersama.');
       }
     });
 
@@ -6977,7 +7400,8 @@ Video: Materi Nahwu Dasar Kelas VIII\tNahwu\tVIII\tGuru MTs Al-Khairaat Bunyu\th
           const id = 'cls_' + d.gradeClass.toLowerCase().replace(/[^a-z0-9]/g, '_');
           await saveClassAccountToCloud({ id, ...d });
         }
-        if (syncFeedback) syncFeedback.textContent = '✅ Akun bersama Kelas 7, 8, dan 9 berhasil dibuat otomatis!';
+        await syncSharedAccountPolicy({ lockSharedAccountsOnly: toggleLockShared ? toggleLockShared.checked : true });
+        if (syncFeedback) syncFeedback.textContent = '✅ Akun bersama Kelas 7, 8, dan 9 berhasil dibuat & diaktifkan di Cloud!';
       } catch (err) {
         showCloudAdminError(err.message || 'Gagal membuat akun kelas default.');
       }
@@ -6987,14 +7411,184 @@ Video: Materi Nahwu Dasar Kelas VIII\tNahwu\tVIII\tGuru MTs Al-Khairaat Bunyu\th
     const globalBannerText = document.getElementById('globalCloudAutoSyncText');
     const globalLiveProgress = document.getElementById('globalCloudLiveProgress');
     const btnGlobalLogin = document.getElementById('btnGlobalCloudLogin');
+    const btnGlobalRefresh = document.getElementById('btnGlobalCloudRefresh');
+    const btnVerifyCloudSync = document.getElementById('btnVerifyCloudSync');
+
+    async function verifyAndRefreshCloudStatus() {
+      clearCloudAdminError();
+      const user = auth.currentUser;
+      const syncState = currentSyncState || (user ? await fetchSyncStateOnce() : null);
+      if (!isPortalManager(user, syncState)) {
+        alert(`⚠️ Cloud belum terhubung!\n\nPerubahan saat ini baru tersimpan di browser laptop ini saja.\nSilakan klik tombol "Hubungkan Google (Admin / Guru)" (${ADMIN_EMAIL} atau email Guru terdaftar) agar perubahan tersimpan di Cloud dan bisa diverifikasi.`);
+        return;
+      }
+
+      if (btnGlobalRefresh) btnGlobalRefresh.disabled = true;
+      if (btnVerifyCloudSync) btnVerifyCloudSync.disabled = true;
+      setGlobalSyncProgress('⏳ Memeriksa data terbaru di Firebase Cloud...');
+
+      try {
+        const snapshot = await fetchCloudAdminSnapshot(syncState);
+        currentSyncState = snapshot.syncState || syncState;
+        const isTeacherMode = snapshot.role === 'TEACHER';
+        const cloudCatalog = Array.isArray(snapshot.catalogItems) ? snapshot.catalogItems : [];
+        const cloudAccounts = Array.isArray(snapshot.schoolAccounts) ? snapshot.schoolAccounts : [];
+        const cloudBooksCount = cloudCatalog.filter(i => !isVideoCatalogItem(i)).length;
+        const cloudVideosCount = cloudCatalog.filter(i => isVideoCatalogItem(i)).length;
+        const cloudStudentsCount = cloudAccounts.filter(a => String(a.role || '').toUpperCase() !== 'TEACHER').length;
+        const cloudTeachersCount = cloudAccounts.filter(a => String(a.role || '').toUpperCase() === 'TEACHER').length;
+
+        const localBooksCount = Array.isArray(catalog) ? catalog.length : 0;
+        const localVideosCount = Array.isArray(videoCatalog) ? videoCatalog.length : 0;
+        const localStudentsCount = Array.isArray(importedStudents) ? importedStudents.length : 0;
+        const localTeachersCount = Array.isArray(importedTeachers) ? importedTeachers.length : 0;
+
+        if (!isTeacherMode) {
+          if (toggleLockShared) {
+            toggleLockShared.checked = snapshot?.syncState?.lockSharedAccountsOnly !== false;
+          }
+          renderClassAccounts(snapshot.classAccounts || []);
+          renderMultiTeachers(snapshot.syncState || {});
+        }
+
+        const isAllMatched = isTeacherMode
+          ? (cloudBooksCount === localBooksCount && cloudVideosCount === localVideosCount)
+          : (cloudBooksCount === localBooksCount &&
+             cloudVideosCount === localVideosCount &&
+             cloudStudentsCount === localStudentsCount &&
+             cloudTeachersCount === localTeachersCount);
+
+        if (isAllMatched) {
+          const msg = isTeacherMode
+            ? `✅ Terverifikasi Tersimpan di Cloud (${cloudBooksCount} buku, ${cloudVideosCount} video milik Anda)`
+            : `✅ Terverifikasi Tersimpan di Cloud (${cloudBooksCount} buku, ${cloudVideosCount} video, ${cloudStudentsCount} siswa, ${cloudTeachersCount} guru)`;
+          setGlobalSyncProgress(msg);
+          if (syncFeedback) syncFeedback.textContent = msg;
+          if (isTeacherMode) {
+            alert(
+              `✅ VERIFIKASI CLOUD GURU BERHASIL!\n\n` +
+              `Semua materi milik akun Anda sudah tersimpan aman di Firebase Cloud:\n` +
+              `• Buku / Modul Anda : ${cloudBooksCount} (Lokal: ${localBooksCount})\n` +
+              `• Video Belajar Anda: ${cloudVideosCount} (Lokal: ${localVideosCount})\n` +
+              `• Tugas LMS Anda    : ${snapshot.assignmentsCount || 0}`
+            );
+          } else {
+            const lockLabel = snapshot?.syncState?.lockSharedAccountsOnly !== false ? '🔒 Terkunci Akun Bersama' : '🔓 Bebas';
+            alert(
+              `✅ VERIFIKASI CLOUD BERHASIL!\n\n` +
+              `Semua perubahan sudah tersimpan aman di Firebase Cloud dan langsung terbaca di aplikasi Siswa & Guru:\n` +
+              `• Buku Pelajaran : ${cloudBooksCount} (Lokal: ${localBooksCount})\n` +
+              `• Video Belajar  : ${cloudVideosCount} (Lokal: ${localVideosCount})\n` +
+              `• Akun Siswa     : ${cloudStudentsCount} (Lokal: ${localStudentsCount})\n` +
+              `• Akun Guru      : ${cloudTeachersCount} (Lokal: ${localTeachersCount})\n` +
+              `• Tugas LMS Aktif: ${snapshot.assignmentsCount || 0}\n` +
+              `• Kunci Akun Siswa: ${lockLabel}`
+            );
+          }
+        } else {
+          setGlobalSyncProgress(`⚠️ Selisih terdeteksi — Cloud (${cloudBooksCount + cloudVideosCount} materi) vs Layar Ini (${localBooksCount + localVideosCount} materi)`);
+          const wantSync = confirm(
+            isTeacherMode
+              ? `⚠️ TERDAPAT PERBEDAAN DATA LOKAL & FIREBASE CLOUD (AKUN ANDA):\n\n• Buku: Layar ${localBooksCount} vs Cloud ${cloudBooksCount}\n• Video: Layar ${localVideosCount} vs Cloud ${cloudVideosCount}\n\nKlik OK untuk mengirim materi di layar ini ke Cloud akun Anda.\nKlik Batal untuk memuat ulang materi milik Anda dari Firebase Cloud.`
+              : `⚠️ TERDAPAT PERBEDAAN DATA LOKAL & FIREBASE CLOUD:\n\n• Buku: Lokal ${localBooksCount} vs Cloud ${cloudBooksCount}\n• Video: Lokal ${localVideosCount} vs Cloud ${cloudVideosCount}\n• Siswa: Lokal ${localStudentsCount} vs Cloud ${cloudStudentsCount}\n• Guru: Lokal ${localTeachersCount} vs Cloud ${cloudTeachersCount}\n\nKlik OK untuk mengirim & menyimpan semua perubahan Lokal sekarang ke Firebase Cloud.\nKlik Batal untuk memuat ulang data dari Firebase Cloud ke layar Admin ini.`
+          );
+          if (wantSync) {
+            const mergedCat = [
+              ...(Array.isArray(catalog) ? catalog : []),
+              ...(Array.isArray(videoCatalog) ? videoCatalog : [])
+            ];
+            await syncCatalogBatchToCloud(mergedCat, { replaceAll: true, syncState: currentSyncState });
+            if (!isTeacherMode) {
+              await syncSchoolAccountsToCloud([...(importedStudents || []), ...(importedTeachers || [])], { replaceAll: true });
+            }
+            const doneMsg = isTeacherMode
+              ? `✅ Berhasil disinkronkan ke Cloud (${localBooksCount} buku, ${localVideosCount} video milik Anda)`
+              : `✅ Berhasil disinkronkan ke Cloud (${localBooksCount} buku, ${localVideosCount} video, ${localStudentsCount} siswa, ${localTeachersCount} guru)`;
+            setGlobalSyncProgress(doneMsg);
+            if (syncFeedback) syncFeedback.textContent = doneMsg;
+            alert(doneMsg);
+          } else {
+            const cloudBooks = [];
+            const cloudVideos = [];
+            cloudCatalog.forEach(item => {
+              const mapped = {
+                id: item.id,
+                title: item.title || 'Materi Sekolah',
+                author: item.author || 'MTs Al-Khairaat Bunyu',
+                subject: item.subject || 'Mata Pelajaran',
+                gradeClass: item.gradeClass || 'Kelas VII',
+                teacherOwner: item.teacherOwner || 'Guru Sekolah',
+                year: item.year || '2026',
+                fileUrl: item.fileUrl || '',
+                localBlobUrl: '',
+                isDownloaded: false,
+                fileSize: isVideoCatalogItem(item) ? 15000000 : 2500000,
+                pageCount: item.pageCount || (isVideoCatalogItem(item) ? 1 : 100),
+                category: item.category === 'Buku' ? 'mp' : (item.category || 'mp'),
+                description: item.description || ''
+              };
+              if (isVideoCatalogItem(mapped)) cloudVideos.push(mapped);
+              else cloudBooks.push(mapped);
+            });
+            catalog = cloudBooks;
+            videoCatalog = cloudVideos;
+            updateView({ skipAutoSync: true });
+            updateVideoView({ skipAutoSync: true });
+
+            if (!isTeacherMode) {
+              const prevMap = new Map(
+                [...(Array.isArray(importedStudents) ? importedStudents : []), ...(Array.isArray(importedTeachers) ? importedTeachers : [])]
+                  .map(u => [u.id || u.username, u])
+              );
+              const cloudStudents = [];
+              const cloudTeachers = [];
+              cloudAccounts.forEach(acc => {
+                const prev = prevMap.get(acc.id) || prevMap.get(acc.username);
+                const mappedAcc = {
+                  id: acc.id,
+                  nama: acc.nama || '',
+                  username: acc.username || acc.nama || '',
+                  kelas: acc.kelas || 'Kelas VII',
+                  role: String(acc.role || '').toUpperCase() === 'TEACHER' ? 'TEACHER' : 'STUDENT',
+                  subject: acc.subject || '',
+                  rekapUrl: acc.rekapUrl || '',
+                  password: prev?.password || '',
+                  passwordHash: acc.passwordHash || ''
+                };
+                if (mappedAcc.role === 'TEACHER') cloudTeachers.push({ ...mappedAcc, no: cloudTeachers.length + 1 });
+                else cloudStudents.push({ ...mappedAcc, no: cloudStudents.length + 1 });
+              });
+              importedStudents = cloudStudents;
+              importedTeachers = cloudTeachers;
+              sortAndRenumberStudents();
+              renderStudentTable();
+              renderTeacherTable();
+              saveStudentsToStorage({ skipAutoSync: true });
+              saveTeachersToStorage({ skipAutoSync: true });
+            }
+            setGlobalSyncProgress(`☁️ Data terbaru dari Cloud dimuat (${catalog.length} buku, ${videoCatalog.length} video)`);
+          }
+        }
+      } catch (e) {
+        setGlobalSyncProgress('');
+        showCloudAdminError(e.message || 'Gagal memeriksa status Cloud.');
+        alert('❌ Gagal memeriksa Cloud: ' + (e.message || e));
+      } finally {
+        if (btnGlobalRefresh) btnGlobalRefresh.disabled = false;
+        if (btnVerifyCloudSync) btnVerifyCloudSync.disabled = false;
+      }
+    }
+
+    btnGlobalRefresh?.addEventListener('click', verifyAndRefreshCloudStatus);
+    btnVerifyCloudSync?.addEventListener('click', verifyAndRefreshCloudStatus);
 
     btnGlobalLogin?.addEventListener('click', async () => {
       clearCloudAdminError();
       btnGlobalLogin.disabled = true;
       try {
-        await signInGoogle();
+        await signInGoogle({ selectAccount: true });
       } catch (e) {
-        showCloudAdminError(e.message || 'Gagal login Google Admin.');
+        showCloudAdminError(e.message || 'Gagal login Google.');
       } finally {
         btnGlobalLogin.disabled = false;
       }
@@ -7016,8 +7610,8 @@ Video: Materi Nahwu Dasar Kelas VIII\tNahwu\tVIII\tGuru MTs Al-Khairaat Bunyu\th
 
     window.cloudAdminAutoSyncCatalog = function () {
       const user = auth.currentUser;
-      if (!isVerifiedAdmin(user)) {
-        setGlobalSyncProgress('⚠️ Tersimpan di browser ini saja — klik Hubungkan Google Admin agar ikut berubah/terhapus di HP siswa.');
+      if (!isPortalManager(user, currentSyncState)) {
+        setGlobalSyncProgress('⚠️ Tersimpan di browser ini saja — klik Hubungkan Google (Admin / Guru) agar tersimpan di Cloud.');
         return;
       }
       clearTimeout(catalogAutoSyncTimer);
@@ -7028,7 +7622,7 @@ Video: Materi Nahwu Dasar Kelas VIII\tNahwu\tVIII\tGuru MTs Al-Khairaat Bunyu\th
             ...(Array.isArray(window.catalog) ? window.catalog : (typeof catalog !== 'undefined' ? catalog : [])),
             ...(Array.isArray(window.videoCatalog) ? window.videoCatalog : (typeof videoCatalog !== 'undefined' ? videoCatalog : []))
           ];
-          const count = await syncCatalogBatchToCloud(merged, { replaceAll: true });
+          const count = await syncCatalogBatchToCloud(merged, { replaceAll: true, syncState: currentSyncState });
           setGlobalSyncProgress(`✅ ${count} materi tersinkron otomatis ke Cloud`);
           if (syncFeedback) syncFeedback.textContent = `✅ ${count} buku & video tersinkron otomatis ke Firebase Cloud!`;
         } catch (e) {
@@ -7040,14 +7634,14 @@ Video: Materi Nahwu Dasar Kelas VIII\tNahwu\tVIII\tGuru MTs Al-Khairaat Bunyu\th
 
     window.cloudAdminDeleteCatalogItem = async function (itemId, fallbackTitle = '') {
       const user = auth.currentUser;
-      if (!isVerifiedAdmin(user)) {
-        setGlobalSyncProgress('⚠️ Buku terhapus di browser ini saja — hubungkan Google Admin agar ikut terhapus di HP siswa.');
+      if (!isPortalManager(user, currentSyncState)) {
+        setGlobalSyncProgress('⚠️ Buku terhapus di browser ini saja — hubungkan Google agar ikut terhapus di Cloud.');
         return;
       }
       if (!itemId && !fallbackTitle) return;
       try {
         setGlobalSyncProgress('⏳ Menghapus materi dari Firebase Cloud...');
-        await deleteCatalogItemFromCloud(itemId, fallbackTitle);
+        await deleteCatalogItemFromCloud(itemId, fallbackTitle, currentSyncState);
         setGlobalSyncProgress('🗑️ Materi berhasil dihapus dari Firebase Cloud.');
       } catch (e) {
         console.warn('Cloud delete catalog item error:', e);
@@ -7089,19 +7683,23 @@ Video: Materi Nahwu Dasar Kelas VIII\tNahwu\tVIII\tGuru MTs Al-Khairaat Bunyu\th
       stopListeners();
       clearCloudAdminError();
       setGlobalSyncProgress('');
+      currentSyncState = null;
+      currentPortalRole = 'NONE';
+      applyPortalRoleVisibility('NONE');
+
       if (!user) {
         btnLogin?.classList.remove('d-none');
         btnLogout?.classList.add('d-none');
         syncBar?.classList.add('d-none');
         workspace?.classList.add('d-none');
-        globalBanner?.classList.remove('alert-success', 'border-success');
+        globalBanner?.classList.remove('alert-success', 'border-success', 'alert-danger', 'border-danger');
         globalBanner?.classList.add('alert-warning', 'border-warning');
         btnGlobalLogin?.classList.remove('d-none');
         if (globalBannerText) {
-          globalBannerText.innerHTML = `<i class="bi bi-cloud-slash-fill me-1"></i> Mode Lokal: Klik <strong>Hubungkan Google Admin</strong> agar setiap tambah/edit/hapus buku, video, siswa, &amp; guru otomatis tersinkron ke aplikasi tanpa GitHub.`;
+          globalBannerText.innerHTML = `<i class="bi bi-cloud-slash-fill me-1"></i> Mode Lokal: Klik <strong>Hubungkan Google (Admin / Guru)</strong> agar materi &amp; tugas Anda tersinkron ke Cloud.`;
         }
         if (statusText) {
-          statusText.innerHTML = `Silakan masuk dengan akun Google Admin (<code>${ADMIN_EMAIL}</code>) untuk mengaktifkan sinkronisasi instan ke Web &amp; APK tanpa push GitHub, serta mengelola Tugas LMS &amp; Penilaian Siswa.`;
+          statusText.innerHTML = `Silakan masuk dengan akun Admin (<code>${ADMIN_EMAIL}</code>) atau akun Google Guru yang sudah didaftarkan oleh Admin.`;
         }
         return;
       }
@@ -7109,32 +7707,55 @@ Video: Materi Nahwu Dasar Kelas VIII\tNahwu\tVIII\tGuru MTs Al-Khairaat Bunyu\th
       btnLogin?.classList.add('d-none');
       btnLogout?.classList.remove('d-none');
 
-      if (!isVerifiedAdmin(user)) {
+      const syncState = await fetchSyncStateOnce();
+      currentSyncState = syncState;
+      const isSuper = isVerifiedAdmin(user);
+      const isTeacher = !isSuper && isVerifiedTeacher(user, syncState);
+
+      if (!isSuper && !isTeacher) {
         syncBar?.classList.add('d-none');
         workspace?.classList.add('d-none');
-        globalBanner?.classList.remove('alert-success', 'border-success');
+        globalBanner?.classList.remove('alert-success', 'border-success', 'alert-warning', 'border-warning');
         globalBanner?.classList.add('alert-danger', 'border-danger');
         btnGlobalLogin?.classList.remove('d-none');
         if (globalBannerText) {
-          globalBannerText.innerHTML = `<i class="bi bi-exclamation-triangle-fill me-1"></i> Akun <strong>${esc(user.email)}</strong> bukan Admin utama (${ADMIN_EMAIL}).`;
+          globalBannerText.innerHTML = `<i class="bi bi-exclamation-triangle-fill me-1"></i> Akun <strong>${esc(user.email)}</strong> belum terdaftar sebagai Guru Pengelola ataupun Admin (${ADMIN_EMAIL}).`;
         }
         if (statusText) {
-          statusText.innerHTML = `Masuk sebagai <strong>${esc(user.email)}</strong>.`;
+          statusText.innerHTML = `Masuk sebagai <strong>${esc(user.email)}</strong> (Belum Diotorisasi).`;
         }
-        showCloudAdminError(`Akun ${user.email} bukan Admin utama (${ADMIN_EMAIL}). Silakan keluar lalu masuk menggunakan ${ADMIN_EMAIL}.`);
+        showCloudAdminError(`Akun ${user.email} belum terdaftar sebagai Guru Pengelola ataupun Admin (${ADMIN_EMAIL}). Minta Admin utama mendaftarkan email ini di tab Kelola LMS -> Multi-Guru.`);
         return;
       }
+
+      currentPortalRole = isSuper ? 'SUPER_ADMIN' : 'TEACHER';
+      applyPortalRoleVisibility(currentPortalRole);
 
       globalBanner?.classList.remove('alert-warning', 'border-warning', 'alert-danger', 'border-danger');
       globalBanner?.classList.add('alert-success', 'border-success');
       btnGlobalLogin?.classList.add('d-none');
-      if (globalBannerText) {
-        globalBannerText.innerHTML = `<i class="bi bi-cloud-check-fill me-1"></i> <strong>Mode Full Cloud Aktif (${esc(user.email)}):</strong> Tambah, Edit, &amp; Hapus bahan ajar maupun akun siswa/guru otomatis langsung terupdate ke Aplikasi Siswa &amp; Guru tanpa GitHub!`;
+
+      if (isSuper) {
+        if (globalBannerText) {
+          globalBannerText.innerHTML = `<i class="bi bi-cloud-check-fill me-1"></i> <strong>Mode Admin Utama Aktif (${esc(user.email)}):</strong> Anda memiliki kendali penuh katalog, siswa, guru, LMS, dan akses Multi-Guru.`;
+        }
+        if (statusText) {
+          statusText.innerHTML = `<span class="text-success fw-bold">Terhubung sebagai Admin Utama:</span> ${esc(user.email)}`;
+        }
+      } else {
+        const teacherLabel = getTeacherProfileLabel(user.email, syncState) || user.displayName || user.email;
+        if (globalBannerText) {
+          globalBannerText.innerHTML = `<i class="bi bi-person-workspace me-1"></i> <strong>Mode Guru Pengelola (${esc(teacherLabel)}):</strong> Data buku, video, tugas, &amp; nilai Anda <strong>terisolasi otomatis</strong> per akun dan tidak bercampur dengan guru lain.`;
+        }
+        if (statusText) {
+          statusText.innerHTML = `<span class="text-primary fw-bold">Terhubung sebagai Guru Pengelola:</span> ${esc(teacherLabel)} (<code>${esc(user.email)}</code>)`;
+        }
+        const taskTeacherInput = document.getElementById('lmsTaskTeacher');
+        if (taskTeacherInput && !taskTeacherInput.value) {
+          taskTeacherInput.value = teacherLabel;
+        }
       }
 
-      if (statusText) {
-        statusText.innerHTML = `<span class="text-success fw-bold">Terhubung sebagai Admin Resmi:</span> ${esc(user.email)}`;
-      }
       syncBar?.classList.remove('d-none');
       workspace?.classList.remove('d-none');
 
@@ -7143,11 +7764,20 @@ Video: Materi Nahwu Dasar Kelas VIII\tNahwu\tVIII\tGuru MTs Al-Khairaat Bunyu\th
         if (window.__adminBootPromise) await window.__adminBootPromise;
       } catch (_) {}
 
-      // Reconcile local admin catalog/accounts with live Firestore Cloud so deletions never resurrect from stale GitHub JSON
+      // Reconcile catalog/accounts with live Firestore Cloud
       try {
-        const snapshot = await fetchCloudAdminSnapshot();
-        if (snapshot?.syncState?.catalogAuthoritative) {
-          if (window.__adminCatalogTouched) {
+        const snapshot = await fetchCloudAdminSnapshot(syncState);
+        currentSyncState = snapshot.syncState || syncState;
+
+        if (isSuper) {
+          if (toggleLockShared) {
+            toggleLockShared.checked = snapshot?.syncState?.lockSharedAccountsOnly !== false;
+          }
+          renderMultiTeachers(snapshot.syncState || {});
+        }
+
+        if (isTeacher || snapshot?.syncState?.catalogAuthoritative) {
+          if (isSuper && window.__adminCatalogTouched) {
             window.cloudAdminAutoSyncCatalog();
           } else {
             const cloudBooks = [];
@@ -7179,11 +7809,15 @@ Video: Materi Nahwu Dasar Kelas VIII\tNahwu\tVIII\tGuru MTs Al-Khairaat Bunyu\th
             videoCatalog = cloudVideos;
             updateView({ skipAutoSync: true });
             updateVideoView({ skipAutoSync: true });
-            setGlobalSyncProgress(`☁️ Data Cloud aktif dimuat (${catalog.length} buku, ${videoCatalog.length} video)`);
+            setGlobalSyncProgress(
+              isTeacher
+                ? `☁️ Materi milik akun Anda dimuat (${catalog.length} buku, ${videoCatalog.length} video)`
+                : `☁️ Data Cloud aktif dimuat (${catalog.length} buku, ${videoCatalog.length} video)`
+            );
           }
         }
 
-        if (snapshot?.syncState?.accountsAuthoritative) {
+        if (isSuper && snapshot?.syncState?.accountsAuthoritative) {
           if (window.__adminAccountsTouched) {
             window.cloudAdminAutoSyncAccounts();
           } else {
@@ -7225,9 +7859,11 @@ Video: Materi Nahwu Dasar Kelas VIII\tNahwu\tVIII\tGuru MTs Al-Khairaat Bunyu\th
         console.warn('Cloud admin initial sync warning:', snapErr);
       }
 
-      unsubTasks = observePublishedAssignments(renderPublishedTasks, (err) => showCloudAdminError(err.message));
-      unsubSubs = observeAllSubmissionsForAdmin(renderAdminSubmissions, (err) => showCloudAdminError(err.message));
-      unsubClassAccs = observeClassAccounts(renderClassAccounts, (err) => showCloudAdminError(err.message));
+      unsubTasks = observePortalAssignments(renderPublishedTasks, (err) => showCloudAdminError(err.message), currentSyncState);
+      unsubSubs = observeAllSubmissionsForAdmin(renderAdminSubmissions, (err) => showCloudAdminError(err.message), currentSyncState);
+      if (isSuper) {
+        unsubClassAccs = observeClassAccounts(renderClassAccounts, (err) => showCloudAdminError(err.message));
+      }
     });
   </script>
 </body>

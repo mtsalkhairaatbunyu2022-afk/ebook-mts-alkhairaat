@@ -30,6 +30,47 @@ class CloudRepository(
     companion object {
         const val ADMIN_EMAIL = "edutek2026@gmail.com"
         private val VALID_ID_REGEX = Regex("^[a-zA-Z0-9_\\-]+$")
+
+        val DEFAULT_SHARED_CLASS_EMAILS = listOf(
+            "kelas7.mtsalkhairaat@gmail.com",
+            "kelas8.mtsalkhairaat@gmail.com",
+            "kelas9.mtsalkhairaat@gmail.com"
+        )
+
+        val DEFAULT_SHARED_EMAIL_GRADES = mapOf(
+            "kelas7.mtsalkhairaat@gmail.com" to "Kelas VII",
+            "kelas8.mtsalkhairaat@gmail.com" to "Kelas VIII",
+            "kelas9.mtsalkhairaat@gmail.com" to "Kelas IX"
+        )
+
+        fun isEmailAllowedForStudentApp(email: String?, syncState: CloudSyncState?): Boolean {
+            val clean = email?.trim()?.lowercase().orEmpty()
+            if (clean.isEmpty()) return false
+            if (clean.equals(ADMIN_EMAIL, ignoreCase = true)) return true
+            if (syncState != null && !syncState.lockSharedAccountsOnly) return true
+
+            val allowed = buildSet {
+                DEFAULT_SHARED_CLASS_EMAILS.forEach { add(it.lowercase()) }
+                syncState?.allowedSharedEmails?.forEach { raw ->
+                    val norm = raw.trim().lowercase()
+                    if (norm.isNotEmpty()) add(norm)
+                }
+                syncState?.allowedTeacherEmails?.forEach { raw ->
+                    val norm = raw.trim().lowercase()
+                    if (norm.isNotEmpty()) add(norm)
+                }
+            }
+            return clean in allowed
+        }
+
+        fun getExpectedGradeForSharedEmail(email: String?, syncState: CloudSyncState?): String? {
+            val clean = email?.trim()?.lowercase().orEmpty()
+            if (clean.isEmpty()) return null
+            syncState?.sharedEmailGrades?.entries?.firstOrNull { (k, v) ->
+                k.trim().equals(clean, ignoreCase = true) && v.isNotBlank()
+            }?.let { return it.value }
+            return DEFAULT_SHARED_EMAIL_GRADES[clean]
+        }
     }
 
     private fun requireUserId(): String {
@@ -41,6 +82,30 @@ class CloudRepository(
     fun isVerifiedAdmin(): Boolean {
         val user = auth.currentUser ?: return false
         return user.isEmailVerified && user.email.equals(ADMIN_EMAIL, ignoreCase = true)
+    }
+
+    fun isVerifiedTeacher(syncState: CloudSyncState?): Boolean {
+        val user = auth.currentUser ?: return false
+        if (!user.isEmailVerified) return false
+        val email = user.email?.trim()?.lowercase().orEmpty()
+        if (email.isEmpty()) return false
+        return syncState?.allowedTeacherEmails?.any { it.trim().equals(email, ignoreCase = true) } == true
+    }
+
+    suspend fun fetchSyncStateOnce(): CloudSyncState {
+        return try {
+            if (auth.currentUser == null) return CloudSyncState()
+            val stateSnap = db.collection("app_config").document("sync_state").get().await()
+            if (stateSnap.exists()) {
+                stateSnap.toObject(CloudSyncState::class.java) ?: CloudSyncState()
+            } else {
+                CloudSyncState()
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            CloudSyncState()
+        }
     }
 
     fun observePublishedCatalog(uid: String): Flow<List<CloudCatalogItem>> {
@@ -149,6 +214,23 @@ class CloudRepository(
         }
         val path = "lms_submissions"
         return db.collection(path)
+            .snapshots()
+            .map { snapshot ->
+                snapshot.toObjects(CloudLmsSubmission::class.java, DocumentSnapshot.ServerTimestampBehavior.ESTIMATE)
+                    .sortedByDescending { it.updatedAt?.seconds ?: it.createdAt?.seconds ?: 0L }
+            }
+            .catch { error ->
+                logAndRethrowSnapshotError(error, OperationType.LIST, path, uid)
+            }
+    }
+
+    fun observeSubmissionsForTeacher(uid: String): Flow<List<CloudLmsSubmission>> {
+        if (uid.isBlank() || auth.currentUser?.uid != uid) {
+            return flowOf(emptyList())
+        }
+        val path = "lms_submissions"
+        return db.collection(path)
+            .whereEqualTo("teacherUid", uid)
             .snapshots()
             .map { snapshot ->
                 snapshot.toObjects(CloudLmsSubmission::class.java, DocumentSnapshot.ServerTimestampBehavior.ESTIMATE)
@@ -322,6 +404,7 @@ class CloudRepository(
                 val createPayload = mapOf(
                     "userId" to uid,
                     "assignmentId" to cleanAssignmentId,
+                    "teacherUid" to assignment.userId.trim().takeIf { it.isNotEmpty() },
                     "assignmentTitle" to assignment.title.trim().ifBlank { "Tugas LMS" }.take(200),
                     "studentName" to cleanStudent,
                     "gradeClass" to cleanGrade,
@@ -352,12 +435,13 @@ class CloudRepository(
         teacherName: String,
         attachmentUrl: String? = null,
         youtubeUrl: String? = null,
-        dueDateText: String? = null
+        dueDateText: String? = null,
+        isTeacherAuthorized: Boolean = false
     ): Result<Unit> {
         var docPath = "lms_assignments"
         return try {
             val uid = requireUserId()
-            check(isVerifiedAdmin()) { "Hanya Admin terverifikasi yang dapat membuat tugas LMS." }
+            check(isVerifiedAdmin() || isTeacherAuthorized) { "Hanya Admin atau Guru Pengelola terdaftar yang dapat membuat tugas LMS." }
             val cleanTitle = title.trim().take(200)
             val cleanSubject = subject.trim().take(100)
             val cleanGrade = gradeClass.trim().ifBlank { "Semua Kelas" }.take(60)
@@ -399,12 +483,13 @@ class CloudRepository(
     suspend fun gradeSubmissionForAdmin(
         submissionId: String,
         score: Int,
-        feedback: String?
+        feedback: String?,
+        isTeacherAuthorized: Boolean = false
     ): Result<Unit> {
         var docPath = "lms_submissions/$submissionId"
         return try {
             requireUserId()
-            check(isVerifiedAdmin()) { "Hanya Admin terverifikasi yang dapat memberi nilai tugas." }
+            check(isVerifiedAdmin() || isTeacherAuthorized) { "Hanya Admin atau Guru Pengelola terdaftar yang dapat memberi nilai tugas." }
             require(VALID_ID_REGEX.matches(submissionId)) { "ID pengumpulan tidak valid." }
 
             val docRef = db.collection("lms_submissions").document(submissionId)

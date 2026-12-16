@@ -669,14 +669,23 @@
         <!-- Full Cloud Connection Bar on Welcome Screen -->
         <div id="welcomeCloudStatusCard" class="card border-0 shadow-sm bg-light rounded-4 p-2 px-3 mb-3 mx-auto" style="max-width: 560px;">
           <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 text-start">
-            <div class="small" id="welcomeCloudStatusText">
+            <div class="small flex-grow-1" id="welcomeCloudStatusText" style="min-width: 200px;">
               <span class="fw-bold text-primary"><i class="bi bi-cloud-arrow-down-fill me-1"></i> Hubungkan Akun Kelas Resmi</span>
-              <span class="d-block text-muted" style="font-size: 0.72rem;">Agar daftar akun siswa, guru, buku, &amp; tugas selalu terbaru dari Portal Admin.</span>
+              <span class="d-block text-muted" style="font-size: 0.72rem;">Hanya Akun Bersama Kelas resmi yang diizinkan agar daftar siswa, buku, &amp; tugas tersinkron.</span>
             </div>
-            <button id="btnWelcomeCloudLogin" type="button" class="btn btn-primary btn-sm fw-bold rounded-pill px-3 flex-shrink-0">
-              <i class="bi bi-google me-1"></i> Hubungkan
-            </button>
+            <div class="d-flex flex-wrap align-items-center gap-1 flex-shrink-0">
+              <button id="btnWelcomeCloudLogin" type="button" class="btn btn-primary btn-sm fw-bold rounded-pill px-3">
+                <i class="bi bi-google me-1"></i> Hubungkan
+              </button>
+              <button id="btnWelcomeSwitchGoogle" type="button" class="btn btn-outline-primary btn-sm fw-bold rounded-pill px-3 d-none">
+                <i class="bi bi-arrow-repeat me-1"></i> Ganti Akun Google
+              </button>
+              <button id="btnWelcomeCloudLogout" type="button" class="btn btn-outline-danger btn-sm fw-bold rounded-pill px-2 d-none" title="Keluar Akun Google">
+                <i class="bi bi-box-arrow-right"></i>
+              </button>
+            </div>
           </div>
+          <div id="welcomeCloudErrorBox" class="alert alert-danger py-2 px-3 mt-2 mb-0 small text-start d-none"></div>
         </div>
 
         <h6 class="fw-bold text-dark mb-3">Pilih Peran Login Anda</h6>
@@ -938,6 +947,9 @@
             <div class="d-flex flex-wrap gap-2">
               <button id="btnStudentCloudLogin" type="button" class="btn btn-primary fw-bold px-3 shadow-sm">
                 <i class="bi bi-google me-1"></i> Masuk dengan Google
+              </button>
+              <button id="btnStudentCloudSwitch" type="button" class="btn btn-outline-primary btn-sm fw-bold px-3 d-none">
+                <i class="bi bi-arrow-repeat me-1"></i> Ganti Akun Google
               </button>
               <button id="btnStudentCloudLogout" type="button" class="btn btn-outline-danger btn-sm fw-bold px-3 d-none">
                 <i class="bi bi-box-arrow-right me-1"></i> Keluar Google
@@ -1422,6 +1434,7 @@
         <form id="lmsSubmitForm">
           <div class="modal-body">
             <input type="hidden" id="lmsSubmitAssignmentId">
+            <input type="hidden" id="lmsSubmitTeacherUid">
             <input type="hidden" id="lmsSubmitAssignmentTitle">
             <div class="alert alert-light border small mb-3">
               <strong id="lmsSubmitTaskLabel" class="text-dark">Judul Tugas</strong>
@@ -2084,6 +2097,9 @@
       localStorage.setItem("app_current_user", JSON.stringify(currentUser));
       studentModal.hide();
       showLibraryView();
+      if (typeof window.checkStudentSharedAccountMismatch === "function") {
+        window.checkStudentSharedAccountMismatch();
+      }
     }
 
     async function submitTeacherLogin() {
@@ -2242,6 +2258,9 @@
       clearTeacherLoginFields();
       document.getElementById("libraryScreen").classList.add("d-none");
       document.getElementById("welcomeScreen").classList.remove("d-none");
+      if (typeof window.checkStudentSharedAccountMismatch === "function") {
+        window.checkStudentSharedAccountMismatch();
+      }
     }
 
     function setGradeFilter(grade, el) {
@@ -4231,6 +4250,9 @@
       watchAuth,
       syncUserProfile,
       hashAccountPassword,
+      fetchSyncStateOnce,
+      isEmailAllowedForStudentApp,
+      getExpectedGradeForSharedEmail,
       fetchPublishedCatalogAndSyncStateOnce,
       observeSyncState,
       observePublishedCatalog,
@@ -4243,9 +4265,13 @@
     window.computeCloudPasswordHash = hashAccountPassword;
 
     const btnLogin = document.getElementById('btnStudentCloudLogin');
+    const btnSwitch = document.getElementById('btnStudentCloudSwitch');
     const btnLogout = document.getElementById('btnStudentCloudLogout');
     const btnWelcomeLogin = document.getElementById('btnWelcomeCloudLogin');
+    const btnWelcomeSwitch = document.getElementById('btnWelcomeSwitchGoogle');
+    const btnWelcomeLogout = document.getElementById('btnWelcomeCloudLogout');
     const welcomeStatusText = document.getElementById('welcomeCloudStatusText');
+    const welcomeErrBox = document.getElementById('welcomeCloudErrorBox');
     const statusText = document.getElementById('studentCloudStatusText');
     const errBox = document.getElementById('studentCloudErrorBox');
     const workspace = document.getElementById('studentLmsWorkspace');
@@ -4256,22 +4282,36 @@
     let unsubAssignments = null;
     let unsubSubmissions = null;
     let cloudSyncFlags = { catalogAuthoritative: false, accountsAuthoritative: false };
+    let latestCloudSyncState = null;
     let latestCloudCatalog = null;
     let latestCloudAccounts = null;
     let latestAssignments = [];
     let latestSubmissions = [];
     let lmsSubmitModalInstance = null;
+    let lastRejectedEmailMessage = '';
 
-    function showStudentCloudError(msg) {
-      if (!errBox) return;
-      errBox.textContent = msg;
-      errBox.classList.remove('d-none');
+    function showStudentCloudError(msg, isWarning = false) {
+      if (errBox) {
+        errBox.textContent = msg;
+        errBox.classList.remove('d-none', 'alert-danger', 'alert-warning');
+        errBox.classList.add(isWarning ? 'alert-warning' : 'alert-danger');
+      }
+      if (welcomeErrBox) {
+        welcomeErrBox.textContent = msg;
+        welcomeErrBox.classList.remove('d-none', 'alert-danger', 'alert-warning');
+        welcomeErrBox.classList.add(isWarning ? 'alert-warning' : 'alert-danger');
+      }
     }
 
     function clearStudentCloudError() {
-      if (!errBox) return;
-      errBox.textContent = '';
-      errBox.classList.add('d-none');
+      if (errBox) {
+        errBox.textContent = '';
+        errBox.classList.add('d-none');
+      }
+      if (welcomeErrBox) {
+        welcomeErrBox.textContent = '';
+        welcomeErrBox.classList.add('d-none');
+      }
     }
 
     function esc(str) {
@@ -4462,6 +4502,7 @@
               if (!assignment) return;
               const existing = subMap.get(id);
               document.getElementById('lmsSubmitAssignmentId').value = assignment.id;
+              document.getElementById('lmsSubmitTeacherUid').value = assignment.userId || '';
               document.getElementById('lmsSubmitAssignmentTitle').value = assignment.title;
               document.getElementById('lmsSubmitTaskLabel').textContent = `${assignment.title} (${assignment.subject})`;
               document.getElementById('lmsSubmitType').value = existing ? existing.submissionType : 'FILE';
@@ -4507,27 +4548,86 @@
       }
     }
 
+    async function switchGoogleAccountFlow() {
+      clearStudentCloudError();
+      lastRejectedEmailMessage = '';
+      stopCloudListeners();
+      try {
+        if (auth.currentUser) {
+          await signOutGoogle();
+        }
+        await signInGoogle({ selectAccount: true });
+      } catch (e) {
+        showStudentCloudError(e.message || 'Gagal mengganti akun Google.');
+      }
+    }
+
+    function checkSharedClassMismatch(user = auth.currentUser) {
+      if (!user || !currentUser || currentUser.role !== 'STUDENT') {
+        if (!lastRejectedEmailMessage) {
+          clearStudentCloudError();
+        }
+        return;
+      }
+      const expectedGrade = getExpectedGradeForSharedEmail(user.email, latestCloudSyncState);
+      if (expectedGrade && expectedGrade.toLowerCase().includes('kelas')) {
+        const stuGrade = String(currentUser.grade || '').trim().toLowerCase();
+        if (stuGrade && stuGrade !== expectedGrade.toLowerCase()) {
+          showStudentCloudError(
+            `⚠️ Ketidaksesuaian Kelas: Kartu Siswa Anda adalah ${currentUser.grade}, namun Google terhubung ke akun ${expectedGrade} (${user.email}). Klik tombol "Ganti Akun Google" untuk beralih ke akun kelas yang sesuai.`,
+            true
+          );
+          return;
+        }
+      }
+      if (!lastRejectedEmailMessage) {
+        clearStudentCloudError();
+      }
+    }
+    window.checkStudentSharedAccountMismatch = checkSharedClassMismatch;
+
     if (btnWelcomeLogin) {
       btnWelcomeLogin.addEventListener('click', async () => {
+        clearStudentCloudError();
+        lastRejectedEmailMessage = '';
         btnWelcomeLogin.disabled = true;
         try {
-          await signInGoogle();
+          await signInGoogle({ selectAccount: true });
         } catch (e) {
-          if (welcomeStatusText) {
-            welcomeStatusText.innerHTML = `<span class="fw-bold text-danger"><i class="bi bi-exclamation-triangle-fill me-1"></i> Gagal terhubung ke Cloud</span><span class="d-block text-danger" style="font-size: 0.72rem;">${esc(e.message || 'Gagal login Google.')}</span>`;
-          }
+          showStudentCloudError(e.message || 'Gagal login Google.');
         } finally {
           btnWelcomeLogin.disabled = false;
         }
       });
     }
 
+    if (btnWelcomeSwitch) {
+      btnWelcomeSwitch.addEventListener('click', async () => {
+        btnWelcomeSwitch.disabled = true;
+        try {
+          await switchGoogleAccountFlow();
+        } finally {
+          btnWelcomeSwitch.disabled = false;
+        }
+      });
+    }
+
+    if (btnWelcomeLogout) {
+      btnWelcomeLogout.addEventListener('click', async () => {
+        lastRejectedEmailMessage = '';
+        clearStudentCloudError();
+        stopCloudListeners();
+        await signOutGoogle();
+      });
+    }
+
     if (btnLogin) {
       btnLogin.addEventListener('click', async () => {
         clearStudentCloudError();
+        lastRejectedEmailMessage = '';
         btnLogin.disabled = true;
         try {
-          await signInGoogle();
+          await signInGoogle({ selectAccount: true });
         } catch (e) {
           showStudentCloudError(e.message || 'Gagal login Google.');
         } finally {
@@ -4536,8 +4636,21 @@
       });
     }
 
+    if (btnSwitch) {
+      btnSwitch.addEventListener('click', async () => {
+        btnSwitch.disabled = true;
+        try {
+          await switchGoogleAccountFlow();
+        } finally {
+          btnSwitch.disabled = false;
+        }
+      });
+    }
+
     if (btnLogout) {
       btnLogout.addEventListener('click', async () => {
+        lastRejectedEmailMessage = '';
+        clearStudentCloudError();
         stopCloudListeners();
         await signOutGoogle();
       });
@@ -4552,6 +4665,7 @@
       try {
         await submitStudentAssignment({
           assignmentId: document.getElementById('lmsSubmitAssignmentId').value,
+          teacherUid: document.getElementById('lmsSubmitTeacherUid').value,
           assignmentTitle: document.getElementById('lmsSubmitAssignmentTitle').value,
           studentName: (currentUser && currentUser.name) ? currentUser.name : 'Siswa MTs Al-Khairaat',
           gradeClass: (currentUser && currentUser.grade) ? currentUser.grade : 'Kelas VII',
@@ -4570,7 +4684,6 @@
 
     watchAuth(async (user) => {
       stopCloudListeners();
-      clearStudentCloudError();
       cloudSyncFlags = { catalogAuthoritative: false, accountsAuthoritative: false };
       latestCloudCatalog = null;
       latestCloudAccounts = null;
@@ -4581,10 +4694,13 @@
         window.__cloudCatalogAuthoritativeActive = false;
         window.__cloudAccountsAuthoritativeActive = false;
         btnWelcomeLogin?.classList.remove('d-none');
+        btnWelcomeSwitch?.classList.add('d-none');
+        btnWelcomeLogout?.classList.add('d-none');
         if (welcomeStatusText) {
-          welcomeStatusText.innerHTML = `<span class="fw-bold text-primary"><i class="bi bi-cloud-arrow-down-fill me-1"></i> Hubungkan Akun Kelas Resmi</span><span class="d-block text-muted" style="font-size: 0.72rem;">Agar daftar akun siswa, guru, buku, &amp; tugas selalu terbaru dari Portal Admin.</span>`;
+          welcomeStatusText.innerHTML = `<span class="fw-bold text-primary"><i class="bi bi-cloud-arrow-down-fill me-1"></i> Hubungkan Akun Kelas Resmi</span><span class="d-block text-muted" style="font-size: 0.72rem;">Hanya Akun Bersama Kelas resmi yang diizinkan agar daftar siswa, buku, &amp; tugas tersinkron.</span>`;
         }
         btnLogin?.classList.remove('d-none');
+        btnSwitch?.classList.add('d-none');
         btnLogout?.classList.add('d-none');
         workspace?.classList.add('d-none');
         if (statusText) {
@@ -4594,15 +4710,36 @@
             : ((g.includes('VIII') || g.includes('8')) ? 'kelas8.mtsalkhairaat@gmail.com' : 'kelas7.mtsalkhairaat@gmail.com');
           statusText.innerHTML = `Masuk menggunakan <strong>Akun Kelas Resmi dari Admin</strong> (disarankan: <code>${suggested}</code>) untuk melihat tugas guru dan mengirim jawaban tanpa mengekspos akun pribadi.`;
         }
+        if (lastRejectedEmailMessage) {
+          showStudentCloudError(lastRejectedEmailMessage, false);
+        } else {
+          clearStudentCloudError();
+        }
         return;
       }
 
+      // Enforce Shared-Account-Only Lock BEFORE exposing Cloud data or LMS workspace
+      const initialSyncState = await fetchSyncStateOnce();
+      latestCloudSyncState = initialSyncState;
+      if (!isEmailAllowedForStudentApp(user.email, initialSyncState)) {
+        lastRejectedEmailMessage = `🔒 Akses Ditolak: Akun pribadi (${user.email || 'tidak diketahui'}) tidak diizinkan. Silakan gunakan Akun Bersama Kelas resmi (contoh: kelas7.mtsalkhairaat@gmail.com, kelas8.mtsalkhairaat@gmail.com, atau kelas9.mtsalkhairaat@gmail.com).`;
+        showStudentCloudError(lastRejectedEmailMessage, false);
+        await signOutGoogle();
+        return;
+      }
+
+      lastRejectedEmailMessage = '';
+      clearStudentCloudError();
+
       btnWelcomeLogin?.classList.add('d-none');
+      btnWelcomeSwitch?.classList.remove('d-none');
+      btnWelcomeLogout?.classList.remove('d-none');
       if (welcomeStatusText) {
-        welcomeStatusText.innerHTML = `<span class="fw-bold text-success"><i class="bi bi-cloud-check-fill me-1"></i> Cloud Sekolah Aktif (Real-Time)</span><span class="d-block text-muted" style="font-size: 0.72rem;">Katalog buku, video &amp; akun siswa/guru otomatis mengikuti Portal Admin (tanpa update GitHub).</span>`;
+        welcomeStatusText.innerHTML = `<span class="fw-bold text-success"><i class="bi bi-cloud-check-fill me-1"></i> Cloud Sekolah Aktif</span><span class="d-block text-muted text-truncate" style="font-size: 0.72rem; max-width: 310px;">Akun terhubung: <strong>${esc(user.email || 'Akun Kelas Resmi')}</strong></span>`;
       }
 
       btnLogin?.classList.add('d-none');
+      btnSwitch?.classList.remove('d-none');
       btnLogout?.classList.remove('d-none');
       workspace?.classList.remove('d-none');
 
@@ -4611,8 +4748,10 @@
       const role = (currentUser && currentUser.role) ? currentUser.role : 'STUDENT';
 
       if (statusText) {
-        statusText.innerHTML = `<span class="text-success fw-bold">Terhubung Cloud LMS:</span> <strong>${esc(displayName)}</strong> (${esc(gradeClass)}) <span class="text-muted">• Email pribadi tidak dipublikasikan</span>`;
+        statusText.innerHTML = `<span class="text-success fw-bold">Terhubung Cloud LMS:</span> <strong>${esc(displayName)}</strong> (${esc(gradeClass)}) <span class="text-muted">• Akun: ${esc(user.email || 'Akun Bersama')}</span>`;
       }
+
+      checkSharedClassMismatch(user);
 
       try {
         await syncUserProfile({ displayName, role, gradeClass });
@@ -4621,7 +4760,15 @@
       }
 
       unsubSyncState = observeSyncState(
-        (flags) => {
+        async (flags) => {
+          latestCloudSyncState = flags || { catalogAuthoritative: false, accountsAuthoritative: false, lockSharedAccountsOnly: true };
+          if (!isEmailAllowedForStudentApp(user.email, latestCloudSyncState)) {
+            lastRejectedEmailMessage = `🔒 Akses Ditolak: Admin mengunci aplikasi hanya untuk Akun Bersama Kelas resmi. Akun (${user.email}) dikeluarkan otomatis.`;
+            showStudentCloudError(lastRejectedEmailMessage, false);
+            await signOutGoogle();
+            return;
+          }
+          checkSharedClassMismatch(user);
           cloudSyncFlags = {
             catalogAuthoritative: Boolean(flags && flags.catalogAuthoritative),
             accountsAuthoritative: Boolean(flags && flags.accountsAuthoritative)

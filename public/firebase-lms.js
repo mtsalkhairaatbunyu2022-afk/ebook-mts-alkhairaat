@@ -51,6 +51,33 @@ export function isVerifiedAdmin(user) {
   );
 }
 
+export function isVerifiedTeacher(user, syncState = null) {
+  if (!user || user.emailVerified !== true) return false;
+  const email = String(user.email || "").trim().toLowerCase();
+  if (!email) return false;
+  const allowed = Array.isArray(syncState?.allowedTeacherEmails)
+    ? syncState.allowedTeacherEmails.map((e) => String(e || "").trim().toLowerCase()).filter(Boolean)
+    : [];
+  return allowed.includes(email);
+}
+
+export function isPortalManager(user, syncState = null) {
+  return isVerifiedAdmin(user) || isVerifiedTeacher(user, syncState);
+}
+
+export function getTeacherProfileLabel(email, syncState = null) {
+  const clean = String(email || "").trim().toLowerCase();
+  if (!clean || !syncState || !syncState.teacherProfiles || typeof syncState.teacherProfiles !== "object") {
+    return "";
+  }
+  for (const [k, v] of Object.entries(syncState.teacherProfiles)) {
+    if (String(k || "").trim().toLowerCase() === clean && v) {
+      return String(v);
+    }
+  }
+  return "";
+}
+
 export function sanitizeDocId(raw, prefix = "doc") {
   const cleaned = String(raw || "")
     .trim()
@@ -79,8 +106,58 @@ function stripUndefined(obj) {
   return out;
 }
 
-export async function signInGoogle() {
+export const DEFAULT_SHARED_CLASS_EMAILS = [
+  "kelas7.mtsalkhairaat@gmail.com",
+  "kelas8.mtsalkhairaat@gmail.com",
+  "kelas9.mtsalkhairaat@gmail.com"
+];
+
+export const DEFAULT_SHARED_EMAIL_GRADES = {
+  "kelas7.mtsalkhairaat@gmail.com": "Kelas VII",
+  "kelas8.mtsalkhairaat@gmail.com": "Kelas VIII",
+  "kelas9.mtsalkhairaat@gmail.com": "Kelas IX"
+};
+
+export function isEmailAllowedForStudentApp(email, syncState = null) {
+  const clean = String(email || "").trim().toLowerCase();
+  if (!clean) return false;
+  if (clean === ADMIN_EMAIL) return true;
+  if (syncState && syncState.lockSharedAccountsOnly === false) return true;
+
+  const allowedSet = new Set(DEFAULT_SHARED_CLASS_EMAILS.map((e) => e.toLowerCase()));
+  if (syncState && Array.isArray(syncState.allowedSharedEmails)) {
+    syncState.allowedSharedEmails.forEach((e) => {
+      const norm = String(e || "").trim().toLowerCase();
+      if (norm) allowedSet.add(norm);
+    });
+  }
+  if (syncState && Array.isArray(syncState.allowedTeacherEmails)) {
+    syncState.allowedTeacherEmails.forEach((e) => {
+      const norm = String(e || "").trim().toLowerCase();
+      if (norm) allowedSet.add(norm);
+    });
+  }
+  return allowedSet.has(clean);
+}
+
+export function getExpectedGradeForSharedEmail(email, syncState = null) {
+  const clean = String(email || "").trim().toLowerCase();
+  if (!clean) return null;
+  if (syncState && syncState.sharedEmailGrades && typeof syncState.sharedEmailGrades === "object") {
+    for (const [k, v] of Object.entries(syncState.sharedEmailGrades)) {
+      if (String(k || "").trim().toLowerCase() === clean && v) {
+        return String(v);
+      }
+    }
+  }
+  return DEFAULT_SHARED_EMAIL_GRADES[clean] || null;
+}
+
+export async function signInGoogle({ selectAccount = true } = {}) {
   const provider = new GoogleAuthProvider();
+  if (selectAccount) {
+    provider.setCustomParameters({ prompt: "select_account" });
+  }
   try {
     const result = await signInWithPopup(auth, provider);
     return result.user;
@@ -143,13 +220,116 @@ export async function hashAccountPassword(username, password) {
   return hashArray.map((b) => b.toString(16).padStart(2, "0")).join("");
 }
 
-export async function markSyncState({ catalogAuthoritative, accountsAuthoritative } = {}) {
+export async function markSyncState({
+  catalogAuthoritative,
+  accountsAuthoritative,
+  lockSharedAccountsOnly,
+  allowedSharedEmails,
+  sharedEmailGrades,
+  allowedTeacherEmails,
+  teacherProfiles
+} = {}) {
   const user = auth.currentUser;
   if (!isVerifiedAdmin(user)) return;
   const payload = { updatedAt: serverTimestamp() };
   if (typeof catalogAuthoritative === "boolean") payload.catalogAuthoritative = catalogAuthoritative;
   if (typeof accountsAuthoritative === "boolean") payload.accountsAuthoritative = accountsAuthoritative;
+  if (typeof lockSharedAccountsOnly === "boolean") payload.lockSharedAccountsOnly = lockSharedAccountsOnly;
+  if (Array.isArray(allowedSharedEmails)) payload.allowedSharedEmails = allowedSharedEmails.slice(0, 50);
+  if (sharedEmailGrades && typeof sharedEmailGrades === "object") payload.sharedEmailGrades = sharedEmailGrades;
+  if (Array.isArray(allowedTeacherEmails)) payload.allowedTeacherEmails = allowedTeacherEmails.slice(0, 50);
+  if (teacherProfiles && typeof teacherProfiles === "object") payload.teacherProfiles = teacherProfiles;
   await setDoc(doc(db, "app_config", "sync_state"), payload, { merge: true });
+}
+
+export async function fetchSyncStateOnce() {
+  const user = auth.currentUser;
+  if (!user) {
+    return {
+      catalogAuthoritative: false,
+      accountsAuthoritative: false,
+      lockSharedAccountsOnly: true,
+      allowedSharedEmails: [],
+      sharedEmailGrades: {},
+      allowedTeacherEmails: [],
+      teacherProfiles: {}
+    };
+  }
+  try {
+    const snap = await getDoc(doc(db, "app_config", "sync_state"));
+    if (snap.exists()) {
+      const data = snap.data() || {};
+      return {
+        catalogAuthoritative: Boolean(data.catalogAuthoritative),
+        accountsAuthoritative: Boolean(data.accountsAuthoritative),
+        lockSharedAccountsOnly: data.lockSharedAccountsOnly !== false,
+        allowedSharedEmails: Array.isArray(data.allowedSharedEmails) ? data.allowedSharedEmails : [],
+        sharedEmailGrades: data.sharedEmailGrades && typeof data.sharedEmailGrades === "object" ? data.sharedEmailGrades : {},
+        allowedTeacherEmails: Array.isArray(data.allowedTeacherEmails) ? data.allowedTeacherEmails : [],
+        teacherProfiles: data.teacherProfiles && typeof data.teacherProfiles === "object" ? data.teacherProfiles : {}
+      };
+    }
+  } catch (err) {
+    console.warn("fetchSyncStateOnce warning:", err);
+  }
+  return {
+    catalogAuthoritative: false,
+    accountsAuthoritative: false,
+    lockSharedAccountsOnly: true,
+    allowedSharedEmails: [],
+    sharedEmailGrades: {},
+    allowedTeacherEmails: [],
+    teacherProfiles: {}
+  };
+}
+
+export async function saveMultiTeacherRoster({ allowedTeacherEmails = [], teacherProfiles = {} } = {}) {
+  const user = auth.currentUser;
+  if (!isVerifiedAdmin(user)) throw new Error(`Hanya Admin utama (${ADMIN_EMAIL}) yang dapat mengatur daftar Guru Pengelola.`);
+  const emailList = [];
+  const seen = new Set();
+  for (const raw of (Array.isArray(allowedTeacherEmails) ? allowedTeacherEmails : [])) {
+    const clean = String(raw || "").trim().toLowerCase();
+    if (clean && clean.includes("@") && !seen.has(clean)) {
+      seen.add(clean);
+      emailList.push(clean);
+    }
+  }
+  const cleanProfiles = {};
+  for (const email of emailList.slice(0, 50)) {
+    const rawLabel = teacherProfiles[email] || teacherProfiles[email.toLowerCase()] || "";
+    const label = String(rawLabel).trim().slice(0, 120);
+    if (label) cleanProfiles[email] = label;
+  }
+  await markSyncState({
+    allowedTeacherEmails: emailList.slice(0, 50),
+    teacherProfiles: cleanProfiles
+  });
+}
+
+export async function syncSharedAccountPolicy({ lockSharedAccountsOnly = true, classAccounts = null } = {}) {
+  const user = auth.currentUser;
+  if (!isVerifiedAdmin(user)) throw new Error("Hanya Admin yang dapat mengatur kunci akun bersama.");
+  let accountsList = Array.isArray(classAccounts) ? classAccounts : null;
+  if (!accountsList) {
+    const snap = await getDocs(collection(db, "class_accounts"));
+    accountsList = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+  }
+  const emailSet = new Set(DEFAULT_SHARED_CLASS_EMAILS.map((e) => e.toLowerCase()));
+  const gradeMap = { ...DEFAULT_SHARED_EMAIL_GRADES };
+  accountsList.forEach((acc) => {
+    const email = String(acc?.email || "").trim().toLowerCase();
+    const grade = String(acc?.gradeClass || "").trim();
+    if (email && email.includes("@")) {
+      emailSet.add(email);
+      if (grade) gradeMap[email] = grade;
+    }
+  });
+  await markSyncState({
+    lockSharedAccountsOnly: Boolean(lockSharedAccountsOnly),
+    allowedSharedEmails: Array.from(emailSet),
+    sharedEmailGrades: gradeMap
+  });
 }
 
 export function observeSyncState(onData, onError) {
@@ -157,7 +337,7 @@ export function observeSyncState(onData, onError) {
   return onSnapshot(
     doc(db, "app_config", "sync_state"),
     (snap) => {
-      onData(snap.exists() ? snap.data() : { catalogAuthoritative: false, accountsAuthoritative: false });
+      onData(snap.exists() ? snap.data() : { catalogAuthoritative: false, accountsAuthoritative: false, lockSharedAccountsOnly: true });
     },
     (err) => {
       if (onError) onError(err);
@@ -178,37 +358,51 @@ export async function fetchPublishedCatalogAndSyncStateOnce() {
   ]);
   const syncState = stateSnap.exists()
     ? stateSnap.data()
-    : { catalogAuthoritative: false, accountsAuthoritative: false };
+    : { catalogAuthoritative: false, accountsAuthoritative: false, lockSharedAccountsOnly: true };
   const items = catalogSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
   return { syncState, items };
 }
 
-export async function fetchCloudAdminSnapshot() {
+export async function fetchCloudAdminSnapshot(syncStateOverride = null) {
   const user = auth.currentUser;
-  if (!isVerifiedAdmin(user)) {
-    throw new Error(`Hanya akun Admin (${ADMIN_EMAIL}) yang dapat memuat snapshot Cloud.`);
+  if (!user) throw new Error("Silakan masuk dengan Google terlebih dahulu.");
+  const syncState = syncStateOverride || await fetchSyncStateOnce();
+  if (isVerifiedAdmin(user)) {
+    const [catalogSnap, accountsSnap, classAccountsSnap, assignmentsSnap] = await Promise.all([
+      getDocs(collection(db, "catalog")),
+      getDocs(collection(db, "school_accounts")),
+      getDocs(collection(db, "class_accounts")),
+      getDocs(collection(db, "lms_assignments"))
+    ]);
+    const catalogItems = catalogSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
+    const schoolAccounts = accountsSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
+    const classAccounts = classAccountsSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
+    const assignmentsCount = assignmentsSnap.size;
+    return { role: "SUPER_ADMIN", syncState, catalogItems, schoolAccounts, classAccounts, assignmentsCount };
   }
-  const [stateSnap, catalogSnap, accountsSnap] = await Promise.all([
-    getDoc(doc(db, "app_config", "sync_state")),
-    getDocs(collection(db, "catalog")),
-    getDocs(collection(db, "school_accounts"))
-  ]);
-  const syncState = stateSnap.exists()
-    ? stateSnap.data()
-    : { catalogAuthoritative: false, accountsAuthoritative: false };
-  const catalogItems = catalogSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
-  const schoolAccounts = accountsSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
-  return { syncState, catalogItems, schoolAccounts };
+  if (isVerifiedTeacher(user, syncState)) {
+    const [catalogSnap, assignmentsSnap] = await Promise.all([
+      getDocs(query(collection(db, "catalog"), where("userId", "==", user.uid))),
+      getDocs(query(collection(db, "lms_assignments"), where("userId", "==", user.uid)))
+    ]);
+    const catalogItems = catalogSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
+    return { role: "TEACHER", syncState, catalogItems, schoolAccounts: [], classAccounts: [], assignmentsCount: assignmentsSnap.size };
+  }
+  throw new Error(`Akun ${user.email || ""} belum terdaftar sebagai Guru Pengelola ataupun Admin (${ADMIN_EMAIL}).`);
 }
 
-export async function syncCatalogBatchToCloud(items = [], { replaceAll = true } = {}) {
+export async function syncCatalogBatchToCloud(items = [], { replaceAll = true, syncState = null } = {}) {
   const user = auth.currentUser;
-  if (!isVerifiedAdmin(user)) {
-    throw new Error(`Hanya akun Admin (${ADMIN_EMAIL}) yang dapat menyinkronkan katalog ke Cloud.`);
+  const resolvedState = syncState || await fetchSyncStateOnce();
+  const isSuper = isVerifiedAdmin(user);
+  const isTeacher = isVerifiedTeacher(user, resolvedState);
+  if (!isSuper && !isTeacher) {
+    throw new Error(`Akun ${user?.email || ""} tidak memiliki izin mengelola materi Cloud.`);
   }
 
   const prepared = [];
   const activeIds = new Set();
+  const uidPrefix = sanitizeDocId(user.uid, "u").slice(0, 8);
 
   for (const item of (Array.isArray(items) ? items : [])) {
     if (!item || typeof item !== "object") continue;
@@ -216,7 +410,10 @@ export async function syncCatalogBatchToCloud(items = [], { replaceAll = true } 
     const fileUrl = String(item.fileUrl || "").trim().slice(0, 1000);
     if (!title || !fileUrl) continue;
 
-    const id = sanitizeDocId(item.id || `cat_${title}`, "cat");
+    const rawId = item.id
+      ? sanitizeDocId(item.id, "cat")
+      : (isSuper ? sanitizeDocId(`cat_${title}`, "cat") : sanitizeDocId(`cat_${uidPrefix}_${title}`, "cat"));
+    const id = rawId;
     activeIds.add(id);
     const parsedPages = parseInt(item.pageCount, 10);
     const safePages = Number.isFinite(parsedPages) && parsedPages >= 0 && parsedPages <= 5000 ? parsedPages : undefined;
@@ -226,7 +423,7 @@ export async function syncCatalogBatchToCloud(items = [], { replaceAll = true } 
       author: String(item.author || "MTs Al-Khairaat Bunyu").trim().slice(0, 120) || undefined,
       subject: String(item.subject || "Mata Pelajaran").trim().slice(0, 100) || "Mata Pelajaran",
       gradeClass: String(item.gradeClass || "Kelas VII").trim().slice(0, 60) || "Kelas VII",
-      teacherOwner: String(item.teacherOwner || "Guru Sekolah").trim().slice(0, 120) || undefined,
+      teacherOwner: String(item.teacherOwner || user.displayName || "Guru Sekolah").trim().slice(0, 120) || undefined,
       year: String(item.year || "2026").trim().slice(0, 20) || undefined,
       pageCount: safePages,
       fileUrl,
@@ -238,9 +435,12 @@ export async function syncCatalogBatchToCloud(items = [], { replaceAll = true } 
     prepared.push({ id, title, payloadBase });
   }
 
-  // Delete removed docs FIRST so deleted books are always purged immediately even if items is empty or another item fails
+  // Delete removed docs FIRST so deleted books are always purged immediately
+  // For Teachers, ONLY delete documents owned by their own user.uid!
   if (replaceAll) {
-    const existingSnap = await getDocs(collection(db, "catalog"));
+    const existingSnap = isSuper
+      ? await getDocs(collection(db, "catalog"))
+      : await getDocs(query(collection(db, "catalog"), where("userId", "==", user.uid)));
     for (const d of existingSnap.docs) {
       if (!activeIds.has(d.id)) {
         await deleteDoc(doc(db, "catalog", d.id));
@@ -252,8 +452,18 @@ export async function syncCatalogBatchToCloud(items = [], { replaceAll = true } 
   const failedTitles = [];
   for (const entry of prepared) {
     try {
-      const ref = doc(db, "catalog", entry.id);
-      const snap = await getDoc(ref);
+      let targetId = entry.id;
+      let ref = doc(db, "catalog", targetId);
+      let snap = await getDoc(ref);
+      if (snap.exists()) {
+        const existingData = snap.data() || {};
+        if (!isSuper && existingData.userId && existingData.userId !== user.uid) {
+          // Never touch another teacher's doc ID; allocate a scoped ID for this teacher
+          targetId = sanitizeDocId(`cat_${uidPrefix}_${entry.id}`, "cat");
+          ref = doc(db, "catalog", targetId);
+          snap = await getDoc(ref);
+        }
+      }
       if (snap.exists()) {
         const existingData = snap.data() || {};
         if (existingData.userId && existingData.createdAt) {
@@ -279,16 +489,21 @@ export async function syncCatalogBatchToCloud(items = [], { replaceAll = true } 
     }
   }
 
-  await markSyncState({ catalogAuthoritative: true });
+  if (isSuper) {
+    await markSyncState({ catalogAuthoritative: true });
+  }
   if (failedTitles.length > 0 && synced === 0 && prepared.length > 0) {
     throw new Error(`Sebagian materi gagal tersimpan ke Cloud: ${failedTitles.slice(0, 2).join(", ")}`);
   }
   return synced;
 }
 
-export async function deleteCatalogItemFromCloud(itemId, fallbackTitle = "") {
+export async function deleteCatalogItemFromCloud(itemId, fallbackTitle = "", syncState = null) {
   const user = auth.currentUser;
-  if (!isVerifiedAdmin(user)) throw new Error("Hanya Admin yang dapat menghapus item katalog Cloud.");
+  const resolvedState = syncState || await fetchSyncStateOnce();
+  const isSuper = isVerifiedAdmin(user);
+  const isTeacher = isVerifiedTeacher(user, resolvedState);
+  if (!isSuper && !isTeacher) throw new Error("Anda tidak memiliki izin menghapus item katalog Cloud.");
 
   const candidateIds = new Set();
   if (itemId) {
@@ -297,7 +512,9 @@ export async function deleteCatalogItemFromCloud(itemId, fallbackTitle = "") {
     if (/^[a-zA-Z0-9_-]{1,128}$/.test(raw)) candidateIds.add(raw);
   }
   if (fallbackTitle) {
-    candidateIds.add(sanitizeDocId(`cat_${String(fallbackTitle).trim()}`, "cat"));
+    const uidPrefix = sanitizeDocId(user.uid, "u").slice(0, 8);
+    if (isSuper) candidateIds.add(sanitizeDocId(`cat_${String(fallbackTitle).trim()}`, "cat"));
+    candidateIds.add(sanitizeDocId(`cat_${uidPrefix}_${String(fallbackTitle).trim()}`, "cat"));
   }
 
   for (const cid of candidateIds) {
@@ -307,7 +524,9 @@ export async function deleteCatalogItemFromCloud(itemId, fallbackTitle = "") {
       console.warn(`Cloud delete attempt failed for ${cid}:`, e);
     }
   }
-  await markSyncState({ catalogAuthoritative: true });
+  if (isSuper) {
+    await markSyncState({ catalogAuthoritative: true });
+  }
 }
 
 export function observePublishedCatalog(onData, onError) {
@@ -453,18 +672,20 @@ export async function saveLmsAssignment({
   teacherName,
   attachmentUrl = "",
   youtubeUrl = "",
-  dueDateText = ""
+  dueDateText = "",
+  syncState = null
 }) {
   const user = auth.currentUser;
-  if (!isVerifiedAdmin(user)) {
-    throw new Error(`Hanya akun Admin (${ADMIN_EMAIL}) yang dapat menerbitkan tugas LMS.`);
+  const resolvedState = syncState || await fetchSyncStateOnce();
+  if (!isPortalManager(user, resolvedState)) {
+    throw new Error(`Hanya Guru Pengelola terdaftar atau Admin (${ADMIN_EMAIL}) yang dapat menerbitkan tugas LMS.`);
   }
 
   const cleanTitle = String(title || "").trim().slice(0, 200);
   const cleanSubject = String(subject || "").trim().slice(0, 100);
   const cleanGrade = String(gradeClass || "Semua Kelas").trim().slice(0, 60) || "Semua Kelas";
   const cleanDesc = String(description || "").trim().slice(0, 2500);
-  const cleanTeacher = String(teacherName || "Guru MTs Al-Khairaat").trim().slice(0, 120) || "Guru";
+  const cleanTeacher = String(teacherName || user.displayName || "Guru MTs Al-Khairaat").trim().slice(0, 120) || "Guru";
 
   if (!cleanTitle || !cleanSubject || !cleanDesc) {
     throw new Error("Judul tugas, mata pelajaran, dan deskripsi wajib diisi.");
@@ -499,15 +720,38 @@ export async function saveLmsAssignment({
   return docId;
 }
 
-export async function deleteLmsAssignment(assignmentId) {
+export async function deleteLmsAssignment(assignmentId, syncState = null) {
   const user = auth.currentUser;
-  if (!isVerifiedAdmin(user)) throw new Error("Hanya Admin yang dapat menghapus tugas LMS.");
+  const resolvedState = syncState || await fetchSyncStateOnce();
+  if (!isPortalManager(user, resolvedState)) throw new Error("Hanya Guru Pengelola atau Admin yang dapat menghapus tugas LMS.");
   await deleteDoc(doc(db, "lms_assignments", sanitizeDocId(assignmentId, "task")));
 }
 
 export function observePublishedAssignments(onData, onError) {
   if (!auth.currentUser) return () => {};
   const q = query(collection(db, "lms_assignments"), where("published", "==", true));
+  return onSnapshot(
+    q,
+    (snapshot) => {
+      const list = snapshot.docs
+        .map((d) => ({ id: d.id, ...d.data() }))
+        .sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
+      onData(list);
+    },
+    (err) => {
+      if (onError) onError(err);
+    }
+  );
+}
+
+export function observePortalAssignments(onData, onError, syncState = null) {
+  const user = auth.currentUser;
+  if (!user) return () => {};
+  if (isVerifiedAdmin(user)) {
+    return observePublishedAssignments(onData, onError);
+  }
+  if (!isVerifiedTeacher(user, syncState)) return () => {};
+  const q = query(collection(db, "lms_assignments"), where("userId", "==", user.uid));
   return onSnapshot(
     q,
     (snapshot) => {
@@ -540,11 +784,27 @@ export function observeMySubmissions(onData, onError) {
   );
 }
 
-export function observeAllSubmissionsForAdmin(onData, onError) {
+export function observeAllSubmissionsForAdmin(onData, onError, syncState = null) {
   const user = auth.currentUser;
-  if (!isVerifiedAdmin(user)) return () => {};
+  if (!user) return () => {};
+  if (isVerifiedAdmin(user)) {
+    return onSnapshot(
+      collection(db, "lms_submissions"),
+      (snapshot) => {
+        const list = snapshot.docs
+          .map((d) => ({ id: d.id, ...d.data() }))
+          .sort((a, b) => (b.updatedAt?.seconds || b.createdAt?.seconds || 0) - (a.updatedAt?.seconds || a.createdAt?.seconds || 0));
+        onData(list);
+      },
+      (err) => {
+        if (onError) onError(err);
+      }
+    );
+  }
+  if (!isVerifiedTeacher(user, syncState)) return () => {};
+  const q = query(collection(db, "lms_submissions"), where("teacherUid", "==", user.uid));
   return onSnapshot(
-    collection(db, "lms_submissions"),
+    q,
     (snapshot) => {
       const list = snapshot.docs
         .map((d) => ({ id: d.id, ...d.data() }))
@@ -559,6 +819,7 @@ export function observeAllSubmissionsForAdmin(onData, onError) {
 
 export async function submitStudentAssignment({
   assignmentId,
+  teacherUid = "",
   assignmentTitle,
   studentName,
   gradeClass,
@@ -570,6 +831,7 @@ export async function submitStudentAssignment({
   if (!user) throw new Error("Silakan masuk dengan Google terlebih dahulu.");
 
   const cleanAssignmentId = sanitizeDocId(assignmentId, "task");
+  const cleanTeacherUid = String(teacherUid || "").trim().slice(0, 128) || undefined;
   const cleanUrl = String(attachmentUrl || "").trim().slice(0, 2000);
   if (!cleanUrl) throw new Error("Tautan file/foto/YouTube jawaban wajib diisi.");
 
@@ -599,6 +861,7 @@ export async function submitStudentAssignment({
     await setDoc(ref, stripUndefined({
       userId: user.uid,
       assignmentId: cleanAssignmentId,
+      teacherUid: cleanTeacherUid,
       assignmentTitle: String(assignmentTitle || "Tugas LMS").trim().slice(0, 200),
       studentName: cleanStudentName.slice(0, 120),
       gradeClass: String(gradeClass || "Kelas VII").trim().slice(0, 60),
@@ -613,9 +876,10 @@ export async function submitStudentAssignment({
   return subId;
 }
 
-export async function gradeLmsSubmission(submissionId, score, feedback = "") {
+export async function gradeLmsSubmission(submissionId, score, feedback = "", syncState = null) {
   const user = auth.currentUser;
-  if (!isVerifiedAdmin(user)) throw new Error("Hanya Admin yang dapat menilai tugas.");
+  const resolvedState = syncState || await fetchSyncStateOnce();
+  if (!isPortalManager(user, resolvedState)) throw new Error("Hanya Guru Pengelola atau Admin yang dapat menilai tugas.");
   const numScore = Math.max(0, Math.min(100, parseInt(score, 10)));
   if (Number.isNaN(numScore)) throw new Error("Nilai harus angka 0 - 100.");
   const ref = doc(db, "lms_submissions", sanitizeDocId(submissionId, "sub"));
