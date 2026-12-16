@@ -7396,7 +7396,10 @@ M DARMA, IX, 2025, kelas9.mtsalkhairaat@gmail.com`;
       const isTeacher = role === 'TEACHER';
       window.__isTeacherIsolatedCloudMode = isTeacher;
 
+      const guruTabsContainer = document.getElementById('guruTabs');
       if (isTeacher) {
+        // Hide admin master tabs and navigation entirely so teachers are not confused by admin settings
+        if (guruTabsContainer) guruTabsContainer.style.display = 'none';
         navItemStudents?.classList.add('d-none');
         navItemTeachersImport?.classList.add('d-none');
         classAccountsAdminCard?.classList.add('d-none');
@@ -7408,6 +7411,7 @@ M DARMA, IX, 2025, kelas9.mtsalkhairaat@gmail.com`;
           document.getElementById('catalog-tab')?.click();
         }
       } else {
+        if (guruTabsContainer) guruTabsContainer.style.display = 'flex';
         navItemStudents?.classList.remove('d-none');
         navItemTeachersImport?.classList.remove('d-none');
         classAccountsAdminCard?.classList.remove('d-none');
