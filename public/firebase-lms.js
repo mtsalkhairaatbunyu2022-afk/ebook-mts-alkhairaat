@@ -817,6 +817,26 @@ export function observeAllSubmissionsForAdmin(onData, onError, syncState = null)
   );
 }
 
+export async function fetchSubmissionsForPortalExcel(syncState = null) {
+  const user = auth.currentUser;
+  if (!user) {
+    throw new Error("Silakan hubungkan akun Google Guru Anda di tab Cloud LMS terlebih dahulu untuk mengunduh rekap nilai.");
+  }
+  if (isVerifiedAdmin(user)) {
+    const snap = await getDocs(collection(db, "lms_submissions"));
+    return snap.docs
+      .map((d) => ({ id: d.id, ...d.data() }))
+      .sort((a, b) => (b.updatedAt?.seconds || b.createdAt?.seconds || 0) - (a.updatedAt?.seconds || a.createdAt?.seconds || 0));
+  }
+  if (!isVerifiedTeacher(user, syncState)) {
+    throw new Error(`Akun Google (${user.email || "-"}) belum terdaftar sebagai Guru Pengelola Multi-Guru.`);
+  }
+  const snap = await getDocs(query(collection(db, "lms_submissions"), where("teacherUid", "==", user.uid)));
+  return snap.docs
+    .map((d) => ({ id: d.id, ...d.data() }))
+    .sort((a, b) => (b.updatedAt?.seconds || b.createdAt?.seconds || 0) - (a.updatedAt?.seconds || a.createdAt?.seconds || 0));
+}
+
 export async function submitStudentAssignment({
   assignmentId,
   teacherUid = "",

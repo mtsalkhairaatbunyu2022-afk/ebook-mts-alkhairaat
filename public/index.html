@@ -43,6 +43,8 @@
   <!-- CSS Frameworks -->
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css">
+  <!-- SheetJS for direct Excel (.xlsx) Rekap Nilai export -->
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   
   <style>
     :root {
@@ -817,9 +819,9 @@
           
           <!-- Row 2: Special Actions (Teacher & Student specific buttons) -->
           <div class="d-flex flex-wrap gap-2" id="headerActionsRow">
-            <!-- 1. Rekap Nilai (Khusus Guru) -->
-            <button id="rekapNilaiBtn" class="btn btn-success btn-sm fw-bold py-2 px-2 d-none flex-fill shadow-sm" style="font-size: 0.7rem; min-width: 100px;" onclick="openRekapNilai()">
-              <i class="bi bi-table"></i> Rekap Nilai
+            <!-- 1. Rekap Nilai Excel (Khusus Guru) -->
+            <button id="rekapNilaiBtn" class="btn btn-success btn-sm fw-bold py-2 px-2 d-none flex-fill shadow-sm" style="font-size: 0.7rem; min-width: 110px;" onclick="openRekapNilai()">
+              <i class="bi bi-file-earmark-excel-fill"></i> Unduh Rekap Nilai (.xlsx)
             </button>
             
             <!-- 2. Tombol Utama (Ubah Password) -->
@@ -2220,8 +2222,7 @@
           }
 
           if (rekapBtn) {
-            if (currentUser.rekapUrl) rekapBtn.classList.remove("d-none");
-            else rekapBtn.classList.add("d-none");
+            rekapBtn.classList.remove("d-none");
           }
 
           if (teacherLogoutBtn) teacherLogoutBtn.classList.remove("d-none");
@@ -2240,11 +2241,28 @@
       updateNotesBadge();
     }
 
-    function openRekapNilai() {
+    async function openRekapNilai() {
+      const btn = document.getElementById("rekapNilaiBtn");
+      if (typeof window.downloadTeacherGradesExcelFromCloud === "function") {
+        if (btn) btn.disabled = true;
+        try {
+          await window.downloadTeacherGradesExcelFromCloud();
+        } catch (err) {
+          const msg = (err && err.message) ? err.message : "Gagal mengunduh Rekap Nilai Excel.";
+          if (msg.includes("hubungkan akun Google") || msg.includes("belum terdaftar")) {
+            switchDashboardTab("lms");
+          }
+          alert(msg);
+        } finally {
+          if (btn) btn.disabled = false;
+        }
+        return;
+      }
       if (currentUser && currentUser.rekapUrl) {
         window.open(currentUser.rekapUrl, '_blank');
       } else {
-        alert("Link Rekap Nilai belum diatur oleh Guru. Silakan hubungi Operator.");
+        switchDashboardTab("lms");
+        alert("Hubungkan akun Google Guru Anda di tab Cloud LMS untuk mengunduh Rekap Nilai (.xlsx).");
       }
     }
 
@@ -4259,10 +4277,78 @@
       observeActiveSchoolAccounts,
       observePublishedAssignments,
       observeMySubmissions,
+      fetchSubmissionsForPortalExcel,
       submitStudentAssignment
     } from '/firebase-lms.js';
 
     window.computeCloudPasswordHash = hashAccountPassword;
+
+    window.downloadTeacherGradesExcelFromCloud = async function () {
+      const list = await fetchSubmissionsForPortalExcel(latestCloudSyncState);
+      if (!Array.isArray(list) || list.length === 0) {
+        alert("Belum ada kiriman tugas atau nilai siswa yang tersimpan untuk akun Anda saat ini.");
+        return;
+      }
+      const rows = list.map((s, index) => {
+        const isGraded = s.status === 'GRADED';
+        let submitDate = '-';
+        if (s.createdAt) {
+          if (typeof s.createdAt.toDate === 'function') {
+            submitDate = s.createdAt.toDate().toLocaleString('id-ID');
+          } else if (typeof s.createdAt === 'string') {
+            submitDate = s.createdAt;
+          }
+        }
+        return {
+          "No": index + 1,
+          "Nama Siswa": s.studentName || '-',
+          "Jenjang Kelas": s.gradeClass || '-',
+          "Judul Tugas LMS": s.assignmentTitle || '-',
+          "Nilai (0-100)": isGraded && s.score !== undefined ? Number(s.score) : 'Belum Dinilai',
+          "Status Penilaian": isGraded ? 'Sudah Dinilai' : 'Menunggu Nilai',
+          "Komentar / Masukan Guru": s.feedback || '-',
+          "Catatan dari Siswa": s.note || '-',
+          "Tipe Lampiran": s.submissionType || 'FILE',
+          "Link Berkas / Jawaban": s.attachmentUrl || '-',
+          "Waktu Pengumpulan": submitDate
+        };
+      });
+
+      const teacherSlug = String((currentUser && currentUser.name) || 'Guru')
+        .replace(/[^a-zA-Z0-9]+/g, '_')
+        .replace(/^_+|_+$/g, '')
+        .slice(0, 32) || 'Guru';
+      const today = new Date().toISOString().slice(0, 10);
+
+      if (typeof XLSX !== 'undefined' && XLSX.utils) {
+        const ws = XLSX.utils.json_to_sheet(rows);
+        ws['!cols'] = [
+          { wch: 6 }, { wch: 26 }, { wch: 14 }, { wch: 32 },
+          { wch: 15 }, { wch: 18 }, { wch: 30 }, { wch: 25 },
+          { wch: 14 }, { wch: 42 }, { wch: 20 }
+        ];
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, ws, "Rekap_Nilai_Siswa");
+        XLSX.writeFile(wb, `Rekap_Nilai_${teacherSlug}_${today}.xlsx`);
+        return;
+      }
+
+      // CSV fallback if SheetJS offline
+      const headers = Object.keys(rows[0]);
+      const csvLines = [
+        headers.join(','),
+        ...rows.map(r => headers.map(h => `"${String(r[h] ?? '').replace(/"/g, '""')}"`).join(','))
+      ];
+      const blob = new Blob(['\uFEFF' + csvLines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `Rekap_Nilai_${teacherSlug}_${today}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    };
 
     const btnLogin = document.getElementById('btnStudentCloudLogin');
     const btnSwitch = document.getElementById('btnStudentCloudSwitch');
