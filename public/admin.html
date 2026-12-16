@@ -7396,26 +7396,42 @@ M DARMA, IX, 2025, kelas9.mtsalkhairaat@gmail.com`;
       const isTeacher = role === 'TEACHER';
       window.__isTeacherIsolatedCloudMode = isTeacher;
 
-      const guruTabsContainer = document.getElementById('guruTabs');
+      const navCatalog = document.getElementById('navItemCatalog');
+      const navVideos = document.getElementById('navItemVideos');
+      const navStudents = document.getElementById('navItemStudents');
+      const navTeachersImport = document.getElementById('navItemTeachersImport');
+      const navTeacherReader = document.getElementById('navItemTeacherReader');
+      const navLmsAdmin = document.getElementById('navItemLmsAdmin');
+
       if (isTeacher) {
-        // Hide admin master tabs and navigation entirely so teachers are not confused by admin settings
-        if (guruTabsContainer) guruTabsContainer.style.display = 'none';
-        navItemStudents?.classList.add('d-none');
-        navItemTeachersImport?.classList.add('d-none');
-        classAccountsAdminCard?.classList.add('d-none');
+        // Teachers see Kelola Katalog, Kelola Video, Ruang Baca Guru, Kelola LMS & Tugas, and Class Accounts (VII, VIII, IX)
+        navCatalog?.classList.remove('d-none');
+        navVideos?.classList.remove('d-none');
+        navStudents?.classList.add('d-none');
+        navTeachersImport?.classList.add('d-none');
+        navTeacherReader?.classList.remove('d-none');
+        navLmsAdmin?.classList.remove('d-none');
+
+        classAccountsAdminCard?.classList.remove('d-none');
         multiTeacherAdminCard?.classList.add('d-none');
         btnSyncAccountsCloud?.classList.add('d-none');
-        fetchLiveCatalogBtn?.classList.add('d-none');
+        fetchLiveCatalogBtn?.classList.remove('d-none');
+
         const activeTab = document.querySelector('#guruTabs .nav-link.active');
-        if (activeTab && (activeTab.id === 'students-tab' || activeTab.id === 'teachers-tab')) {
+        if (!activeTab || activeTab.classList.contains('d-none')) {
           document.getElementById('catalog-tab')?.click();
         }
-      } else {
-        if (guruTabsContainer) guruTabsContainer.style.display = 'flex';
-        navItemStudents?.classList.remove('d-none');
-        navItemTeachersImport?.classList.remove('d-none');
+      } else if (isSuper) {
+        // Admin sees Student/Teacher roster imports, Kelola Katalog, Videos, Reader, LMS, and all admin tools
+        navCatalog?.classList.remove('d-none');
+        navVideos?.classList.remove('d-none');
+        navTeacherReader?.classList.remove('d-none');
+        navStudents?.classList.remove('d-none');
+        navTeachersImport?.classList.remove('d-none');
+        navLmsAdmin?.classList.remove('d-none');
+
         classAccountsAdminCard?.classList.remove('d-none');
-        multiTeacherAdminCard?.classList.toggle('d-none', !isSuper);
+        multiTeacherAdminCard?.classList.remove('d-none');
         btnSyncAccountsCloud?.classList.remove('d-none');
         fetchLiveCatalogBtn?.classList.remove('d-none');
       }
