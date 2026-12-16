@@ -960,7 +960,7 @@
                 <i class="bi bi-file-earmark-excel-fill text-success fs-3"></i>
                 <h5 class="fw-bold mb-0 text-dark">Unggah File Excel / CSV Siswa</h5>
               </div>
-              <p class="text-muted small mb-2">Pilih file Excel (<code>.xlsx</code> / <code>.csv</code>) 1 Sheet gabungan dengan kolom: <strong>No</strong>, <strong>Nama Siswa</strong>, <strong>Kelas</strong> (VII, VIII, IX), dan <strong>Kata Sandi</strong> (Opsional).</p>
+              <p class="text-muted small mb-2">1 File Excel (<code>.xlsx</code> / <code>.csv</code>) sekaligus membuat akun siswa &amp; mendaftarkan Akun Bersama per kelas: <strong>No</strong>, <strong>Nama Siswa</strong>, <strong>Jenjang Kelas</strong>, <strong>Kata Sandi</strong>, <strong>Email Akun Bersama</strong> (Opsional), dan <strong>Sandi Akun Bersama</strong> (Opsional).</p>
 
               <!-- Sinkronisasi / Cadangan students.json Lama -->
               <div id="studentJsonDropZone" class="alert alert-info border-0 bg-info-subtle text-dark py-2 px-3 mb-3 small drop-json-zone">
@@ -991,17 +991,17 @@
               <div id="excelStudentDropZone" class="upload-excel-box mb-3" onclick="document.getElementById('excelFileInput').click()">
                 <i class="bi bi-cloud-arrow-up-fill text-success fs-1"></i>
                 <h6 class="fw-bold text-dark mt-2 mb-1" id="excelUploadTitle">Pilih / Tarik File Excel (.xlsx / .csv)</h6>
-                <p class="text-muted fs-7 mb-0" id="excelUploadDesc">Klik atau tarik &amp; lepas file di sini (siswa baru digabung tanpa menghapus siswa lama)</p>
+                <p class="text-muted fs-7 mb-0" id="excelUploadDesc">Klik atau tarik &amp; lepas file di sini (otomatis buat akun siswa &amp; sinkronkan Akun Bersama ke Cloud)</p>
                 <input type="file" id="excelFileInput" accept=".xlsx, .xls, .csv" class="d-none">
               </div>
 
               <div class="d-flex justify-content-between align-items-center mb-1">
-                <span class="fw-bold text-dark small">Atau Paste / Ketik Manual (<code>nama,kelas,password</code>):</span>
+                <span class="fw-bold text-dark small">Atau Paste / Ketik Manual (<code>nama,kelas,password,email_bersama</code>):</span>
                 <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none" onclick="loadSampleStudentData()">Isi Contoh Data</button>
               </div>
-              <p class="text-muted fs-8 mb-2">Tanpa nomor urut tetap bisa — sistem otomatis mengurutkan sesuai abjad (A–Z) dan memberi nomor urut pada tiap jenjang.</p>
+              <p class="text-muted fs-8 mb-2">Tanpa nomor urut tetap bisa — sistem otomatis mengurutkan abjad (A–Z) tiap jenjang &amp; langsung menyimpan Akun Bersama jika diisi.</p>
 
-              <textarea id="manualStudentInput" class="form-control mb-3 fs-7" rows="5" placeholder="AQEELA ZAHRATUSSYIFA, VIII, pass123&#10;BRAYN NUR, VII, brayn2027&#10;ALGEZI ACHMAD GIFAHRI, IX, algezi99"></textarea>
+              <textarea id="manualStudentInput" class="form-control mb-3 fs-7" rows="5" placeholder="AQEELA ZAHRATUSSYIFA, VIII, 2026, kelas8.mtsalkhairaat@gmail.com&#10;BRAYN NUR, VII, 2027, kelas7.mtsalkhairaat@gmail.com&#10;ALGEZI ACHMAD GIFAHRI, IX, 2025, kelas9.mtsalkhairaat@gmail.com"></textarea>
 
               <button id="processStudentDataBtn" class="btn btn-success w-100 py-2 fw-bold d-flex align-items-center justify-content-center gap-2">
                 <i class="bi bi-gear-wide-connected"></i>
@@ -1114,7 +1114,7 @@
                 <i class="bi bi-person-badge-fill text-info fs-3"></i>
                 <h5 class="fw-bold mb-0 text-dark">Unggah File Excel / CSV Guru</h5>
               </div>
-              <p class="text-muted small">Pilih file Excel (<code>.xlsx</code> / <code>.csv</code>) dengan kolom: <strong>No</strong>, <strong>Nama Guru (Gelar Opsional)</strong>, <strong>Mata Pelajaran</strong>, <strong>Username Login</strong>, dan <strong>Kata Sandi</strong>.<br><span class="text-info fw-semibold">*Gelar guru bersifat <strong>OPSIONAL</strong> (boleh diisi atau dikosongkan). Jika mengampu >1 mapel atau semua mapel, gunakan salah satu format: <code>Bahasa Arab & Fiqih</code>, <code>Informatika, IPA</code>, <code>Fiqih / Akidah Akhlak / SKI</code>, atau <code>Semua Mapel</code>.</span></p>
+              <p class="text-muted small">1 File Excel (<code>.xlsx</code> / <code>.csv</code>) sekaligus membuat kartu login &amp; akses <strong>Multi-Guru Cloud</strong>: <strong>No</strong>, <strong>Nama Guru (Gelar Opsional)</strong>, <strong>Mata Pelajaran</strong>, <strong>Username Login</strong>, <strong>Kata Sandi</strong>, <strong>Email Gmail Pribadi</strong>, dan <strong>Link Rekap Nilai</strong>.<br><span class="text-info fw-semibold">*Mengisi <strong>Email Gmail Pribadi</strong> otomatis mendaftarkan guru ke Portal Multi-Guru (data materi, tugas, &amp; nilai terpisah per akun) saat Admin Google terhubung.</span></p>
 
               <!-- Download Template Button -->
               <div class="d-flex justify-content-between align-items-center mb-2">
@@ -1128,7 +1128,7 @@
               <div id="excelTeacherDropZone" class="upload-excel-box mb-3 border-info" style="background-color: #f0f9ff; border-color: #0ea5e9;" onclick="document.getElementById('excelTeacherFileInput').click()">
                 <i class="bi bi-cloud-arrow-up-fill text-info fs-1"></i>
                 <h6 class="fw-bold text-dark mt-2 mb-1" id="excelTeacherUploadTitle">Pilih / Tarik File Excel Guru (.xlsx / .csv)</h6>
-                <p class="text-muted fs-7 mb-0" id="excelTeacherUploadDesc">Klik atau tarik &amp; lepas file Excel khusus akun Guru &amp; Pengajar</p>
+                <p class="text-muted fs-7 mb-0" id="excelTeacherUploadDesc">Klik atau tarik &amp; lepas file Excel Guru (otomatis aktifkan akun &amp; email Multi-Guru)</p>
                 <input type="file" id="excelTeacherFileInput" accept=".xlsx, .xls, .csv" class="d-none">
               </div>
 
@@ -1137,7 +1137,7 @@
                 <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none text-info fw-bold" onclick="loadSampleTeacherData()">Isi Contoh Data Guru</button>
               </div>
 
-              <textarea id="manualTeacherInput" class="form-control mb-3 fs-7" rows="6" placeholder="1, Ust. Ahmad Fauzi S.Pd., Bahasa Arab & Fiqih, ahmad_fauzi, guru2026, https://docs.google.com/spreadsheets/...&#10;2, Darmansyah, Informatika, IPA, darmansyah, guru2026, https://...&#10;3, Ustadzah Siti Aminah S.Ag., Fiqih / Akidah Akhlak / SKI, siti_aminah, guru2026, https://..."></textarea>
+              <textarea id="manualTeacherInput" class="form-control mb-3 fs-7" rows="6" placeholder="1, Ust. Ahmad Fauzi S.Pd., Bahasa Arab &amp; Fiqih, ahmad_fauzi, guru2026, ahmadfauzi.mts@gmail.com&#10;2, Darmansyah, Informatika &amp; IPA, darmansyah, guru2026, darmansyah.mts@gmail.com&#10;3, Ustadzah Siti Aminah S.Ag., Fiqih / Akidah Akhlak / SKI, siti_aminah, guru2026, sitiaminah.mts@gmail.com"></textarea>
 
               <button id="processTeacherDataBtn" class="btn btn-info text-white w-100 py-2 fw-bold d-flex align-items-center justify-content-center gap-2 shadow-sm">
                 <i class="bi bi-person-plus-fill fs-5"></i>
@@ -1152,7 +1152,7 @@
               <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
                 <div>
                   <h5 class="fw-bold mb-0 text-dark"><i class="bi bi-person-check-fill text-info me-2"></i>Daftar Akun Guru Hasil Impor</h5>
-                  <p class="text-muted small mb-0">Akun guru memiliki hak akses khusus untuk membaca semua buku pelajaran.</p>
+                  <p class="text-muted small mb-0">Akun guru memiliki akses membaca buku &amp; kelola Portal Multi-Guru jika Email Gmail diisi.</p>
                 </div>
                 <div class="d-flex align-items-center gap-2">
                   <button id="toggleTeachersVisibilityBtn" type="button" class="btn btn-outline-secondary btn-sm fw-bold" onclick="toggleTeachersVisibility()" title="Tampilkan atau sembunyikan daftar guru">
@@ -1171,12 +1171,14 @@
                       <th>Mata Pelajaran</th>
                       <th>Username Login</th>
                       <th>Kata Sandi</th>
+                      <th>Email Gmail (Multi-Guru)</th>
+                      <th>Rekap</th>
                       <th class="text-end">Aksi</th>
                     </tr>
                   </thead>
                   <tbody id="teacherTableBody">
                     <tr>
-                      <td colspan="6" class="text-center text-muted py-4">Belum ada data guru diimpor. Silakan unggah file Excel Guru di sebelah kiri.</td>
+                      <td colspan="8" class="text-center text-muted py-4">Belum ada data guru diimpor. Silakan unggah file Excel Guru di sebelah kiri.</td>
                     </tr>
                   </tbody>
                 </table>
@@ -5120,16 +5122,16 @@ Video: Materi Nahwu Dasar Kelas VIII\tNahwu\tVIII\tGuru MTs Al-Khairaat Bunyu\th
     function downloadStudentTemplateExcel() {
       console.log("downloadStudentTemplateExcel triggered");
       const templateData = [
-        { "No": 1, "Nama Siswa": "AQEELA ZAHRATUSSYIFA", "Jenjang Kelas": "Kelas VIII", "Kata Sandi": "2026" },
-        { "No": 2, "Nama Siswa": "BRAYN NUR", "Jenjang Kelas": "Kelas VIII", "Kata Sandi": "siswa123" },
-        { "No": 3, "Nama Siswa": "ALGEZI ACHMAD GIFAHRI", "Jenjang Kelas": "Kelas IX", "Kata Sandi": "lulus2025" }
+        { "No": 1, "Nama Siswa": "AQEELA ZAHRATUSSYIFA", "Jenjang Kelas": "Kelas VIII", "Kata Sandi": "2026", "Email Akun Bersama": "kelas8.mtsalkhairaat@gmail.com", "Sandi Akun Bersama": "MtsAlkhairaat2026" },
+        { "No": 2, "Nama Siswa": "BRAYN NUR", "Jenjang Kelas": "Kelas VII", "Kata Sandi": "2027", "Email Akun Bersama": "kelas7.mtsalkhairaat@gmail.com", "Sandi Akun Bersama": "MtsAlkhairaat2026" },
+        { "No": 3, "Nama Siswa": "ALGEZI ACHMAD GIFAHRI", "Jenjang Kelas": "Kelas IX", "Kata Sandi": "2025", "Email Akun Bersama": "kelas9.mtsalkhairaat@gmail.com", "Sandi Akun Bersama": "MtsAlkhairaat2026" }
       ];
 
       const csvRows = [
-        ["No", "Nama Siswa", "Jenjang Kelas", "Kata Sandi"],
-        [1, "AQEELA ZAHRATUSSYIFA", "Kelas VIII", "2026"],
-        [2, "BRAYN NUR", "Kelas VIII", "siswa123"],
-        [3, "ALGEZI ACHMAD GIFAHRI", "Kelas IX", "lulus2025"]
+        ["No", "Nama Siswa", "Jenjang Kelas", "Kata Sandi", "Email Akun Bersama", "Sandi Akun Bersama"],
+        [1, "AQEELA ZAHRATUSSYIFA", "Kelas VIII", "2026", "kelas8.mtsalkhairaat@gmail.com", "MtsAlkhairaat2026"],
+        [2, "BRAYN NUR", "Kelas VII", "2027", "kelas7.mtsalkhairaat@gmail.com", "MtsAlkhairaat2026"],
+        [3, "ALGEZI ACHMAD GIFAHRI", "Kelas IX", "2025", "kelas9.mtsalkhairaat@gmail.com", "MtsAlkhairaat2026"]
       ];
 
       if (typeof XLSX !== 'undefined' && XLSX.utils) {
@@ -5149,18 +5151,18 @@ Video: Materi Nahwu Dasar Kelas VIII\tNahwu\tVIII\tGuru MTs Al-Khairaat Bunyu\th
     function downloadTeacherTemplateExcel() {
       console.log("downloadTeacherTemplateExcel triggered");
       const templateData = [
-        { "No": 1, "Nama Guru (Gelar Opsional)": "Ust. Ahmad Fauzi, S.Pd.", "Mata Pelajaran": "Bahasa Arab & Fiqih", "Username Login": "ahmad_fauzi", "Kata Sandi": "guru2026", "Link Rekap Nilai": "https://docs.google.com/spreadsheets/d/link-excel-anda" },
-        { "No": 2, "Nama Guru (Gelar Opsional)": "Darmansyah", "Mata Pelajaran": "Informatika, IPA", "Username Login": "darmansyah", "Kata Sandi": "guru2026", "Link Rekap Nilai": "" },
-        { "No": 3, "Nama Guru (Gelar Opsional)": "Ustadzah Siti Aminah, S.Ag.", "Mata Pelajaran": "Fiqih / Akidah Akhlak / SKI", "Username Login": "siti_aminah", "Kata Sandi": "guru2026", "Link Rekap Nilai": "" },
-        { "No": 4, "Nama Guru (Gelar Opsional)": "Budi Santoso", "Mata Pelajaran": "Semua Mapel", "Username Login": "budi_santoso", "Kata Sandi": "guru2026", "Link Rekap Nilai": "" }
+        { "No": 1, "Nama Guru (Gelar Opsional)": "Ust. Ahmad Fauzi, S.Pd.", "Mata Pelajaran": "Bahasa Arab & Fiqih", "Username Login": "ahmad_fauzi", "Kata Sandi": "guru2026", "Email Gmail Pribadi": "ahmadfauzi.mts@gmail.com", "Link Rekap Nilai": "https://docs.google.com/spreadsheets/d/link-excel-anda" },
+        { "No": 2, "Nama Guru (Gelar Opsional)": "Darmansyah", "Mata Pelajaran": "Informatika, IPA", "Username Login": "darmansyah", "Kata Sandi": "guru2026", "Email Gmail Pribadi": "darmansyah.mts@gmail.com", "Link Rekap Nilai": "" },
+        { "No": 3, "Nama Guru (Gelar Opsional)": "Ustadzah Siti Aminah, S.Ag.", "Mata Pelajaran": "Fiqih / Akidah Akhlak / SKI", "Username Login": "siti_aminah", "Kata Sandi": "guru2026", "Email Gmail Pribadi": "sitiaminah.mts@gmail.com", "Link Rekap Nilai": "" },
+        { "No": 4, "Nama Guru (Gelar Opsional)": "Budi Santoso", "Mata Pelajaran": "Semua Mapel", "Username Login": "budi_santoso", "Kata Sandi": "guru2026", "Email Gmail Pribadi": "budisantoso.mts@gmail.com", "Link Rekap Nilai": "" }
       ];
 
       const csvRows = [
-        ["No", "Nama Guru (Gelar Opsional)", "Mata Pelajaran", "Username Login", "Kata Sandi", "Link Rekap Nilai"],
-        [1, "Ust. Ahmad Fauzi, S.Pd.", "Bahasa Arab & Fiqih", "ahmad_fauzi", "guru2026", "https://docs.google.com/spreadsheets/d/link-excel-anda"],
-        [2, "Darmansyah", "Informatika, IPA", "darmansyah", "guru2026", ""],
-        [3, "Ustadzah Siti Aminah, S.Ag.", "Fiqih / Akidah Akhlak / SKI", "siti_aminah", "guru2026", ""],
-        [4, "Budi Santoso", "Semua Mapel", "budi_santoso", "guru2026", ""]
+        ["No", "Nama Guru (Gelar Opsional)", "Mata Pelajaran", "Username Login", "Kata Sandi", "Email Gmail Pribadi", "Link Rekap Nilai"],
+        [1, "Ust. Ahmad Fauzi, S.Pd.", "Bahasa Arab & Fiqih", "ahmad_fauzi", "guru2026", "ahmadfauzi.mts@gmail.com", "https://docs.google.com/spreadsheets/d/link-excel-anda"],
+        [2, "Darmansyah", "Informatika, IPA", "darmansyah", "guru2026", "darmansyah.mts@gmail.com", ""],
+        [3, "Ustadzah Siti Aminah, S.Ag.", "Fiqih / Akidah Akhlak / SKI", "siti_aminah", "guru2026", "sitiaminah.mts@gmail.com", ""],
+        [4, "Budi Santoso", "Semua Mapel", "budi_santoso", "guru2026", "budisantoso.mts@gmail.com", ""]
       ];
 
       if (typeof XLSX !== 'undefined' && XLSX.utils) {
@@ -5337,44 +5339,109 @@ Video: Materi Nahwu Dasar Kelas VIII\tNahwu\tVIII\tGuru MTs Al-Khairaat Bunyu\th
       return { merged, addedCount, updatedCount, skippedCount };
     }
 
+    function isLikelyEmailToken(val) {
+      return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(val || '').trim());
+    }
+
     function processStudentList(rows) {
       const incomingStudents = [];
-      rows.forEach((row) => {
+      const extractedClassAccountsMap = new Map();
+      let colMap = null;
+
+      rows.forEach((row, rowIdx) => {
         let name = '';
+        let usernameRaw = '';
         let gradeRaw = '';
         let customPass = '';
+        let sharedEmailRaw = '';
+        let sharedPassRaw = '';
 
         if (Array.isArray(row)) {
-          const col0 = (row[0] || '').toString().trim();
-          const col1 = (row[1] || '').toString().trim();
-          const col2 = (row[2] || '').toString().trim();
-          const col3 = (row[3] || '').toString().trim();
+          const cells = row.map(c => (c === null || c === undefined ? '' : String(c).trim()));
+          const nonEmpty = cells.filter(c => c !== '');
+          if (nonEmpty.length === 0) return;
 
-          if (col0.toLowerCase() === 'no' || col1.toLowerCase() === 'nama' || col1.toLowerCase() === 'nama siswa') {
-            return; // Skip Header
+          const lowerCells = cells.map(c => c.toLowerCase());
+          const looksLikeHeader =
+            rowIdx === 0 &&
+            (lowerCells[0] === 'no' ||
+             lowerCells[0] === 'nomor' ||
+             lowerCells.some(c => c === 'nama' || c === 'nama siswa' || c === 'jenjang kelas' || c === 'email akun bersama'));
+
+          if (looksLikeHeader) {
+            colMap = {
+              nameIdx: lowerCells.findIndex(c => c === 'nama' || c === 'nama siswa'),
+              userIdx: lowerCells.findIndex(c => c === 'username' || c === 'nama login' || c === 'username login'),
+              gradeIdx: lowerCells.findIndex(c => c.includes('kelas') || c.includes('jenjang')),
+              passIdx: lowerCells.findIndex(c => (c.includes('sandi') || c.includes('password') || c === 'pass') && !c.includes('bersama')),
+              sharedEmailIdx: lowerCells.findIndex(c => c.includes('email') || c.includes('akun bersama') || c.includes('google')),
+              sharedPassIdx: lowerCells.findIndex(c => (c.includes('sandi') || c.includes('password')) && c.includes('bersama'))
+            };
+            return;
           }
 
-          if (!isNaN(parseInt(col0)) && col1.length > 0) {
-            name = col1;
-            gradeRaw = col2 || 'Kelas VII';
-            customPass = col3;
+          if (colMap) {
+            name = colMap.nameIdx >= 0 ? (cells[colMap.nameIdx] || '') : (cells[1] || cells[0] || '');
+            usernameRaw = colMap.userIdx >= 0 ? (cells[colMap.userIdx] || '') : '';
+            gradeRaw = colMap.gradeIdx >= 0 ? (cells[colMap.gradeIdx] || '') : (cells[2] || 'Kelas VII');
+            customPass = colMap.passIdx >= 0 ? (cells[colMap.passIdx] || '') : (cells[3] || '');
+            sharedEmailRaw = colMap.sharedEmailIdx >= 0 ? (cells[colMap.sharedEmailIdx] || '') : '';
+            sharedPassRaw = colMap.sharedPassIdx >= 0 ? (cells[colMap.sharedPassIdx] || '') : '';
           } else {
-            name = col0;
-            gradeRaw = col1 || 'Kelas VII';
-            customPass = col2;
+            const emailIdx = cells.findIndex(c => isLikelyEmailToken(c));
+            if (emailIdx >= 0) {
+              sharedEmailRaw = cells[emailIdx];
+              const nextCell = cells[emailIdx + 1] || '';
+              if (nextCell && !isLikelyEmailToken(nextCell)) {
+                sharedPassRaw = nextCell;
+              }
+            }
+            const baseCells = emailIdx >= 0 ? cells.slice(0, emailIdx) : cells;
+            const col0 = baseCells[0] || '';
+            const col1 = baseCells[1] || '';
+            const col2 = baseCells[2] || '';
+            const col3 = baseCells[3] || '';
+
+            if (col0.toLowerCase() === 'no' || col1.toLowerCase() === 'nama' || col1.toLowerCase() === 'nama siswa') {
+              return; // Skip Header
+            }
+
+            if (/^\d+\.?$/.test(col0) && col1.length > 0) {
+              name = col1;
+              gradeRaw = col2 || 'Kelas VII';
+              customPass = col3;
+            } else {
+              name = col0;
+              gradeRaw = col1 || 'Kelas VII';
+              customPass = col2;
+            }
           }
-        } else if (typeof row === 'object') {
+        } else if (typeof row === 'object' && row !== null) {
           name = row['Nama'] || row['NAMA'] || row['Nama Siswa'] || row['nama'] || Object.values(row)[1] || Object.values(row)[0] || '';
-          gradeRaw = row['Kelas'] || row['KELAS'] || row['Jenjang'] || Object.values(row)[2] || Object.values(row)[1] || 'Kelas VII';
+          usernameRaw = row['Username Login'] || row['Username'] || row['Nama Login'] || '';
+          gradeRaw = row['Jenjang Kelas'] || row['Kelas'] || row['KELAS'] || row['Jenjang'] || Object.values(row)[2] || Object.values(row)[1] || 'Kelas VII';
           customPass = row['Kata Sandi'] || row['KATA SANDI'] || row['Password'] || row['Sandi'] || Object.values(row)[3] || '';
+          sharedEmailRaw = row['Email Akun Bersama'] || row['Akun Bersama'] || row['Email Google Bersama'] || row['Email'] || '';
+          sharedPassRaw = row['Sandi Akun Bersama'] || row['Password Akun Bersama'] || '';
         }
 
-        if (name && name.toString().trim() !== '' && name.toString().toLowerCase() !== 'nama') {
+        if (name && name.toString().trim() !== '' && name.toString().toLowerCase() !== 'nama' && name.toString().toLowerCase() !== 'nama siswa') {
           const cleanName = name.toString().trim();
           const cleanGrade = normalizeGrade(gradeRaw);
           const hasCustomPass = Boolean(customPass && customPass.toString().trim() !== '');
           const password = hasCustomPass ? customPass.toString().trim() : getPasswordForGrade(cleanGrade);
-          const username = cleanName;
+          const username = (usernameRaw && usernameRaw.toString().trim() !== '') ? usernameRaw.toString().trim() : cleanName;
+          const cleanSharedEmail = isLikelyEmailToken(sharedEmailRaw) ? sharedEmailRaw.toString().trim().toLowerCase() : '';
+          const cleanSharedPass = (sharedPassRaw || '').toString().trim();
+
+          if (cleanSharedEmail) {
+            const prevEntry = extractedClassAccountsMap.get(cleanGrade) || { gradeClass: cleanGrade, email: cleanSharedEmail, password: '' };
+            extractedClassAccountsMap.set(cleanGrade, {
+              gradeClass: cleanGrade,
+              email: cleanSharedEmail,
+              password: cleanSharedPass || prevEntry.password
+            });
+          }
 
           const newStudent = {
             id: "stu_" + cleanName.toLowerCase().replace(/[^a-z0-9]/g, "_") + "_" + Math.floor(Math.random() * 1000),
@@ -5384,6 +5451,7 @@ Video: Materi Nahwu Dasar Kelas VIII\tNahwu\tVIII\tGuru MTs Al-Khairaat Bunyu\th
             role: "STUDENT",
             username: username,
             password: password,
+            ...(cleanSharedEmail ? { sharedEmail: cleanSharedEmail } : {}),
             _hasCustomPass: hasCustomPass
           };
           explicitlyDeletedStudentIds.delete(newStudent.id);
@@ -5416,12 +5484,21 @@ Video: Materi Nahwu Dasar Kelas VIII\tNahwu\tVIII\tGuru MTs Al-Khairaat Bunyu\th
       renderStudentTable();
       saveStudentsToStorage();
 
+      const extractedClassList = Array.from(extractedClassAccountsMap.values());
+      if (extractedClassList.length > 0) {
+        window.__pendingExtractedClassAccounts = extractedClassList;
+        if (typeof window.cloudAdminSyncExtractedClassAccounts === 'function') {
+          window.cloudAdminSyncExtractedClassAccounts(extractedClassList);
+        }
+      }
+
       return {
         addedCount: mergeResult.addedCount,
         updatedCount: mergeResult.updatedCount,
         skippedCount: mergeResult.skippedCount,
         processedCount: incomingStudents.length,
-        totalCount: importedStudents.length
+        totalCount: importedStudents.length,
+        classAccountsExtracted: extractedClassList
       };
     }
 
@@ -5695,12 +5772,16 @@ Video: Materi Nahwu Dasar Kelas VIII\tNahwu\tVIII\tGuru MTs Al-Khairaat Bunyu\th
           const result = processStudentList(jsonRows);
           const counts = getStudentGradeCounts();
           document.getElementById('excelUploadDesc').textContent = `Total ${counts.all} siswa (VII: ${counts.vii}, VIII: ${counts.viii}, IX: ${counts.ix})`;
+          const classNote = (result.classAccountsExtracted && result.classAccountsExtracted.length > 0)
+            ? `\n• Akun Bersama Kelas terdeteksi (${result.classAccountsExtracted.map(c => `${c.gradeClass}: ${c.email}`).join(', ')}) dan otomatis disinkronkan ke Cloud jika Google Admin aktif.`
+            : '';
           alert(
             `✅ Impor dari "${file.name}" selesai!\n` +
             `• Siswa baru ditambahkan: ${result.addedCount}\n` +
             (result.updatedCount > 0 ? `• Sandi diperbarui: ${result.updatedCount}\n` : '') +
             (result.skippedCount > 0 ? `• Siswa lama tetap terjaga: ${result.skippedCount}\n` : '') +
-            `• Total keseluruhan: ${counts.all} siswa (VII: ${counts.vii} | VIII: ${counts.viii} | IX: ${counts.ix})`
+            `• Total keseluruhan: ${counts.all} siswa (VII: ${counts.vii} | VIII: ${counts.viii} | IX: ${counts.ix})` +
+            classNote
           );
         } catch (err) {
           alert('Gagal membaca file Excel: ' + err.message);
@@ -5741,11 +5822,15 @@ Video: Materi Nahwu Dasar Kelas VIII\tNahwu\tVIII\tGuru MTs Al-Khairaat Bunyu\th
           const result = processStudentList(rows);
           const counts = getStudentGradeCounts();
           document.getElementById('manualStudentInput').value = '';
+          const classNote = (result.classAccountsExtracted && result.classAccountsExtracted.length > 0)
+            ? `\n• Akun Bersama Kelas terdeteksi (${result.classAccountsExtracted.map(c => `${c.gradeClass}: ${c.email}`).join(', ')}) dan otomatis disinkronkan ke Cloud jika Google Admin aktif.`
+            : '';
           alert(
             `✅ Data siswa berhasil ditambahkan & diurutkan sesuai abjad per jenjang!\n` +
             `• Siswa baru ditambahkan: ${result.addedCount}\n` +
             (result.updatedCount > 0 ? `• Sandi diperbarui: ${result.updatedCount}\n` : '') +
-            `• Total keseluruhan: ${counts.all} siswa (VII: ${counts.vii} | VIII: ${counts.viii} | IX: ${counts.ix})`
+            `• Total keseluruhan: ${counts.all} siswa (VII: ${counts.vii} | VIII: ${counts.viii} | IX: ${counts.ix})` +
+            classNote
           );
         }
       });
@@ -5753,14 +5838,14 @@ Video: Materi Nahwu Dasar Kelas VIII\tNahwu\tVIII\tGuru MTs Al-Khairaat Bunyu\th
 
     function loadSampleStudentData() {
       document.getElementById('manualStudentInput').value = 
-`AQEELA ZAHRATUSSYIFA, VIII, pass2026
-BRAYN NUR, VII, brayn77
-EVAN SYAHPUTRA, VIII, evan_oke
-HAZRAH NUR FATIYAH, VII, hazrah123
-MUHAMMAD FADHIL PRASETYA, VIII, fadhil_m3
-ALGEZI ACHMAD GIFAHRI, IX, algezi99
-ASHILAH AZZARAH, IX, ashi_2025
-M DARMA, IX, darma_jaya`;
+`AQEELA ZAHRATUSSYIFA, VIII, 2026, kelas8.mtsalkhairaat@gmail.com
+BRAYN NUR, VII, 2027, kelas7.mtsalkhairaat@gmail.com
+EVAN SYAHPUTRA, VIII, 2026, kelas8.mtsalkhairaat@gmail.com
+HAZRAH NUR FATIYAH, VII, 2027, kelas7.mtsalkhairaat@gmail.com
+MUHAMMAD FADHIL PRASETYA, VIII, 2026, kelas8.mtsalkhairaat@gmail.com
+ALGEZI ACHMAD GIFAHRI, IX, 2025, kelas9.mtsalkhairaat@gmail.com
+ASHILAH AZZARAH, IX, 2025, kelas9.mtsalkhairaat@gmail.com
+M DARMA, IX, 2025, kelas9.mtsalkhairaat@gmail.com`;
     }
 
     // =====================================
@@ -5781,73 +5866,112 @@ M DARMA, IX, darma_jaya`;
 
     function processTeacherList(rows) {
       importedTeachers = [];
-      rows.forEach((row) => {
+      let tColMap = null;
+
+      rows.forEach((row, rowIdx) => {
         let name = '';
         let subject = '';
         let username = '';
         let password = '';
+        let email = '';
         let rekapUrl = '';
 
         if (Array.isArray(row)) {
-          const cleanRow = row.map(c => (c || '').toString().trim()).filter(c => c !== '');
+          const rawCells = row.map(c => (c === null || c === undefined ? '' : String(c).trim()));
+          const cleanRow = rawCells.filter(c => c !== '');
           if (cleanRow.length === 0) return;
 
+          const lowerCells = rawCells.map(c => c.toLowerCase());
           const firstCol = cleanRow[0] || '';
-          if (firstCol.toLowerCase() === 'no' || firstCol.toLowerCase().includes('nama') || firstCol.toLowerCase() === 'nomor') {
-            return; // Skip Header
+          const isHeaderRow =
+            firstCol.toLowerCase() === 'no' ||
+            firstCol.toLowerCase() === 'nomor' ||
+            firstCol.toLowerCase().includes('nama guru') ||
+            (rowIdx === 0 && lowerCells.some(c => c.includes('mata pelajaran') || c.includes('username')));
+
+          if (isHeaderRow) {
+            tColMap = {
+              nameIdx: lowerCells.findIndex(c => c.includes('nama guru') || c === 'nama'),
+              subjectIdx: lowerCells.findIndex(c => c.includes('mapel') || c.includes('pelajaran')),
+              userIdx: lowerCells.findIndex(c => c.includes('username') || c.includes('nama login')),
+              passIdx: lowerCells.findIndex(c => c.includes('sandi') || c.includes('password') || c === 'pass'),
+              emailIdx: lowerCells.findIndex(c => c.includes('email') || c.includes('gmail')),
+              rekapIdx: lowerCells.findIndex(c => c.includes('rekap') || c.includes('sheet') || c.includes('link'))
+            };
+            return;
           }
 
-          let rem = [...cleanRow];
-          if (/^\d+\.?$/.test(rem[0])) {
-            rem.shift(); // Remove row number
-          }
-          if (rem.length === 0) return;
-
-          let teacherName = rem[0];
-          rem.shift();
-
-          if (rem.length > 0 && isAcademicDegreeToken(rem[0])) {
-            teacherName += ', ' + rem[0];
-            rem.shift();
-          }
-
-          if (rem.length >= 4) {
-            rekapUrl = rem.pop();
-            password = rem.pop();
-            username = rem.pop();
-            subject = rem.join(', ');
-          } else if (rem.length === 3) {
-            password = rem.pop();
-            username = rem.pop();
-            subject = rem.join(', ');
-          } else if (rem.length === 2) {
-            subject = rem[0];
-            username = rem[1];
-            password = 'guru2026';
-          } else if (rem.length === 1) {
-            subject = rem[0];
-            username = teacherName.toLowerCase().replace(/[^a-z0-9]/g, '_');
-            password = 'guru2026';
+          if (tColMap && tColMap.nameIdx >= 0) {
+            name = rawCells[tColMap.nameIdx] || '';
+            subject = tColMap.subjectIdx >= 0 ? (rawCells[tColMap.subjectIdx] || '') : '';
+            username = tColMap.userIdx >= 0 ? (rawCells[tColMap.userIdx] || '') : '';
+            password = tColMap.passIdx >= 0 ? (rawCells[tColMap.passIdx] || '') : '';
+            email = tColMap.emailIdx >= 0 ? (rawCells[tColMap.emailIdx] || '') : '';
+            rekapUrl = tColMap.rekapIdx >= 0 ? (rawCells[tColMap.rekapIdx] || '') : '';
           } else {
-            subject = 'Semua Mapel';
-            username = teacherName.toLowerCase().replace(/[^a-z0-9]/g, '_');
-            password = 'guru2026';
-          }
+            let rem = [...cleanRow];
+            if (/^\d+\.?$/.test(rem[0])) {
+              rem.shift(); // Remove row number
+            }
+            if (rem.length === 0) return;
 
-          name = teacherName;
-        } else if (typeof row === 'object') {
+            // Smartly extract any Email and URL tokens regardless of column position
+            const filteredRem = [];
+            rem.forEach(token => {
+              if (!email && isLikelyEmailToken(token)) {
+                email = token.toLowerCase();
+              } else if (!rekapUrl && /^https?:\/\//i.test(token)) {
+                rekapUrl = token;
+              } else {
+                filteredRem.push(token);
+              }
+            });
+            rem = filteredRem;
+            if (rem.length === 0) return;
+
+            let teacherName = rem[0];
+            rem.shift();
+
+            if (rem.length > 0 && isAcademicDegreeToken(rem[0])) {
+              teacherName += ', ' + rem[0];
+              rem.shift();
+            }
+
+            if (rem.length >= 3) {
+              password = rem.pop();
+              username = rem.pop();
+              subject = rem.join(', ');
+            } else if (rem.length === 2) {
+              subject = rem[0];
+              username = rem[1];
+              password = 'guru2026';
+            } else if (rem.length === 1) {
+              subject = rem[0];
+              username = teacherName.toLowerCase().replace(/[^a-z0-9]/g, '_');
+              password = 'guru2026';
+            } else {
+              subject = 'Semua Mapel';
+              username = teacherName.toLowerCase().replace(/[^a-z0-9]/g, '_');
+              password = 'guru2026';
+            }
+
+            name = teacherName;
+          }
+        } else if (typeof row === 'object' && row !== null) {
           name = row['Nama Guru (Gelar Opsional)'] || row['Nama Guru & Gelar'] || row['Nama Guru'] || row['Nama'] || row['NAMA'] || Object.values(row)[1] || Object.values(row)[0] || '';
           subject = row['Mata Pelajaran'] || row['Mapel'] || row['Pelajaran'] || Object.values(row)[2] || 'Semua Mapel';
           username = row['Username Login'] || row['Username'] || row['Nama Login'] || name;
           password = row['Kata Sandi'] || row['Password'] || row['Pass'] || 'guru2026';
-          rekapUrl = row['Link Rekap Nilai'] || row['Rekap Nilai'] || row['Sheet Nilai'] || Object.values(row)[5] || '';
+          email = row['Email Gmail Pribadi'] || row['Email Multi-Guru'] || row['Email Gmail'] || row['Email'] || '';
+          rekapUrl = row['Link Rekap Nilai'] || row['Rekap Nilai'] || row['Sheet Nilai'] || '';
         }
 
         if (name && name.toString().trim() !== '' && !name.toString().toLowerCase().includes('nama guru')) {
           const cleanName = name.toString().trim();
-          const cleanSubject = subject.toString().trim() || 'Semua Mapel';
-          const cleanUsername = (username.toString().trim() || cleanName.toLowerCase().replace(/[^a-z0-9]/g, '_')).toLowerCase().replace(/\s+/g, '_');
-          const cleanPassword = password.toString().trim() || 'guru2026';
+          const cleanSubject = (subject || '').toString().trim() || 'Semua Mapel';
+          const cleanUsername = ((username || '').toString().trim() || cleanName.toLowerCase().replace(/[^a-z0-9]/g, '_')).toLowerCase().replace(/\s+/g, '_');
+          const cleanPassword = (password || '').toString().trim() || 'guru2026';
+          const cleanEmail = isLikelyEmailToken(email) ? email.toString().trim().toLowerCase() : '';
 
           importedTeachers.push({
             id: "tch_" + cleanUsername + "_" + Math.floor(Math.random() * 1000),
@@ -5857,8 +5981,9 @@ M DARMA, IX, darma_jaya`;
             kelas: "Mapel: " + cleanSubject,
             role: "TEACHER",
             subject: cleanSubject,
+            email: cleanEmail,
             password: cleanPassword,
-            rekapUrl: rekapUrl.toString().trim()
+            rekapUrl: (rekapUrl || '').toString().trim()
           });
         }
       });
@@ -5867,6 +5992,19 @@ M DARMA, IX, darma_jaya`;
       try { localStorage.setItem('guru_teachers_hidden', 'false'); } catch (_) {}
       renderTeacherTable();
       saveTeachersToStorage();
+
+      const multiTeachersPayload = importedTeachers.filter(t => t.email && t.email.includes('@'));
+      if (multiTeachersPayload.length > 0) {
+        window.__pendingImportedMultiTeachers = multiTeachersPayload;
+        if (typeof window.cloudAdminSyncImportedMultiTeachers === 'function') {
+          window.cloudAdminSyncImportedMultiTeachers(multiTeachersPayload);
+        }
+      }
+
+      return {
+        totalCount: importedTeachers.length,
+        multiGuruEmailCount: multiTeachersPayload.length
+      };
     }
 
     function deleteTeacher(index) {
@@ -5895,7 +6033,7 @@ M DARMA, IX, darma_jaya`;
       teacherTableBody.innerHTML = '';
 
       if (importedTeachers.length === 0) {
-        teacherTableBody.innerHTML = `<tr><td colspan="7" class="text-center text-muted py-4">Belum ada data guru diimpor. Silakan unggah file Excel Guru di sebelah kiri.</td></tr>`;
+        teacherTableBody.innerHTML = `<tr><td colspan="8" class="text-center text-muted py-4">Belum ada data guru diimpor. Silakan unggah file Excel Guru di sebelah kiri.</td></tr>`;
         return;
       }
 
@@ -5905,7 +6043,7 @@ M DARMA, IX, darma_jaya`;
           : '';
         teacherTableBody.innerHTML = `
           <tr>
-            <td colspan="7" class="text-center py-4 bg-light">
+            <td colspan="8" class="text-center py-4 bg-light">
               <div class="text-info-emphasis fw-bold mb-1">
                 <i class="bi bi-eye-slash-fill me-1"></i> Data Akun Guru Disembunyikan (${importedTeachers.length} Guru Tersimpan Aman) ${pinHint}
               </div>
@@ -5923,12 +6061,13 @@ M DARMA, IX, darma_jaya`;
         const tr = document.createElement('tr');
         tr.innerHTML = `
           <td>${tch.no}</td>
-          <td class="fw-semibold text-dark">${tch.nama}</td>
-          <td><span class="badge bg-info-subtle text-info-emphasis fw-bold">${tch.subject || tch.kelas}</span></td>
-          <td><code>${tch.username}</code></td>
-          <td><span class="badge bg-success font-monospace fs-7">${tch.password}</span></td>
+          <td class="fw-semibold text-dark">${escapeStudentHtml(tch.nama)}</td>
+          <td><span class="badge bg-info-subtle text-info-emphasis fw-bold">${escapeStudentHtml(tch.subject || tch.kelas)}</span></td>
+          <td><code>${escapeStudentHtml(tch.username)}</code></td>
+          <td><span class="badge bg-success font-monospace fs-7">${escapeStudentHtml(tch.password)}</span></td>
+          <td>${tch.email ? `<span class="badge bg-primary-subtle text-primary-emphasis"><i class="bi bi-envelope-check me-1"></i>${escapeStudentHtml(tch.email)}</span>` : '<span class="text-muted fs-9">-</span>'}</td>
           <td>
-            ${tch.rekapUrl ? `<a href="${tch.rekapUrl}" target="_blank" class="btn btn-sm btn-outline-success py-0 px-2" title="Buka Excel Nilai"><i class="bi bi-file-earmark-spreadsheet"></i></a>` : `<span class="text-muted fs-9">Kosong</span>`}
+            ${tch.rekapUrl ? `<a href="${escapeStudentHtml(tch.rekapUrl)}" target="_blank" class="btn btn-sm btn-outline-success py-0 px-2" title="Buka Excel Nilai"><i class="bi bi-file-earmark-spreadsheet"></i></a>` : `<span class="text-muted fs-9">Kosong</span>`}
           </td>
           <td class="text-end">
             <button class="btn btn-outline-danger btn-sm py-0 px-2" onclick="deleteTeacher(${index})" title="Hapus Akun Guru">
@@ -5956,9 +6095,12 @@ M DARMA, IX, darma_jaya`;
           const worksheet = workbook.Sheets[firstSheetName];
           const jsonRows = XLSX.utils.sheet_to_json(worksheet, { header: 1 });
 
-          processTeacherList(jsonRows);
-          document.getElementById('excelTeacherUploadDesc').textContent = `Berhasil membaca ${importedTeachers.length} data guru!`;
-          alert(`✅ Berhasil mengimpor ${importedTeachers.length} akun guru dari file Excel "${file.name}"!`);
+          const tRes = processTeacherList(jsonRows);
+          document.getElementById('excelTeacherUploadDesc').textContent = `Berhasil membaca ${tRes.totalCount} data guru (${tRes.multiGuruEmailCount} email Multi-Guru)!`;
+          const emailNote = tRes.multiGuruEmailCount > 0
+            ? `\n• ${tRes.multiGuruEmailCount} email Gmail guru otomatis didaftarkan ke Portal Multi-Guru (jika Google Admin terhubung).`
+            : '';
+          alert(`✅ Berhasil mengimpor ${tRes.totalCount} akun guru dari file Excel "${file.name}"!` + emailNote);
         } catch (err) {
           alert('Gagal membaca file Excel Guru: ' + err.message);
         } finally {
@@ -6134,18 +6276,21 @@ M DARMA, IX, darma_jaya`;
             if (line.includes('|')) return line.split('|');
             return line.split(',');
           });
-          processTeacherList(rows);
-          alert(`✅ Berhasil memproses ${importedTeachers.length} akun guru!`);
+          const tRes = processTeacherList(rows);
+          const emailNote = tRes.multiGuruEmailCount > 0
+            ? `\n• ${tRes.multiGuruEmailCount} email Gmail guru otomatis didaftarkan ke Portal Multi-Guru (jika Google Admin terhubung).`
+            : '';
+          alert(`✅ Berhasil memproses ${tRes.totalCount} akun guru!` + emailNote);
         }
       });
     }
 
     function loadSampleTeacherData() {
       document.getElementById('manualTeacherInput').value = 
-`1, Ust. Ahmad Fauzi S.Pd., Bahasa Arab & Fiqih, ahmad_fauzi, guru2026
-2, Darmansyah, Informatika, IPA, darmansyah, guru2026
-3, Ustadzah Siti Aminah S.Ag., Fiqih / Akidah Akhlak / SKI, siti_aminah, guru2026
-4, Budi Santoso, Semua Mapel, budi_santoso, guru2026`;
+`1, Ust. Ahmad Fauzi S.Pd., Bahasa Arab & Fiqih, ahmad_fauzi, guru2026, ahmadfauzi.mts@gmail.com
+2, Darmansyah, Informatika & IPA, darmansyah, guru2026, darmansyah.mts@gmail.com
+3, Ustadzah Siti Aminah S.Ag., Fiqih / Akidah Akhlak / SKI, siti_aminah, guru2026, sitiaminah.mts@gmail.com
+4, Budi Santoso, Semua Mapel, budi_santoso, guru2026, budisantoso.mts@gmail.com`;
     }
 
     // =====================================
@@ -6620,7 +6765,8 @@ M DARMA, IX, darma_jaya`;
             'Nama Guru': t.nama,
             'Mata Pelajaran': t.subject || t.kelas,
             'Username Login': t.username,
-            'Kata Sandi': t.password
+            'Kata Sandi': t.password,
+            'Email Gmail Pribadi': t.email || '-'
           }));
           const worksheet = XLSX.utils.json_to_sheet(excelData);
           const workbook = XLSX.utils.book_new();
@@ -6728,7 +6874,7 @@ M DARMA, IX, darma_jaya`;
           }
           let text = "👨‍🏫 *DAFTAR AKUN LOGIN GURU MTS AL-KHAIRAAT BUNYU*\n\n";
           importedTeachers.forEach(t => {
-            text += `${t.no}. *${t.nama}* (${t.subject || t.kelas})\n   👉 Username: ${t.username}\n   🔑 Password: ${t.password}\n\n`;
+            text += `${t.no}. *${t.nama}* (${t.subject || t.kelas})\n   👉 Username: ${t.username}\n   🔑 Password: ${t.password}${t.email ? `\n   📧 Email Multi-Guru: ${t.email}` : ''}\n\n`;
           });
           navigator.clipboard.writeText(text).then(() => {
             alert('📋 Daftar akun login guru berhasil disalin! Bisa langsung dibagikan ke WhatsApp Dewan Guru.');
@@ -7679,6 +7825,77 @@ M DARMA, IX, darma_jaya`;
       }
     };
 
+    window.cloudAdminSyncExtractedClassAccounts = async function (extractedList = []) {
+      const user = auth.currentUser;
+      if (!isVerifiedAdmin(user) || !Array.isArray(extractedList) || extractedList.length === 0) return false;
+      try {
+        const existingMap = new Map(
+          (Array.isArray(latestClassAccountsList) ? latestClassAccountsList : []).map(a => [a.gradeClass, a])
+        );
+        for (const item of extractedList) {
+          const email = String(item?.email || '').trim().toLowerCase();
+          const gradeClass = String(item?.gradeClass || '').trim();
+          if (!email || !email.includes('@') || !gradeClass) continue;
+          const prev = existingMap.get(gradeClass);
+          const id = 'cls_' + gradeClass.toLowerCase().replace(/[^a-z0-9]/g, '_');
+          const password = String(item?.password || prev?.password || 'MtsAlkhairaat2026').trim();
+          const notes = String(prev?.notes || 'Diimpor dari Template Excel Siswa').trim();
+          await saveClassAccountToCloud({ id, gradeClass, email, password, notes });
+        }
+        await syncSharedAccountPolicy({ lockSharedAccountsOnly: toggleLockShared ? toggleLockShared.checked : true });
+        window.__pendingExtractedClassAccounts = [];
+        setGlobalSyncProgress(`✅ Akun Bersama Kelas (${extractedList.map(i => i.gradeClass).join(', ')}) tersimpan ke Cloud!`);
+        if (syncFeedback) syncFeedback.textContent = `✅ Akun Bersama Kelas dari Excel Siswa otomatis tersimpan ke Cloud!`;
+        return true;
+      } catch (err) {
+        console.warn('Auto sync extracted class accounts failed:', err);
+        showCloudAdminError(err.message || 'Gagal menyinkronkan Akun Bersama dari Excel Siswa.');
+        return false;
+      }
+    };
+
+    window.cloudAdminSyncImportedMultiTeachers = async function (teachersList = []) {
+      const user = auth.currentUser;
+      const validTeachers = (Array.isArray(teachersList) ? teachersList : []).filter(t => t && t.email && String(t.email).includes('@'));
+      if (!isVerifiedAdmin(user) || validTeachers.length === 0) return false;
+      try {
+        const latestState = await fetchSyncStateOnce();
+        const emails = new Set((latestState.allowedTeacherEmails || []).map(x => String(x || '').trim().toLowerCase()).filter(Boolean));
+        const profiles = { ...(latestState.teacherProfiles || {}) };
+        validTeachers.forEach(t => {
+          const em = String(t.email || '').trim().toLowerCase();
+          if (!em || !em.includes('@')) return;
+          emails.add(em);
+          const label = t.subject ? `${t.nama} — ${t.subject}` : t.nama;
+          profiles[em] = label;
+        });
+        const nextEmails = Array.from(emails);
+        await saveMultiTeacherRoster({ allowedTeacherEmails: nextEmails, teacherProfiles: profiles });
+        currentSyncState = { ...(latestState || {}), allowedTeacherEmails: nextEmails, teacherProfiles: profiles };
+        renderMultiTeachers(currentSyncState);
+        window.__pendingImportedMultiTeachers = [];
+        setGlobalSyncProgress(`✅ ${validTeachers.length} Email Guru Multi-Guru tersimpan otomatis ke Cloud!`);
+        if (syncFeedback) syncFeedback.textContent = `✅ ${validTeachers.length} Guru dari Excel otomatis aktif di Portal Multi-Guru!`;
+        return true;
+      } catch (err) {
+        console.warn('Auto sync imported multi teachers failed:', err);
+        showCloudAdminError(err.message || 'Gagal menyinkronkan email Multi-Guru dari Excel.');
+        return false;
+      }
+    };
+
+    function findTeacherEmailByName(teacherName, profiles) {
+      if (!teacherName || !profiles || typeof profiles !== 'object') return '';
+      const clean = String(teacherName).trim().toLowerCase();
+      for (const [em, label] of Object.entries(profiles)) {
+        const labelStr = String(label || '').trim().toLowerCase();
+        if (labelStr === clean || labelStr.startsWith(clean + ' —')) {
+          return em;
+        }
+      }
+      return '';
+    }
+
     watchAuth(async (user) => {
       stopListeners();
       clearCloudAdminError();
@@ -7837,6 +8054,7 @@ M DARMA, IX, darma_jaya`;
                 role: String(acc.role || '').toUpperCase() === 'TEACHER' ? 'TEACHER' : 'STUDENT',
                 subject: acc.subject || '',
                 rekapUrl: acc.rekapUrl || '',
+                email: prev?.email || (String(acc.role || '').toUpperCase() === 'TEACHER' ? findTeacherEmailByName(acc.nama, snapshot?.syncState?.teacherProfiles) : ''),
                 password: prev?.password || '',
                 passwordHash: acc.passwordHash || ''
               };
@@ -7853,6 +8071,15 @@ M DARMA, IX, darma_jaya`;
             renderTeacherTable();
             saveStudentsToStorage({ skipAutoSync: true });
             saveTeachersToStorage({ skipAutoSync: true });
+          }
+        }
+
+        if (isSuper) {
+          if (Array.isArray(window.__pendingExtractedClassAccounts) && window.__pendingExtractedClassAccounts.length > 0) {
+            await window.cloudAdminSyncExtractedClassAccounts(window.__pendingExtractedClassAccounts);
+          }
+          if (Array.isArray(window.__pendingImportedMultiTeachers) && window.__pendingImportedMultiTeachers.length > 0) {
+            await window.cloudAdminSyncImportedMultiTeachers(window.__pendingImportedMultiTeachers);
           }
         }
       } catch (snapErr) {
