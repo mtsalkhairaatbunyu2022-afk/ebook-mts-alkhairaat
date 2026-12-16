@@ -564,6 +564,7 @@ fun DashboardNotificationsHeader(
 
                     Button(
                         onClick = {
+                            viewModel.dismissAppUpdateBanner()
                             if (updateInfo.apkUrl.isNotBlank()) {
                                 try {
                                     val intent = Intent(Intent.ACTION_VIEW, Uri.parse(updateInfo.apkUrl))
@@ -578,7 +579,7 @@ fun DashboardNotificationsHeader(
                         modifier = Modifier.height(34.dp).testTag("btn_top_app_update")
                     ) {
                         Text(
-                            text = "Perbarui",
+                            text = "Update Aplikasi",
                             fontSize = 11.sp,
                             fontWeight = FontWeight.Bold
                         )
@@ -720,6 +721,7 @@ fun DashboardNotificationsFooter(
 
                     Button(
                         onClick = {
+                            viewModel.dismissAppUpdateBanner()
                             if (updateInfo.apkUrl.isNotBlank()) {
                                 try {
                                     val intent = Intent(Intent.ACTION_VIEW, Uri.parse(updateInfo.apkUrl))
@@ -734,7 +736,7 @@ fun DashboardNotificationsFooter(
                         modifier = Modifier.height(34.dp).testTag("btn_bottom_check_update")
                     ) {
                         Text(
-                            text = "Unduh Update",
+                            text = "Update Aplikasi",
                             fontSize = 11.sp,
                             fontWeight = FontWeight.Bold
                         )

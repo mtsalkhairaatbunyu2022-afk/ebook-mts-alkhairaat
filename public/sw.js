@@ -1,4 +1,4 @@
-const CACHE_NAME = 'ebook-mts-v2.50';
+const CACHE_NAME = 'ebook-mts-v2.51';
 const CDN_CACHE_NAME = 'ebook-mts-cdn-v2';
 
 const urlsToCache = [
@@ -28,7 +28,6 @@ self.addEventListener('install', event => {
   event.waitUntil(
     caches.open(CACHE_NAME)
       .then(cache => Promise.allSettled(urlsToCache.map(url => cache.add(url))))
-      .then(() => self.skipWaiting())
   );
 });
 

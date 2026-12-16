@@ -660,15 +660,12 @@
             <i class="bi bi-bell-fill fs-3 text-white flex-shrink-0"></i>
             <div>
               <div class="fw-bold fs-7" id="pwaUpdateTitle">🔔 Pembaharuan Tersedia!</div>
-              <div class="fs-9 opacity-95" id="pwaUpdateDesc">Ada pembaruan buku, video, atau fitur terbaru. Tekan tombol Cek Update di bawah untuk memperbarui.</div>
+              <div class="fs-9 opacity-95" id="pwaUpdateDesc">Ada pembaruan buku, video, atau fitur terbaru. Tekan tombol "Update Aplikasi" untuk memperbarui.</div>
             </div>
           </div>
           <div class="d-flex align-items-center gap-2">
             <button id="pwaUpdateBannerBtn" type="button" class="btn btn-light btn-sm fw-bold text-warning-emphasis px-3 shadow-sm flex-shrink-0" onclick="checkAppUpdate()">
-              <i class="bi bi-arrow-repeat me-1"></i> Cek Update
-            </button>
-            <button type="button" class="btn btn-sm text-white p-0 px-2" onclick="hidePersistentUpdateBanner()" aria-label="Tutup Notifikasi" title="Tutup Notifikasi">
-              <i class="bi bi-x-lg fs-6"></i>
+              <i class="bi bi-arrow-repeat me-1"></i> Update Aplikasi
             </button>
           </div>
         </div>
@@ -793,11 +790,11 @@
                 <i class="bi bi-phone-vibrate text-primary fs-5"></i>
                 <div>
                   <div class="fw-bold fs-7 text-primary">⚡ Notifikasi Pembaharuan Aplikasi</div>
-                  <div class="text-secondary fs-8" id="appVersionStatus">Status: Versi v2.2.3 aktif.</div>
+                  <div class="text-secondary fs-8" id="appVersionStatus">Status: Memeriksa versi aplikasi...</div>
                 </div>
               </div>
               <button id="btnCheckUpdate" class="btn btn-primary btn-sm fw-bold px-3 d-flex align-items-center gap-2 flex-shrink-0" style="font-size: 0.75rem;" onclick="checkAppUpdate()">
-                <span id="btnCheckUpdateText">Cek Update</span>
+                <span id="btnCheckUpdateText">Update Aplikasi</span>
               </button>
             </div>
           </div>
@@ -1597,7 +1594,8 @@
     const LS_PENDING_UPDATE_KEY = "app_pending_update_notice";
     const LS_ACKED_VERSION_KEY = "app_acked_version_key";
     const LS_ACKED_CONTENT_SIG_KEY = "app_acked_content_sig";
-    const APP_LOCAL_VERSION = "2.2.15";
+    const APP_LOCAL_VERSION = "2.2.16";
+    let userTriggeredAppUpdate = false;
 
     function showPersistentUpdateBanner(title, desc, persist = true) {
       const banner = document.getElementById("pwaUpdateBanner");
@@ -1610,7 +1608,7 @@
         try {
           localStorage.setItem(LS_PENDING_UPDATE_KEY, JSON.stringify({
             title: title || "🔔 Pembaharuan Tersedia!",
-            desc: desc || "Ada pembaruan aplikasi atau materi terbaru. Tekan tombol Cek Update untuk memperbarui.",
+            desc: desc || 'Ada pembaruan aplikasi atau materi terbaru. Tekan tombol "Update Aplikasi" untuk memperbarui.',
             detectedAt: Date.now()
           }));
         } catch (_) {}
@@ -1662,7 +1660,7 @@
             newWorker = reg.waiting;
             showPersistentUpdateBanner(
               "🔔 Pembaharuan Aplikasi Tersedia!",
-              "Versi aplikasi baru siap diterapkan. Tekan tombol Cek Update di bawah untuk memperbarui."
+              'Versi aplikasi baru siap diterapkan. Tekan tombol "Update Aplikasi" untuk memperbarui.'
             );
           }
 
@@ -1674,7 +1672,7 @@
               if (newWorker.state === 'installed' && navigator.serviceWorker.controller) {
                 showPersistentUpdateBanner(
                   "🔔 Pembaharuan Aplikasi Tersedia!",
-                  "Versi aplikasi baru telah terunduh. Tekan tombol Cek Update di bawah untuk memperbarui dan menutup notifikasi ini."
+                  'Versi aplikasi baru telah terunduh. Tekan tombol "Update Aplikasi" untuk memperbarui.'
                 );
               }
             });
@@ -1684,10 +1682,10 @@
         });
       });
 
-      // Handle controller change (refresh when skipWaiting is called)
+      // Handle controller change (refresh ONLY when user explicitly clicked Update Aplikasi)
       let refreshing = false;
       navigator.serviceWorker.addEventListener('controllerchange', () => {
-        if (!refreshing) {
+        if (userTriggeredAppUpdate && !refreshing) {
           refreshing = true;
           window.location.reload();
         }
@@ -1833,12 +1831,10 @@
             statusEl.innerText = `Status: Versi v${serverVerName} aktif.`;
           }
 
-          if (!ackedVer) {
-            try { localStorage.setItem(LS_ACKED_VERSION_KEY, serverVersionKey); } catch (_) {}
-          } else if (ackedVer !== serverVersionKey) {
+          if (!ackedVer || ackedVer !== serverVersionKey) {
             showPersistentUpdateBanner(
               `🔔 Pembaharuan Versi v${serverVerName} Tersedia!`,
-              `${data.releaseNotes || "Ada pembaruan sistem terbaru."} Tekan tombol Cek Update di bawah untuk memperbarui.`
+              `${data.releaseNotes || "Ada pembaruan sistem terbaru."} Tekan tombol "Update Aplikasi" untuk memperbarui.`
             );
           }
           return { versionName: serverVerName, versionKey: serverVersionKey, releaseNotes: data.releaseNotes || "" };
@@ -1955,7 +1951,7 @@
           } else if (!suppressUpdateNotice && ackedSig !== latestSig && (allBooks.length > 0 || allVideos.length > 0)) {
             showPersistentUpdateBanner(
               "📢 Pembaharuan Katalog & Video!",
-              "Ada materi buku atau video pembelajaran baru dari Guru/Admin. Tekan tombol Cek Update di bawah untuk menutup notifikasi ini."
+              'Ada materi buku atau video pembelajaran baru dari Guru/Admin. Tekan tombol "Update Aplikasi" untuk memperbarui.'
             );
           }
         }
@@ -3844,6 +3840,7 @@
     }
 
     async function checkAppUpdate() {
+      userTriggeredAppUpdate = true;
       const btn = document.getElementById("btnCheckUpdate");
       const btnText = document.getElementById("btnCheckUpdateText");
       const bannerBtn = document.getElementById("pwaUpdateBannerBtn");
@@ -3876,7 +3873,7 @@
         const serverVersionKey = `${(versionInfo && versionInfo.versionCode) || ""}|${serverVersion}`;
         const latestSig = computeContentSignature(allBooks, allVideos);
 
-        // Acknowledge update & hide persistent banner automatically when user triggers Cek Update
+        // Acknowledge update & hide persistent banner ONLY after user clicks Update Aplikasi
         acknowledgeCurrentUpdates(serverVersionKey, latestSig);
 
         const waitingWorker = newWorker || (registration && registration.waiting);
@@ -3900,14 +3897,14 @@
           if (bannerBtn) bannerBtn.disabled = false;
           btn.classList.remove("btn-success");
           btn.classList.add("btn-primary");
-          btnText.innerText = "Cek Update";
+          btnText.innerText = "Update Aplikasi";
         }, 3000);
       } catch (e) {
         btn.disabled = false;
         if (bannerBtn) bannerBtn.disabled = false;
         btn.classList.remove("btn-success", "btn-warning", "text-dark");
         btn.classList.add("btn-primary");
-        btnText.innerText = "Cek Update";
+        btnText.innerText = "Update Aplikasi";
         alert("Gagal memeriksa update. Pastikan koneksi internet aktif.");
       }
     }

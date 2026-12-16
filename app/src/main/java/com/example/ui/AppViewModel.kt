@@ -270,6 +270,10 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         checkAppUpdate()
     }
 
+    fun dismissAppUpdateBanner() {
+        appUpdateInfo = appUpdateInfo?.copy(hasUpdate = false)
+    }
+
     init {
         viewModelScope.launch {
             repository.seedDatabaseIfNeeded()

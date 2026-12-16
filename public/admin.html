@@ -491,16 +491,13 @@
           <div class="d-flex align-items-center gap-2 flex-grow-1">
             <i class="bi bi-bell-fill fs-5 text-white flex-shrink-0"></i>
             <div>
-              <div class="fw-bold small text-white" id="pwaUpdateTitleAdminLanding">🔔 Pembaharuan Portal Admin Tersedia!</div>
-              <div class="fs-9 text-white opacity-90" id="pwaUpdateDescAdminLanding">Versi baru telah dirilis. Klik tombol untuk memperbarui.</div>
+              <div class="fw-bold small text-white" id="pwaUpdateTitleAdminLanding">🔔 Pembaharuan Aplikasi Tersedia!</div>
+              <div class="fs-9 text-white opacity-90" id="pwaUpdateDescAdminLanding">Versi baru telah dirilis. Tekan tombol "Update Aplikasi" untuk memperbarui.</div>
             </div>
           </div>
           <div class="d-flex align-items-center gap-2">
-            <button type="button" class="btn btn-light btn-sm fw-bold text-warning-emphasis px-3 shadow-sm" onclick="checkAdminAppUpdate()">
-              <i class="bi bi-arrow-repeat me-1"></i> Perbarui
-            </button>
-            <button type="button" class="btn btn-sm text-white p-0 px-1" onclick="hideAdminUpdateBanner()" aria-label="Tutup Notifikasi">
-              <i class="bi bi-x-lg fs-6"></i>
+            <button id="pwaUpdateBannerBtnAdminLanding" type="button" class="btn btn-light btn-sm fw-bold text-warning-emphasis px-3 shadow-sm" onclick="checkAdminAppUpdate()">
+              <i class="bi bi-arrow-repeat me-1"></i> Update Aplikasi
             </button>
           </div>
         </div>
@@ -583,16 +580,13 @@
         <div class="d-flex align-items-center gap-2 flex-grow-1" style="min-width: 220px;">
           <i class="bi bi-bell-fill fs-4 text-white flex-shrink-0"></i>
           <div>
-            <div class="fw-bold small text-white" id="pwaUpdateTitleAdmin">🔔 Pembaharuan Portal Admin Tersedia!</div>
-            <div class="fs-8 text-white opacity-90" id="pwaUpdateDescAdmin">Versi sistem baru siap diterapkan. Klik tombol Cek Update untuk memperbarui.</div>
+            <div class="fw-bold small text-white" id="pwaUpdateTitleAdmin">🔔 Pembaharuan Aplikasi Tersedia!</div>
+            <div class="fs-8 text-white opacity-90" id="pwaUpdateDescAdmin">Versi sistem baru siap diterapkan. Tekan tombol "Update Aplikasi" untuk memperbarui.</div>
           </div>
         </div>
         <div class="d-flex align-items-center gap-2">
           <button id="pwaUpdateBannerBtnAdmin" type="button" class="btn btn-light btn-sm fw-bold text-warning-emphasis px-3 shadow-sm flex-shrink-0" onclick="checkAdminAppUpdate()">
-            <i class="bi bi-arrow-repeat me-1"></i> Cek Update
-          </button>
-          <button type="button" class="btn btn-sm text-white p-0 px-2" onclick="hideAdminUpdateBanner()" aria-label="Tutup Notifikasi" title="Tutup Notifikasi">
-            <i class="bi bi-x-lg fs-6"></i>
+            <i class="bi bi-arrow-repeat me-1"></i> Update Aplikasi
           </button>
         </div>
       </div>
@@ -1916,10 +1910,11 @@
 
     let adminNewWorker = null;
     let adminSwReg = null;
+    let userTriggeredAdminUpdate = false;
     const LS_ADMIN_ACKED_VER = "admin_acked_version_key";
+    const LS_ADMIN_PENDING_UPDATE = "admin_pending_update_notice";
 
-    let adminUpdateTimer = null;
-    function showAdminUpdateBanner(title, desc) {
+    function showAdminUpdateBanner(title, desc, persist = true) {
       const b1 = document.getElementById('pwaUpdateBannerAdmin');
       const b2 = document.getElementById('pwaUpdateBannerAdminLanding');
       const t1 = document.getElementById('pwaUpdateTitleAdmin');
@@ -1933,11 +1928,15 @@
       if (b1) b1.classList.remove('d-none');
       if (b2) b2.classList.remove('d-none');
 
-      // Guarantee minimum 15 seconds display time and prevent premature hiding
-      if (adminUpdateTimer) clearTimeout(adminUpdateTimer);
-      adminUpdateTimer = setTimeout(() => {
-        // Keep banner visible until user explicitly clicks Update or Close
-      }, 15000);
+      if (persist) {
+        try {
+          localStorage.setItem(LS_ADMIN_PENDING_UPDATE, JSON.stringify({
+            title: title || "🔔 Pembaharuan Aplikasi Tersedia!",
+            desc: desc || 'Versi baru tersedia. Tekan tombol "Update Aplikasi" untuk memperbarui.',
+            detectedAt: Date.now()
+          }));
+        } catch (_) {}
+      }
     }
 
     window.hideAdminUpdateBanner = function() {
@@ -1945,9 +1944,24 @@
       const b2 = document.getElementById('pwaUpdateBannerAdminLanding');
       if (b1) b1.classList.add('d-none');
       if (b2) b2.classList.add('d-none');
+      try {
+        localStorage.removeItem(LS_ADMIN_PENDING_UPDATE);
+      } catch (_) {}
     };
 
+    function restoreAdminPendingUpdateBanner() {
+      try {
+        const raw = localStorage.getItem(LS_ADMIN_PENDING_UPDATE);
+        if (!raw) return;
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === 'object') {
+          showAdminUpdateBanner(parsed.title, parsed.desc, false);
+        }
+      } catch (_) {}
+    }
+
     async function loadAdminVersionInfo() {
+      restoreAdminPendingUpdateBanner();
       try {
         const res = await fetch('/version.json?t=' + Date.now(), { cache: 'no-store' });
         if (!res.ok) return;
@@ -1959,8 +1973,8 @@
 
           if (!ackedVer || ackedVer !== serverVersionKey) {
             showAdminUpdateBanner(
-              `🔔 Pembaharuan Portal Admin (v${serverVerName}) Tersedia!`,
-              `${data.releaseNotes || 'Versi sistem baru siap diterapkan.'} Klik tombol untuk memperbarui halaman.`
+              `🔔 Pembaharuan Aplikasi (v${serverVerName}) Tersedia!`,
+              `${data.releaseNotes || 'Versi sistem baru siap diterapkan.'} Tekan tombol "Update Aplikasi" untuk memperbarui.`
             );
           }
         }
@@ -1968,9 +1982,22 @@
     }
 
     window.checkAdminAppUpdate = async function() {
+      userTriggeredAdminUpdate = true;
       const btn = document.getElementById('pwaUpdateBannerBtnAdmin');
+      const btnLanding = document.getElementById('pwaUpdateBannerBtnAdminLanding');
       if (btn) btn.disabled = true;
+      if (btnLanding) btnLanding.disabled = true;
       try {
+        const res = await fetch('/version.json?t=' + Date.now(), { cache: 'no-store' }).catch(() => null);
+        if (res && res.ok) {
+          const data = await res.json();
+          if (data && data.versionName) {
+            const serverVersionKey = `${data.versionCode || ''}|${String(data.versionName).trim()}`;
+            try { localStorage.setItem(LS_ADMIN_ACKED_VER, serverVersionKey); } catch (_) {}
+          }
+        }
+        hideAdminUpdateBanner();
+
         if ('serviceWorker' in navigator) {
           const reg = await navigator.serviceWorker.getRegistration();
           if (reg) {
@@ -1982,17 +2009,9 @@
             }
           }
         }
-        const res = await fetch('/version.json?t=' + Date.now(), { cache: 'no-store' });
-        if (res.ok) {
-          const data = await res.json();
-          if (data && data.versionName) {
-            const serverVersionKey = `${data.versionCode || ''}|${String(data.versionName).trim()}`;
-            try { localStorage.setItem(LS_ADMIN_ACKED_VER, serverVersionKey); } catch (_) {}
-          }
-        }
-        hideAdminUpdateBanner();
         window.location.reload();
       } catch (_) {
+        hideAdminUpdateBanner();
         window.location.reload();
       }
     };
@@ -2004,8 +2023,8 @@
           if (reg.waiting && navigator.serviceWorker.controller) {
             adminNewWorker = reg.waiting;
             showAdminUpdateBanner(
-              "🔔 Pembaharuan Portal Admin Tersedia!",
-              "Versi sistem baru siap diterapkan. Klik tombol untuk memuat versi terbaru."
+              "🔔 Pembaharuan Aplikasi Tersedia!",
+              'Versi sistem baru siap diterapkan. Tekan tombol "Update Aplikasi" untuk memperbarui.'
             );
           }
           reg.addEventListener('updatefound', () => {
@@ -2014,8 +2033,8 @@
             adminNewWorker.addEventListener('statechange', () => {
               if (adminNewWorker.state === 'installed' && navigator.serviceWorker.controller) {
                 showAdminUpdateBanner(
-                  "🔔 Pembaharuan Portal Admin Tersedia!",
-                  "Pembaruan telah terunduh. Klik tombol untuk menerapkan versi terbaru."
+                  "🔔 Pembaharuan Aplikasi Tersedia!",
+                  'Pembaruan telah terunduh. Tekan tombol "Update Aplikasi" untuk menerapkan versi terbaru.'
                 );
               }
             });
@@ -2025,7 +2044,7 @@
 
       let refreshingAdmin = false;
       navigator.serviceWorker.addEventListener('controllerchange', () => {
-        if (!refreshingAdmin) {
+        if (userTriggeredAdminUpdate && !refreshingAdmin) {
           refreshingAdmin = true;
           window.location.reload();
         }
