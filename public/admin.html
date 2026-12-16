@@ -227,6 +227,8 @@
       background: radial-gradient(circle at 35% 30%, #15803d 0%, #064e3b 65%, #022c22 100%);
       padding: clamp(6px, 0.9vh, 10px);
       object-fit: contain;
+      mix-blend-mode: multiply;
+      filter: contrast(110%);
       flex-shrink: 0;
       transition: transform 0.3s ease, box-shadow 0.3s ease;
     }
@@ -429,10 +431,13 @@
       padding-left: 100%;
       font-size: clamp(1.1rem, 2.2vw, 1.5rem);
       font-weight: 900;
-      color: #ffffff;
+      background: linear-gradient(135deg, #a7f3d0 0%, #34d399 45%, #ffffff 80%, #6ee7b7 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      color: #34d399;
       letter-spacing: 0.5px;
-      text-shadow: 0 2px 6px rgba(0,0,0,0.5);
-      animation: runningTextMarquee 12s linear infinite;
+      text-shadow: 0 1px 0 #064e3b, 0 2px 0 #04382c, 0 3px 0 #022c22, 0 6px 16px rgba(0, 0, 0, 0.65);
+      animation: runningTextMarquee 26s linear infinite;
       will-change: transform;
     }
     @keyframes runningTextMarquee {
@@ -544,9 +549,13 @@
   <nav class="navbar navbar-dark navbar-custom py-3 shadow-sm">
     <div class="container">
       <a class="navbar-brand d-flex align-items-center gap-2 fw-bold fs-5" href="#" style="white-space: normal;">
-        <div class="d-flex align-items-center gap-1 flex-shrink-0">
-          <img src="/assets/aistudio/image_4831d2a3.png" alt="Logo Kemenag" width="38" height="38" class="rounded-circle bg-white p-1 border border-2 border-warning shadow-sm" style="object-fit: contain;">
-          <img src="/assets/aistudio/image_88cddbc0.png" alt="Logo Tut Wuri Handayani" width="38" height="38" class="rounded-circle bg-white p-1 border border-2 border-warning shadow-sm" style="object-fit: contain;">
+        <div class="d-flex align-items-center gap-2 flex-shrink-0">
+          <div style="width: 38px; height: 38px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #15803d 0%, #064e3b 65%, #022c22 100%); border: 2px solid #fef08a; display: flex; align-items: center; justify-content: center; padding: 4px; box-shadow: 0 4px 10px rgba(0,0,0,0.3);">
+            <img src="/assets/aistudio/image_4831d2a3.png" alt="Logo Kemenag" style="width: 100%; height: 100%; object-fit: contain; mix-blend-mode: multiply; filter: contrast(110%);">
+          </div>
+          <div style="width: 38px; height: 38px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #15803d 0%, #064e3b 65%, #022c22 100%); border: 2px solid #fef08a; display: flex; align-items: center; justify-content: center; padding: 4px; box-shadow: 0 4px 10px rgba(0,0,0,0.3);">
+            <img src="/assets/aistudio/image_88cddbc0.png" alt="Logo Tut Wuri Handayani" style="width: 100%; height: 100%; object-fit: contain; mix-blend-mode: multiply; filter: contrast(110%);">
+          </div>
           <img src="/logo_alkhairaat_3d.png?v=20261208b" alt="Logo MTs Al-Khairaat" width="38" height="38" class="rounded-circle border border-2 border-warning shadow-sm" style="object-fit: cover;">
         </div>
         <span>Sistem Pembelajaran Terpadu MTs Al-Khairaat Bunyu</span>

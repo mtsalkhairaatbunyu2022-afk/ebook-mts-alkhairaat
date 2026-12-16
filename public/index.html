@@ -172,6 +172,8 @@
       width: 100%;
       height: 100%;
       object-fit: contain;
+      mix-blend-mode: multiply;
+      filter: contrast(110%);
     }
 
     .school-logo-wrapper {
@@ -588,10 +590,13 @@
       padding-left: 100%;
       font-size: 1.35rem;
       font-weight: 900;
-      color: #10b981;
+      background: linear-gradient(135deg, #a7f3d0 0%, #34d399 45%, #ffffff 80%, #6ee7b7 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      color: #34d399;
       letter-spacing: 0.3px;
-      text-shadow: 0 1px 2px rgba(16, 185, 129, 0.18);
-      animation: runningTextMarquee 9s linear infinite;
+      text-shadow: 0 1px 0 #064e3b, 0 2px 0 #04382c, 0 3px 0 #022c22, 0 6px 16px rgba(0, 0, 0, 0.65);
+      animation: runningTextMarquee 26s linear infinite;
       will-change: transform;
     }
     @keyframes runningTextMarquee {
