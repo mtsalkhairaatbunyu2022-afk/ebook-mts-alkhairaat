@@ -503,6 +503,20 @@
         </div>
       </div>
 
+      <!-- Banner Konfirmasi Update Selesai di Landing Page -->
+      <div id="pwaUpdateSuccessAdminLanding" class="alert alert-success border-success mb-2 py-2 px-3 rounded-3 shadow-sm d-none w-100" style="max-width: 800px;" role="alert">
+        <div class="d-flex align-items-center justify-content-between gap-2 flex-wrap text-start">
+          <div class="d-flex align-items-center gap-2 flex-grow-1">
+            <i class="bi bi-check-circle-fill fs-5 text-success flex-shrink-0"></i>
+            <div>
+              <div class="fw-bold small text-success-emphasis" id="pwaUpdateSuccessTitleAdminLanding">✅ Update Aplikasi Selesai!</div>
+              <div class="fs-9 text-success-emphasis opacity-90" id="pwaUpdateSuccessDescAdminLanding">Aplikasi telah berhasil diperbarui ke versi terbaru.</div>
+            </div>
+          </div>
+          <button type="button" class="btn btn-outline-success btn-sm fw-bold px-2 py-1" onclick="hideAdminUpdateSuccessBanner()">Tutup</button>
+        </div>
+      </div>
+
       <div class="school-image-container mb-2">
         <img src="assets/aistudio/school_building_clean.jpg?v=16" alt="School Building" class="school-image">
         <div class="enter-btn-overlay d-flex flex-column align-items-center justify-content-center gap-2 p-3">
@@ -589,6 +603,20 @@
             <i class="bi bi-arrow-repeat me-1"></i> Update Aplikasi
           </button>
         </div>
+      </div>
+    </div>
+
+    <!-- Banner Konfirmasi Update Selesai di Management View -->
+    <div id="pwaUpdateSuccessAdmin" class="alert alert-success border-success mb-3 py-2 px-3 rounded-3 shadow-sm d-none" role="alert">
+      <div class="d-flex align-items-center justify-content-between gap-2 flex-wrap">
+        <div class="d-flex align-items-center gap-2 flex-grow-1">
+          <i class="bi bi-check-circle-fill fs-4 text-success flex-shrink-0"></i>
+          <div>
+            <div class="fw-bold small text-success-emphasis" id="pwaUpdateSuccessTitleAdmin">✅ Update Aplikasi Selesai!</div>
+            <div class="fs-8 text-success-emphasis opacity-90" id="pwaUpdateSuccessDescAdmin">Aplikasi telah berhasil diperbarui ke versi terbaru.</div>
+          </div>
+        </div>
+        <button type="button" class="btn btn-outline-success btn-sm fw-bold px-3" onclick="hideAdminUpdateSuccessBanner()">Tutup</button>
       </div>
     </div>
 
@@ -1913,8 +1941,39 @@
     let userTriggeredAdminUpdate = false;
     const LS_ADMIN_ACKED_VER = "admin_acked_version_key";
     const LS_ADMIN_PENDING_UPDATE = "admin_pending_update_notice";
+    const LS_ADMIN_UPDATE_COMPLETED = "admin_update_completed_notice";
+
+    function showAdminUpdateSuccessBanner(versionName) {
+      const b1 = document.getElementById('pwaUpdateSuccessAdmin');
+      const b2 = document.getElementById('pwaUpdateSuccessAdminLanding');
+      const d1 = document.getElementById('pwaUpdateSuccessDescAdmin');
+      const d2 = document.getElementById('pwaUpdateSuccessDescAdminLanding');
+      const msg = versionName
+        ? `Pembaruan aplikasi selesai. Versi terbaru (v${versionName}) telah aktif dan siap digunakan.`
+        : 'Pembaruan aplikasi selesai. Versi terbaru telah aktif dan siap digunakan.';
+      if (d1) d1.innerText = msg;
+      if (d2) d2.innerText = msg;
+      if (b1) b1.classList.remove('d-none');
+      if (b2) b2.classList.remove('d-none');
+    }
+
+    window.hideAdminUpdateSuccessBanner = function() {
+      document.getElementById('pwaUpdateSuccessAdmin')?.classList.add('d-none');
+      document.getElementById('pwaUpdateSuccessAdminLanding')?.classList.add('d-none');
+    };
+
+    function checkAdminUpdateCompletedNotice() {
+      try {
+        const raw = localStorage.getItem(LS_ADMIN_UPDATE_COMPLETED);
+        if (!raw) return;
+        localStorage.removeItem(LS_ADMIN_UPDATE_COMPLETED);
+        const parsed = JSON.parse(raw);
+        showAdminUpdateSuccessBanner(parsed && parsed.versionName ? parsed.versionName : '');
+      } catch (_) {}
+    }
 
     function showAdminUpdateBanner(title, desc, persist = true) {
+      hideAdminUpdateSuccessBanner();
       const b1 = document.getElementById('pwaUpdateBannerAdmin');
       const b2 = document.getElementById('pwaUpdateBannerAdminLanding');
       const t1 = document.getElementById('pwaUpdateTitleAdmin');
@@ -1961,6 +2020,7 @@
     }
 
     async function loadAdminVersionInfo() {
+      checkAdminUpdateCompletedNotice();
       restoreAdminPendingUpdateBanner();
       try {
         const res = await fetch('/version.json?t=' + Date.now(), { cache: 'no-store' });
@@ -1987,16 +2047,24 @@
       const btnLanding = document.getElementById('pwaUpdateBannerBtnAdminLanding');
       if (btn) btn.disabled = true;
       if (btnLanding) btnLanding.disabled = true;
+      let updatedVerName = '';
       try {
         const res = await fetch('/version.json?t=' + Date.now(), { cache: 'no-store' }).catch(() => null);
         if (res && res.ok) {
           const data = await res.json();
           if (data && data.versionName) {
-            const serverVersionKey = `${data.versionCode || ''}|${String(data.versionName).trim()}`;
+            updatedVerName = String(data.versionName).trim();
+            const serverVersionKey = `${data.versionCode || ''}|${updatedVerName}`;
             try { localStorage.setItem(LS_ADMIN_ACKED_VER, serverVersionKey); } catch (_) {}
           }
         }
         hideAdminUpdateBanner();
+        try {
+          localStorage.setItem(LS_ADMIN_UPDATE_COMPLETED, JSON.stringify({
+            versionName: updatedVerName,
+            completedAt: Date.now()
+          }));
+        } catch (_) {}
 
         if ('serviceWorker' in navigator) {
           const reg = await navigator.serviceWorker.getRegistration();
@@ -2012,6 +2080,12 @@
         window.location.reload();
       } catch (_) {
         hideAdminUpdateBanner();
+        try {
+          localStorage.setItem(LS_ADMIN_UPDATE_COMPLETED, JSON.stringify({
+            versionName: updatedVerName,
+            completedAt: Date.now()
+          }));
+        } catch (_) {}
         window.location.reload();
       }
     };

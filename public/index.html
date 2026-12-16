@@ -671,6 +671,20 @@
         </div>
       </div>
 
+      <!-- Update Completed Success Notification Banner -->
+      <div id="pwaUpdateSuccessBanner" class="alert alert-success border-success mb-3 py-2 px-3 rounded-3 shadow-sm d-none" role="alert">
+        <div class="d-flex align-items-center justify-content-between gap-2 flex-wrap">
+          <div class="d-flex align-items-center gap-2 flex-grow-1" style="min-width: 200px;">
+            <i class="bi bi-check-circle-fill fs-4 text-success flex-shrink-0"></i>
+            <div>
+              <div class="fw-bold fs-7 text-success-emphasis" id="pwaUpdateSuccessTitle">✅ Update Aplikasi Selesai!</div>
+              <div class="fs-9 text-success-emphasis opacity-90" id="pwaUpdateSuccessDesc">Aplikasi telah berhasil diperbarui ke versi terbaru.</div>
+            </div>
+          </div>
+          <button type="button" class="btn btn-outline-success btn-sm fw-bold px-3 flex-shrink-0" onclick="hideAppUpdateSuccessBanner()">Tutup</button>
+        </div>
+      </div>
+
       <div class="welcome-hero-wrap text-center pt-2 pb-3">
         <div class="welcome-emerald-hero">
           <!-- School & Ministry Logos -->
@@ -1592,12 +1606,40 @@
     let lastBgUpdateCheckAt = 0;
 
     const LS_PENDING_UPDATE_KEY = "app_pending_update_notice";
+    const LS_UPDATE_COMPLETED_KEY = "app_update_completed_notice";
     const LS_ACKED_VERSION_KEY = "app_acked_version_key";
     const LS_ACKED_CONTENT_SIG_KEY = "app_acked_content_sig";
     const APP_LOCAL_VERSION = "2.2.16";
     let userTriggeredAppUpdate = false;
 
+    function showAppUpdateSuccessBanner(versionName) {
+      const banner = document.getElementById("pwaUpdateSuccessBanner");
+      const descEl = document.getElementById("pwaUpdateSuccessDesc");
+      if (descEl) {
+        descEl.innerText = versionName
+          ? `Pembaruan aplikasi selesai. Versi terbaru (v${versionName}) telah berhasil diterapkan.`
+          : "Pembaruan aplikasi selesai. Versi terbaru telah berhasil diterapkan.";
+      }
+      if (banner) banner.classList.remove("d-none");
+    }
+
+    function hideAppUpdateSuccessBanner() {
+      const banner = document.getElementById("pwaUpdateSuccessBanner");
+      if (banner) banner.classList.add("d-none");
+    }
+
+    function checkAppUpdateCompletedNotice() {
+      try {
+        const raw = localStorage.getItem(LS_UPDATE_COMPLETED_KEY);
+        if (!raw) return;
+        localStorage.removeItem(LS_UPDATE_COMPLETED_KEY);
+        const parsed = JSON.parse(raw);
+        showAppUpdateSuccessBanner(parsed && parsed.versionName ? parsed.versionName : "");
+      } catch (_) {}
+    }
+
     function showPersistentUpdateBanner(title, desc, persist = true) {
+      hideAppUpdateSuccessBanner();
       const banner = document.getElementById("pwaUpdateBanner");
       const titleEl = document.getElementById("pwaUpdateTitle");
       const descEl = document.getElementById("pwaUpdateDesc");
@@ -1624,6 +1666,7 @@
     }
 
     function restorePendingUpdateNotice() {
+      checkAppUpdateCompletedNotice();
       try {
         const raw = localStorage.getItem(LS_PENDING_UPDATE_KEY);
         if (!raw) return;
@@ -1652,6 +1695,7 @@
 
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', () => {
+        checkAppUpdateCompletedNotice();
         navigator.serviceWorker.register('/sw.js').then(reg => {
           swRegistrationRef = reg;
           console.log('PWA Service Worker registered');
@@ -3881,16 +3925,23 @@
           if (statusEl) {
             statusEl.innerText = `Memasang versi v${serverVersion}...`;
           }
+          try {
+            localStorage.setItem(LS_UPDATE_COMPLETED_KEY, JSON.stringify({
+              versionName: serverVersion,
+              completedAt: Date.now()
+            }));
+          } catch (_) {}
           waitingWorker.postMessage("skipWaiting");
           return;
         }
 
         if (statusEl) {
-          statusEl.innerText = `Status: Versi v${serverVersion} aktif (Terbaru).`;
+          statusEl.innerText = `Status: Pembaruan selesai — Versi v${serverVersion} aktif (Terbaru).`;
         }
+        showAppUpdateSuccessBanner(serverVersion);
         btn.classList.remove("btn-primary", "btn-warning", "text-dark");
         btn.classList.add("btn-success");
-        btnText.innerHTML = `<i class="bi bi-check-lg"></i> Update Sukses`;
+        btnText.innerHTML = `<i class="bi bi-check-lg"></i> Update Selesai`;
 
         setTimeout(() => {
           btn.disabled = false;
@@ -3898,7 +3949,7 @@
           btn.classList.remove("btn-success");
           btn.classList.add("btn-primary");
           btnText.innerText = "Update Aplikasi";
-        }, 3000);
+        }, 4000);
       } catch (e) {
         btn.disabled = false;
         if (bannerBtn) bannerBtn.disabled = false;

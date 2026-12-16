@@ -510,6 +510,7 @@ fun DashboardNotificationsHeader(
 ) {
     val context = LocalContext.current
     val updateInfo = viewModel.appUpdateInfo
+    val updateCompletedMsg = viewModel.appUpdateCompletedMessage
     val isCheckingUpdate = viewModel.isCheckingUpdate
     val isSyncing = viewModel.isSyncingCatalog
 
@@ -517,6 +518,55 @@ fun DashboardNotificationsHeader(
         modifier = modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
+        if (updateCompletedMsg != null) {
+            Card(
+                colors = CardDefaults.cardColors(
+                    containerColor = Color(0xFFDCFCE7)
+                ),
+                shape = RoundedCornerShape(12.dp),
+                border = BorderStroke(1.dp, Color(0xFF16A34A).copy(alpha = 0.6f)),
+                modifier = Modifier.fillMaxWidth().testTag("top_app_update_completed_card")
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.CheckCircle,
+                            contentDescription = "Update Selesai",
+                            tint = Color(0xFF15803D),
+                            modifier = Modifier.size(22.dp)
+                        )
+                        Spacer(modifier = Modifier.width(10.dp))
+                        Column {
+                            Text(
+                                text = "✅ Update Aplikasi Selesai!",
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = Color(0xFF14532D)
+                            )
+                            Text(
+                                text = updateCompletedMsg,
+                                fontSize = 10.sp,
+                                color = Color(0xFF166534)
+                            )
+                        }
+                    }
+                    TextButton(
+                        onClick = { viewModel.dismissAppUpdateCompletedMessage() },
+                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp)
+                    ) {
+                        Text("Tutup", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Color(0xFF15803D))
+                    }
+                }
+            }
+        }
+
         // 1. Notifikasi Pembaharuan Aplikasi (Awal Dashboard) - HANYA tampil jika benar-benar ada pembaruan versi baru
         if (updateInfo?.hasUpdate == true) {
             Card(
@@ -667,6 +717,7 @@ fun DashboardNotificationsFooter(
 ) {
     val context = LocalContext.current
     val updateInfo = viewModel.appUpdateInfo
+    val updateCompletedMsg = viewModel.appUpdateCompletedMessage
     val isCheckingUpdate = viewModel.isCheckingUpdate
     val isSyncing = viewModel.isSyncingCatalog
 
@@ -676,6 +727,55 @@ fun DashboardNotificationsFooter(
             .padding(horizontal = 16.dp, vertical = 4.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
+        if (updateCompletedMsg != null) {
+            Card(
+                colors = CardDefaults.cardColors(
+                    containerColor = Color(0xFFDCFCE7)
+                ),
+                shape = RoundedCornerShape(12.dp),
+                border = BorderStroke(1.dp, Color(0xFF16A34A).copy(alpha = 0.6f)),
+                modifier = Modifier.fillMaxWidth().testTag("bottom_app_update_completed_card")
+            ) {
+                Row(
+                    modifier = Modifier.padding(12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.CheckCircle,
+                            contentDescription = "Update Selesai",
+                            tint = Color(0xFF15803D),
+                            modifier = Modifier.size(20.dp)
+                        )
+                        Spacer(modifier = Modifier.width(10.dp))
+                        Column {
+                            Text(
+                                text = "✅ Update Aplikasi Selesai!",
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = Color(0xFF14532D)
+                            )
+                            Text(
+                                text = updateCompletedMsg,
+                                fontSize = 10.sp,
+                                color = Color(0xFF166534)
+                            )
+                        }
+                    }
+                    TextButton(
+                        onClick = { viewModel.dismissAppUpdateCompletedMessage() },
+                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp)
+                    ) {
+                        Text("Tutup", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Color(0xFF15803D))
+                    }
+                }
+            }
+        }
+
         // Notifikasi Pembaharuan Aplikasi (Bagian Paling Bawah) - HANYA tampil jika benar-benar ada pembaruan
         if (updateInfo?.hasUpdate == true) {
             Card(

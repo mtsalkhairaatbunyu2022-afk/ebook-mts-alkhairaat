@@ -253,6 +253,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
 
     // App Remote Update State
     var appUpdateInfo by mutableStateOf<com.example.data.AppUpdateInfo?>(null)
+    var appUpdateCompletedMessage by mutableStateOf<String?>(null)
     var isCheckingUpdate by mutableStateOf(false)
 
     fun checkAppUpdate() {
@@ -271,7 +272,17 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun dismissAppUpdateBanner() {
+        val verName = appUpdateInfo?.latestVersionName?.takeIf { it.isNotBlank() }
         appUpdateInfo = appUpdateInfo?.copy(hasUpdate = false)
+        appUpdateCompletedMessage = if (verName != null) {
+            "Update aplikasi ke versi v$verName telah selesai diproses."
+        } else {
+            "Update aplikasi telah selesai."
+        }
+    }
+
+    fun dismissAppUpdateCompletedMessage() {
+        appUpdateCompletedMessage = null
     }
 
     init {
