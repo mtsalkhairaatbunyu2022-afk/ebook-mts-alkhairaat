@@ -7431,18 +7431,23 @@ M DARMA, IX, 2025, kelas9.mtsalkhairaat@gmail.com`;
           document.getElementById('catalog-tab')?.click();
         }
       } else if (isSuper) {
-        // Admin sees Student/Teacher roster imports, Kelola Katalog, Videos, Reader, LMS, and all admin tools
-        navCatalog?.classList.remove('d-none');
-        navVideos?.classList.remove('d-none');
-        navTeacherReader?.classList.remove('d-none');
+        // Admin sees Student/Teacher roster imports, Class Accounts (VII, VIII, IX), and Multi-Teacher management (hiding catalog, videos, reader, and LMS admin tabs)
+        navCatalog?.classList.add('d-none');
+        navVideos?.classList.add('d-none');
+        navTeacherReader?.classList.add('d-none');
+        navLmsAdmin?.classList.add('d-none');
         navStudents?.classList.remove('d-none');
         navTeachersImport?.classList.remove('d-none');
-        navLmsAdmin?.classList.remove('d-none');
 
         classAccountsAdminCard?.classList.remove('d-none');
         multiTeacherAdminCard?.classList.remove('d-none');
         btnSyncAccountsCloud?.classList.remove('d-none');
-        fetchLiveCatalogBtn?.classList.remove('d-none');
+        fetchLiveCatalogBtn?.classList.add('d-none');
+
+        const activeTab = document.querySelector('#guruTabs .nav-link.active');
+        if (!activeTab || activeTab.classList.contains('d-none') || activeTab.id === 'catalog-tab' || activeTab.id === 'videos-tab' || activeTab.id === 'teacher-tab' || activeTab.id === 'lms-admin-tab') {
+          document.getElementById('students-tab')?.click();
+        }
       }
     }
 
