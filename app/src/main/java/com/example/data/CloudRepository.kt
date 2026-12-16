@@ -427,12 +427,98 @@ class CloudRepository(
         }
     }
 
+    data class QuizAttemptResult(
+        val score: Int,
+        val correctCount: Int,
+        val total: Int
+    )
+
+    suspend fun submitQuizAttempt(
+        assignment: CloudLmsAssignment,
+        studentName: String,
+        gradeClass: String,
+        selectedIndices: List<Int>
+    ): Result<QuizAttemptResult> {
+        var docPath = "lms_submissions"
+        return try {
+            val uid = requireUserId()
+            val cleanAssignmentId = assignment.id.trim()
+            require(VALID_ID_REGEX.matches(cleanAssignmentId)) { "ID kuis tidak valid." }
+
+            val questions = assignment.quizQuestions.filter {
+                it.question.isNotBlank() && it.options.size >= 4 && it.options.take(4).all { opt -> opt.isNotBlank() }
+            }
+            require(questions.isNotEmpty()) { "Soal kuis tidak ditemukan." }
+
+            val cleanStudent = studentName.trim().ifBlank {
+                auth.currentUser?.displayName ?: "Siswa MTs Al-Khairaat"
+            }.take(120)
+            val cleanGrade = gradeClass.trim().ifBlank { "Kelas VII" }.take(60)
+            val studentSlug = cleanStudent.lowercase().replace(Regex("[^a-z0-9_]"), "_").take(30).ifBlank { "std" }
+            val docId = "${uid}_${studentSlug}_${cleanAssignmentId}".take(128)
+            require(VALID_ID_REGEX.matches(docId)) { "ID pengumpulan tidak valid." }
+
+            val docRef = db.collection("lms_submissions").document(docId)
+            docPath = docRef.path
+            val existing = docRef.get().await()
+            if (existing.exists() && existing.getString("status") == "GRADED") {
+                return Result.failure(
+                    IllegalStateException("Kuis ini sudah Anda kerjakan dan nilainya sudah tersimpan.")
+                )
+            }
+
+            val letters = listOf("A", "B", "C", "D")
+            var correctCount = 0
+            val summaryParts = questions.mapIndexed { idx, q ->
+                val chosen = selectedIndices.getOrNull(idx) ?: -1
+                val isCorrect = chosen == q.correctIndex.coerceIn(0, 3)
+                if (isCorrect) correctCount++
+                val letter = if (chosen in 0..3) letters[chosen] else "-"
+                "${idx + 1}:$letter(${if (isCorrect) "✓" else "✗"})"
+            }
+
+            val total = questions.size
+            val score = ((correctCount.toDouble() / total.toDouble()) * 100.0).let { kotlin.math.round(it).toInt() }.coerceIn(0, 100)
+            val feedback = "Skor Otomatis Kuis: $correctCount/$total benar"
+            val note = summaryParts.joinToString(", ").take(2000)
+
+            @Suppress("UNCHECKED_CAST")
+            val createPayload = mapOf(
+                "userId" to uid,
+                "assignmentId" to cleanAssignmentId,
+                "teacherUid" to assignment.userId.trim().takeIf { it.isNotEmpty() },
+                "assignmentTitle" to assignment.title.trim().ifBlank { "Kuis Interaktif" }.take(200),
+                "studentName" to cleanStudent,
+                "gradeClass" to cleanGrade,
+                "submissionType" to SubmissionType.QUIZ.name,
+                "attachmentUrl" to "quiz://selesai/$cleanAssignmentId",
+                "note" to note,
+                "status" to "GRADED",
+                "score" to score,
+                "feedback" to feedback,
+                "createdAt" to FieldValue.serverTimestamp(),
+                "updatedAt" to FieldValue.serverTimestamp()
+            ).filterValues { it != null } as Map<String, Any>
+
+            docRef.set(createPayload).await()
+            Result.success(QuizAttemptResult(score = score, correctCount = correctCount, total = total))
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.WRITE, docPath)
+            Result.failure(e)
+        }
+    }
+
     suspend fun createAssignmentForAdmin(
         title: String,
         subject: String,
         gradeClass: String,
         description: String,
         teacherName: String,
+        assignmentType: String = "TASK",
+        durationMinutes: Int = 0,
+        quizQuestions: List<QuizQuestion> = emptyList(),
         attachmentUrl: String? = null,
         youtubeUrl: String? = null,
         dueDateText: String? = null,
@@ -447,8 +533,30 @@ class CloudRepository(
             val cleanGrade = gradeClass.trim().ifBlank { "Semua Kelas" }.take(60)
             val cleanDesc = description.trim().take(2500)
             val cleanTeacher = teacherName.trim().ifBlank { "Guru MTs Al-Khairaat" }.take(120)
+            val safeType = if (assignmentType.equals("QUIZ", ignoreCase = true)) "QUIZ" else "TASK"
+            val safeDuration = durationMinutes.coerceIn(0, 180)
+            val normalizedQuestions = if (safeType == "QUIZ") {
+                quizQuestions.take(50).mapNotNull { q ->
+                    val qText = q.question.trim().take(500)
+                    val opts = (0..3).map { i -> q.options.getOrNull(i).orEmpty().trim().take(250) }
+                    if (qText.isEmpty() || opts.any { it.isEmpty() }) null
+                    else mapOf(
+                        "question" to qText,
+                        "options" to opts,
+                        "correctIndex" to q.correctIndex.coerceIn(0, 3)
+                    )
+                }
+            } else {
+                emptyList()
+            }
+
             require(cleanTitle.isNotEmpty() && cleanSubject.isNotEmpty() && cleanDesc.isNotEmpty()) {
                 "Judul, mata pelajaran, dan deskripsi tugas wajib diisi."
+            }
+            if (safeType == "QUIZ") {
+                require(normalizedQuestions.isNotEmpty()) {
+                    "Kuis Interaktif minimal harus memiliki 1 soal lengkap (pertanyaan dan 4 pilihan A/B/C/D)."
+                }
             }
 
             val docRef = db.collection("lms_assignments").document()
@@ -461,6 +569,9 @@ class CloudRepository(
                 "subject" to cleanSubject,
                 "gradeClass" to cleanGrade,
                 "description" to cleanDesc,
+                "assignmentType" to safeType,
+                "durationMinutes" to if (safeType == "QUIZ") safeDuration else null,
+                "quizQuestions" to if (safeType == "QUIZ") normalizedQuestions else null,
                 "attachmentUrl" to attachmentUrl?.trim()?.takeIf { it.isNotEmpty() }?.take(1000),
                 "youtubeUrl" to youtubeUrl?.trim()?.takeIf { it.isNotEmpty() }?.take(1000),
                 "dueDateText" to dueDateText?.trim()?.takeIf { it.isNotEmpty() }?.take(80),

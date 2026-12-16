@@ -8,6 +8,7 @@ import com.example.data.CloudLmsAssignment
 import com.example.data.CloudLmsSubmission
 import com.example.data.CloudRepository
 import com.example.data.CloudUserNote
+import com.example.data.QuizQuestion
 import com.example.data.SubmissionType
 import com.google.firebase.firestore.FirebaseFirestoreException
 import kotlinx.coroutines.CancellationException
@@ -122,12 +123,40 @@ class CloudLmsViewModel(
         }
     }
 
+    fun submitQuizAttempt(
+        assignment: CloudLmsAssignment,
+        studentName: String,
+        gradeClass: String,
+        selectedIndices: List<Int>,
+        onResult: (Result<CloudRepository.QuizAttemptResult>) -> Unit = {}
+    ) {
+        viewModelScope.launch {
+            _isSubmitting.value = true
+            val res = cloudRepository.submitQuizAttempt(
+                assignment = assignment,
+                studentName = studentName,
+                gradeClass = gradeClass,
+                selectedIndices = selectedIndices
+            )
+            _isSubmitting.value = false
+            res.onSuccess { result ->
+                _actionMessage.value = "Kuis '${assignment.title}' selesai! Nilai Anda: ${result.score}/100 (${result.correctCount}/${result.total} benar)"
+            }.onFailure { err ->
+                _actionMessage.value = err.localizedMessage ?: "Gagal menyimpan hasil kuis."
+            }
+            onResult(res)
+        }
+    }
+
     fun createAssignment(
         title: String,
         subject: String,
         gradeClass: String,
         description: String,
         teacherName: String,
+        assignmentType: String = "TASK",
+        durationMinutes: Int = 0,
+        quizQuestions: List<QuizQuestion> = emptyList(),
         attachmentUrl: String?,
         youtubeUrl: String?,
         dueDateText: String?,
@@ -141,6 +170,9 @@ class CloudLmsViewModel(
                 gradeClass = gradeClass,
                 description = description,
                 teacherName = teacherName,
+                assignmentType = assignmentType,
+                durationMinutes = durationMinutes,
+                quizQuestions = quizQuestions,
                 attachmentUrl = attachmentUrl,
                 youtubeUrl = youtubeUrl,
                 dueDateText = dueDateText,
@@ -148,7 +180,11 @@ class CloudLmsViewModel(
             )
             _isSubmitting.value = false
             res.onSuccess {
-                _actionMessage.value = "Tugas baru berhasil diterbitkan ke Cloud LMS!"
+                _actionMessage.value = if (assignmentType.equals("QUIZ", ignoreCase = true)) {
+                    "Kuis Interaktif baru berhasil diterbitkan ke Cloud LMS!"
+                } else {
+                    "Tugas baru berhasil diterbitkan ke Cloud LMS!"
+                }
                 onDone(true)
             }.onFailure { err ->
                 _actionMessage.value = err.localizedMessage ?: "Gagal menerbitkan tugas."

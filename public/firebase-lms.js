@@ -663,6 +663,21 @@ export async function fetchSchoolAccountsFromCloud() {
 // LMS ASSIGNMENTS & SUBMISSIONS
 // ==========================================
 
+export function normalizeQuizQuestions(rawQuestions) {
+  if (!Array.isArray(rawQuestions)) return [];
+  return rawQuestions
+    .slice(0, 50)
+    .map((q) => {
+      const question = String(q?.question || "").trim().slice(0, 500);
+      const rawOpts = Array.isArray(q?.options) ? q.options : [];
+      const options = [0, 1, 2, 3].map((idx) => String(rawOpts[idx] || "").trim().slice(0, 250));
+      let correctIndex = parseInt(q?.correctIndex, 10);
+      if (Number.isNaN(correctIndex) || correctIndex < 0 || correctIndex > 3) correctIndex = 0;
+      return { question, options, correctIndex };
+    })
+    .filter((q) => q.question.length > 0 && q.options.every((opt) => opt.length > 0));
+}
+
 export async function saveLmsAssignment({
   id = null,
   title,
@@ -670,6 +685,9 @@ export async function saveLmsAssignment({
   gradeClass,
   description,
   teacherName,
+  assignmentType = "TASK",
+  durationMinutes = 0,
+  quizQuestions = [],
   attachmentUrl = "",
   youtubeUrl = "",
   dueDateText = "",
@@ -686,9 +704,15 @@ export async function saveLmsAssignment({
   const cleanGrade = String(gradeClass || "Semua Kelas").trim().slice(0, 60) || "Semua Kelas";
   const cleanDesc = String(description || "").trim().slice(0, 2500);
   const cleanTeacher = String(teacherName || user.displayName || "Guru MTs Al-Khairaat").trim().slice(0, 120) || "Guru";
+  const safeType = String(assignmentType || "TASK").toUpperCase() === "QUIZ" ? "QUIZ" : "TASK";
+  const safeDuration = Math.max(0, Math.min(180, parseInt(durationMinutes, 10) || 0));
+  const normalizedQuestions = safeType === "QUIZ" ? normalizeQuizQuestions(quizQuestions) : [];
 
   if (!cleanTitle || !cleanSubject || !cleanDesc) {
     throw new Error("Judul tugas, mata pelajaran, dan deskripsi wajib diisi.");
+  }
+  if (safeType === "QUIZ" && normalizedQuestions.length === 0) {
+    throw new Error("Kuis Interaktif minimal harus memiliki 1 soal lengkap (pertanyaan dan 4 pilihan A/B/C/D).");
   }
 
   const docId = id ? sanitizeDocId(id, "task") : `task_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
@@ -700,6 +724,9 @@ export async function saveLmsAssignment({
     subject: cleanSubject,
     gradeClass: cleanGrade,
     description: cleanDesc,
+    assignmentType: safeType,
+    durationMinutes: safeType === "QUIZ" ? safeDuration : undefined,
+    quizQuestions: safeType === "QUIZ" ? normalizedQuestions : undefined,
     attachmentUrl: String(attachmentUrl || "").trim().slice(0, 1000) || undefined,
     youtubeUrl: String(youtubeUrl || "").trim().slice(0, 1000) || undefined,
     dueDateText: String(dueDateText || "").trim().slice(0, 80) || undefined,
@@ -894,6 +921,71 @@ export async function submitStudentAssignment({
     }));
   }
   return subId;
+}
+
+export async function submitStudentQuizAttempt({
+  assignment,
+  studentName,
+  gradeClass,
+  selectedIndices = []
+}) {
+  const user = auth.currentUser;
+  if (!user) throw new Error("Silakan masuk dengan Google terlebih dahulu.");
+  if (!assignment || !assignment.id) throw new Error("Data kuis tidak valid.");
+
+  const questions = normalizeQuizQuestions(assignment.quizQuestions);
+  if (questions.length === 0) {
+    throw new Error("Soal kuis tidak ditemukan.");
+  }
+
+  const cleanAssignmentId = sanitizeDocId(assignment.id, "task");
+  const cleanTeacherUid = String(assignment.userId || "").trim().slice(0, 128) || undefined;
+  const cleanStudentName = String(studentName || user.displayName || "Siswa").trim();
+  const studentSlug = sanitizeDocId(cleanStudentName, "std").slice(0, 40);
+  const subId = sanitizeDocId(`${user.uid}_${studentSlug}_${cleanAssignmentId}`, "sub").slice(0, 128);
+  const ref = doc(db, "lms_submissions", subId);
+  const snap = await getDoc(ref);
+
+  if (snap.exists()) {
+    const existing = snap.data();
+    if (existing.status === "GRADED") {
+      throw new Error("Kuis ini sudah Anda kerjakan dan nilainya sudah tersimpan.");
+    }
+  }
+
+  const letters = ["A", "B", "C", "D"];
+  let correctCount = 0;
+  const summaryParts = questions.map((q, idx) => {
+    const chosen = typeof selectedIndices[idx] === "number" ? selectedIndices[idx] : -1;
+    const isCorrect = chosen === q.correctIndex;
+    if (isCorrect) correctCount++;
+    const chosenLetter = chosen >= 0 && chosen <= 3 ? letters[chosen] : "-";
+    return `${idx + 1}:${chosenLetter}(${isCorrect ? "✓" : "✗"})`;
+  });
+
+  const total = questions.length;
+  const score = Math.round((correctCount / total) * 100);
+  const feedback = `Skor Otomatis Kuis: ${correctCount}/${total} benar`;
+  const note = summaryParts.join(", ").slice(0, 2000);
+
+  await setDoc(ref, stripUndefined({
+    userId: user.uid,
+    assignmentId: cleanAssignmentId,
+    teacherUid: cleanTeacherUid,
+    assignmentTitle: String(assignment.title || "Kuis Interaktif").trim().slice(0, 200),
+    studentName: cleanStudentName.slice(0, 120),
+    gradeClass: String(gradeClass || "Kelas VII").trim().slice(0, 60),
+    submissionType: "QUIZ",
+    attachmentUrl: `quiz://selesai/${cleanAssignmentId}`,
+    note,
+    status: "GRADED",
+    score,
+    feedback,
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp()
+  }));
+
+  return { subId, score, correctCount, total, note, feedback };
 }
 
 export async function gradeLmsSubmission(submissionId, score, feedback = "", syncState = null) {

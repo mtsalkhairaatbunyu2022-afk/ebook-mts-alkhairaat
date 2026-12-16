@@ -101,6 +101,14 @@ data class CloudSyncState(
 
 @Keep
 @IgnoreExtraProperties
+data class QuizQuestion(
+    val question: String = "",
+    val options: List<String> = emptyList(),
+    val correctIndex: Int = 0
+)
+
+@Keep
+@IgnoreExtraProperties
 data class CloudLmsAssignment(
     @DocumentId val id: String = "",
     val userId: String = "",
@@ -108,6 +116,9 @@ data class CloudLmsAssignment(
     val subject: String = "",
     val gradeClass: String = "Semua Kelas",
     val description: String = "",
+    val assignmentType: String = "TASK",
+    val durationMinutes: Int = 0,
+    val quizQuestions: List<QuizQuestion> = emptyList(),
     val attachmentUrl: String? = null,
     val youtubeUrl: String? = null,
     val dueDateText: String? = null,
@@ -115,13 +126,17 @@ data class CloudLmsAssignment(
     val published: Boolean = true,
     @ServerTimestamp val createdAt: Timestamp? = null,
     @ServerTimestamp val updatedAt: Timestamp? = null
-)
+) {
+    fun isQuizAssignment(): Boolean =
+        assignmentType.equals("QUIZ", ignoreCase = true) && quizQuestions.isNotEmpty()
+}
 
 enum class SubmissionType(val label: String) {
     FILE("File / Google Drive"),
     IMAGE("Foto / Gambar"),
     YOUTUBE("Video YouTube"),
-    LINK("Tautan Tugas");
+    LINK("Tautan Tugas"),
+    QUIZ("Kuis Interaktif");
 
     companion object {
         fun fromRaw(raw: String): SubmissionType =

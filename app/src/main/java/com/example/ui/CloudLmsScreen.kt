@@ -32,10 +32,12 @@ import com.example.data.CloudLmsAssignment
 import com.example.data.CloudLmsSubmission
 import com.example.data.CloudRepository
 import com.example.data.CloudSyncState
+import com.example.data.QuizQuestion
 import com.example.data.SubmissionStatus
 import com.example.data.SubmissionType
 import com.example.data.UserEntity
 import com.google.firebase.auth.FirebaseUser
+import kotlinx.coroutines.delay
 
 @Composable
 fun CloudAuthGateCard(
@@ -208,6 +210,7 @@ fun CloudLmsScreen(
     }
 
     var selectedAssignmentForSubmit by remember { mutableStateOf<CloudLmsAssignment?>(null) }
+    var selectedAssignmentForQuiz by remember { mutableStateOf<CloudLmsAssignment?>(null) }
     var showCreateAssignmentDialog by remember { mutableStateOf(false) }
     var submissionToGrade by remember { mutableStateOf<CloudLmsSubmission?>(null) }
     var activeSubTab by remember { mutableIntStateOf(0) } // 0 = Tugas Aktif, 1 = Riwayat / Nilai
@@ -463,7 +466,13 @@ fun CloudLmsScreen(
                                                 context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
                                             } catch (_: Exception) {}
                                         },
-                                        onSubmitClick = { selectedAssignmentForSubmit = assignment }
+                                        onSubmitClick = {
+                                            if (assignment.isQuizAssignment()) {
+                                                selectedAssignmentForQuiz = assignment
+                                            } else {
+                                                selectedAssignmentForSubmit = assignment
+                                            }
+                                        }
                                     )
                                 }
                             }
@@ -550,18 +559,38 @@ fun CloudLmsScreen(
         )
     }
 
+    selectedAssignmentForQuiz?.let { quizAssignment ->
+        QuizRunnerDialog(
+            assignment = quizAssignment,
+            isSubmitting = isSubmitting,
+            onDismiss = { selectedAssignmentForQuiz = null },
+            onSubmitQuiz = { selectedAnswers, onResult ->
+                cloudViewModel.submitQuizAttempt(
+                    assignment = quizAssignment,
+                    studentName = schoolUser.name.ifBlank { firebaseUser.displayName ?: "Siswa" },
+                    gradeClass = schoolUser.gradeClass.ifBlank { "Kelas VII" },
+                    selectedIndices = selectedAnswers,
+                    onResult = onResult
+                )
+            }
+        )
+    }
+
     if (showCreateAssignmentDialog && canManageLms) {
         CreateAssignmentDialog(
             teacherDefaultName = schoolUser.name.ifBlank { firebaseUser.displayName ?: "Guru MTs Al-Khairaat" },
             isSubmitting = isSubmitting,
             onDismiss = { showCreateAssignmentDialog = false },
-            onCreate = { title, subject, grade, desc, teacher, fileUrl, ytUrl, due ->
+            onCreate = { title, subject, grade, desc, teacher, type, duration, questions, fileUrl, ytUrl, due ->
                 cloudViewModel.createAssignment(
                     title = title,
                     subject = subject,
                     gradeClass = grade,
                     description = desc,
                     teacherName = teacher,
+                    assignmentType = type,
+                    durationMinutes = duration,
+                    quizQuestions = questions,
                     attachmentUrl = fileUrl,
                     youtubeUrl = ytUrl,
                     dueDateText = due
@@ -594,6 +623,7 @@ private fun AssignmentCard(
     onSubmitClick: () -> Unit
 ) {
     val isGraded = existingSubmission?.status == SubmissionStatus.GRADED.name
+    val isQuiz = assignment.isQuizAssignment()
     Card(
         shape = RoundedCornerShape(14.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f)),
@@ -606,14 +636,32 @@ private fun AssignmentCard(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Surface(color = MaterialTheme.colorScheme.primary, shape = RoundedCornerShape(6.dp)) {
-                    Text(
-                        text = "${assignment.subject} • ${assignment.gradeClass}",
-                        color = MaterialTheme.colorScheme.onPrimary,
-                        fontSize = 10.sp,
-                        fontWeight = FontWeight.Bold,
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
-                    )
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Surface(color = MaterialTheme.colorScheme.primary, shape = RoundedCornerShape(6.dp)) {
+                        Text(
+                            text = "${assignment.subject} • ${assignment.gradeClass}",
+                            color = MaterialTheme.colorScheme.onPrimary,
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                        )
+                    }
+                    if (isQuiz) {
+                        val durSuffix = if (assignment.durationMinutes > 0) " • ${assignment.durationMinutes}m" else ""
+                        Surface(color = Color(0xFF059669), shape = RoundedCornerShape(6.dp)) {
+                            Text(
+                                text = "KUIS • ${assignment.quizQuestions.size} Soal$durSuffix",
+                                color = Color.White,
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.Bold,
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                            )
+                        }
+                    }
                 }
                 if (existingSubmission != null) {
                     Surface(
@@ -668,12 +716,27 @@ private fun AssignmentCard(
                 if (!isGraded) {
                     Button(
                         onClick = onSubmitClick,
+                        colors = if (isQuiz) ButtonDefaults.buttonColors(containerColor = Color(0xFF059669)) else ButtonDefaults.buttonColors(),
                         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
-                        modifier = Modifier.testTag("btn_submit_assignment_${assignment.id}")
+                        modifier = Modifier
+                            .heightIn(min = 48.dp)
+                            .testTag(if (isQuiz) "btn_start_quiz_${assignment.id}" else "btn_submit_assignment_${assignment.id}")
                     ) {
-                        Icon(Icons.AutoMirrored.Filled.Send, contentDescription = null, modifier = Modifier.size(15.dp))
+                        Icon(
+                            imageVector = if (isQuiz) Icons.Default.Quiz else Icons.AutoMirrored.Filled.Send,
+                            contentDescription = null,
+                            modifier = Modifier.size(15.dp)
+                        )
                         Spacer(modifier = Modifier.width(4.dp))
-                        Text(if (existingSubmission == null) "Kirim Tugas" else "Perbarui Jawaban", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                        Text(
+                            text = when {
+                                isQuiz -> "Kerjakan Kuis"
+                                existingSubmission == null -> "Kirim Tugas"
+                                else -> "Perbarui Jawaban"
+                            },
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold
+                        )
                     }
                 }
             }
@@ -740,11 +803,32 @@ private fun SubmissionStatusCard(
                 )
             }
             Spacer(modifier = Modifier.height(8.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedButton(onClick = { onOpenAttachment(submission.attachmentUrl) }) {
-                    Icon(Icons.Default.OpenInNew, contentDescription = null, modifier = Modifier.size(15.dp))
-                    Spacer(modifier = Modifier.width(4.dp))
-                    Text("Lihat Jawaban", fontSize = 11.sp)
+            val isQuizSub = submission.submissionType.equals("QUIZ", ignoreCase = true) ||
+                submission.attachmentUrl.startsWith("quiz://")
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                if (isQuizSub) {
+                    Surface(
+                        color = MaterialTheme.colorScheme.secondaryContainer,
+                        shape = RoundedCornerShape(8.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            Icon(Icons.Default.Quiz, contentDescription = null, modifier = Modifier.size(15.dp))
+                            Text("Kuis Selesai Otomatis", fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                        }
+                    }
+                } else {
+                    OutlinedButton(onClick = { onOpenAttachment(submission.attachmentUrl) }) {
+                        Icon(Icons.Default.OpenInNew, contentDescription = null, modifier = Modifier.size(15.dp))
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text("Lihat Jawaban", fontSize = 11.sp)
+                    }
                 }
                 if (isAdmin) {
                     Button(onClick = onGradeClick) {
@@ -788,7 +872,7 @@ private fun SubmitAssignmentDialog(
                     modifier = Modifier.horizontalScroll(rememberScrollState()),
                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    SubmissionType.entries.forEach { type ->
+                    SubmissionType.entries.filter { it != SubmissionType.QUIZ }.forEach { type ->
                         FilterChip(
                             selected = selectedType == type,
                             onClick = { selectedType = type },
@@ -841,36 +925,350 @@ private fun SubmitAssignmentDialog(
 }
 
 @Composable
+private fun QuizRunnerDialog(
+    assignment: CloudLmsAssignment,
+    isSubmitting: Boolean,
+    onDismiss: () -> Unit,
+    onSubmitQuiz: (List<Int>, (Result<CloudRepository.QuizAttemptResult>) -> Unit) -> Unit
+) {
+    val questions = remember(assignment.id) { assignment.quizQuestions }
+    val selectedAnswers = remember(assignment.id) { mutableStateListOf<Int>().apply { repeat(questions.size) { add(-1) } } }
+    var currentIndex by remember(assignment.id) { mutableIntStateOf(0) }
+    var resultState by remember(assignment.id) { mutableStateOf<CloudRepository.QuizAttemptResult?>(null) }
+    var localError by remember(assignment.id) { mutableStateOf<String?>(null) }
+    var secondsLeft by remember(assignment.id) { mutableIntStateOf((assignment.durationMinutes.coerceAtLeast(0)) * 60) }
+    val hasTimer = assignment.durationMinutes > 0
+    val letters = listOf("A", "B", "C", "D")
+
+    LaunchedEffect(assignment.id, hasTimer, resultState) {
+        if (hasTimer && resultState == null && secondsLeft > 0) {
+            while (secondsLeft > 0 && resultState == null) {
+                delay(1000L)
+                secondsLeft--
+            }
+            if (secondsLeft <= 0 && resultState == null && !isSubmitting) {
+                onSubmitQuiz(selectedAnswers.toList()) { res ->
+                    res.onSuccess { resultState = it }
+                        .onFailure { localError = it.localizedMessage ?: "Waktu habis, gagal menyimpan kuis." }
+                }
+            }
+        }
+    }
+
+    AlertDialog(
+        onDismissRequest = { if (resultState != null) onDismiss() },
+        title = {
+            Column {
+                Text(
+                    text = if (resultState == null) assignment.title else "Hasil Kuis Interaktif",
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+                if (resultState == null && hasTimer) {
+                    val m = secondsLeft / 60
+                    val s = secondsLeft % 60
+                    Text(
+                        text = "Sisa Waktu: %02d:%02d".format(m, s),
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = if (secondsLeft <= 60) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
+                    )
+                }
+            }
+        },
+        text = {
+            val res = resultState
+            if (res != null) {
+                Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
+                    Card(
+                        colors = CardDefaults.cardColors(containerColor = Color(0xFFECFDF5)),
+                        shape = RoundedCornerShape(14.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(16.dp).fillMaxWidth(),
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            Icon(Icons.Default.EmojiEvents, contentDescription = "Selesai", tint = Color(0xFF059669), modifier = Modifier.size(40.dp))
+                            Spacer(modifier = Modifier.height(6.dp))
+                            Text(
+                                text = "${res.score} / 100",
+                                style = MaterialTheme.typography.headlineMedium,
+                                fontWeight = FontWeight.Black,
+                                color = Color(0xFF047857)
+                            )
+                            Text(
+                                text = "Benar ${res.correctCount} dari ${res.total} soal • Tersimpan otomatis",
+                                fontSize = 12.sp,
+                                color = Color(0xFF065F46),
+                                textAlign = TextAlign.Center
+                            )
+                        }
+                    }
+                    Spacer(modifier = Modifier.height(10.dp))
+                    Text("Ringkasan Jawaban:", fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                    Spacer(modifier = Modifier.height(6.dp))
+                    questions.forEachIndexed { idx, q ->
+                        val chosen = selectedAnswers.getOrNull(idx) ?: -1
+                        val isOk = chosen == q.correctIndex.coerceIn(0, 3)
+                        val chosenStr = if (chosen in 0..3) "${letters[chosen]}. ${q.options.getOrNull(chosen).orEmpty()}" else "Tidak dijawab"
+                        val keyStr = "${letters[q.correctIndex.coerceIn(0, 3)]}. ${q.options.getOrNull(q.correctIndex.coerceIn(0, 3)).orEmpty()}"
+                        Card(
+                            colors = CardDefaults.cardColors(
+                                containerColor = if (isOk) Color(0xFFF0FDF4) else Color(0xFFFEF2F2)
+                            ),
+                            shape = RoundedCornerShape(10.dp),
+                            modifier = Modifier.fillMaxWidth().padding(vertical = 3.dp)
+                        ) {
+                            Column(modifier = Modifier.padding(10.dp)) {
+                                Text("${idx + 1}. ${q.question}", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                                Text(
+                                    text = "Jawaban Anda: $chosenStr ${if (isOk) "✓" else "✗"}",
+                                    fontSize = 11.sp,
+                                    color = if (isOk) Color(0xFF047857) else MaterialTheme.colorScheme.error
+                                )
+                                if (!isOk) {
+                                    Text(
+                                        text = "Kunci: $keyStr",
+                                        fontSize = 11.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = Color(0xFF047857)
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            } else if (questions.isNotEmpty()) {
+                val q = questions[currentIndex]
+                val answeredCount = selectedAnswers.count { it != -1 }
+                Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Text("Soal ${currentIndex + 1} dari ${questions.size}", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                        Text("$answeredCount terjawab", fontSize = 12.sp, color = MaterialTheme.colorScheme.primary)
+                    }
+                    Spacer(modifier = Modifier.height(6.dp))
+                    LinearProgressIndicator(
+                        progress = { (currentIndex + 1).toFloat() / questions.size.toFloat() },
+                        modifier = Modifier.fillMaxWidth().height(6.dp)
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Row(
+                        modifier = Modifier.horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        questions.indices.forEach { idx ->
+                            val isCurr = idx == currentIndex
+                            val isAns = selectedAnswers[idx] != -1
+                            FilterChip(
+                                selected = isCurr || isAns,
+                                onClick = { currentIndex = idx },
+                                label = { Text("${idx + 1}", fontSize = 11.sp, fontWeight = FontWeight.Bold) }
+                            )
+                        }
+                    }
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Text("${currentIndex + 1}. ${q.question}", style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold)
+                    Spacer(modifier = Modifier.height(10.dp))
+                    (0..3).forEach { optIdx ->
+                        val optText = q.options.getOrNull(optIdx).orEmpty()
+                        val isChosen = selectedAnswers[currentIndex] == optIdx
+                        OutlinedButton(
+                            onClick = { selectedAnswers[currentIndex] = optIdx },
+                            colors = if (isChosen) {
+                                ButtonDefaults.outlinedButtonColors(
+                                    containerColor = Color(0xFF059669),
+                                    contentColor = Color.White
+                                )
+                            } else {
+                                ButtonDefaults.outlinedButtonColors()
+                            },
+                            shape = RoundedCornerShape(10.dp),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(min = 48.dp)
+                                .padding(vertical = 3.dp)
+                                .testTag("quiz_option_$optIdx")
+                        ) {
+                            Text(
+                                text = "${letters[optIdx]}. $optText",
+                                fontSize = 13.sp,
+                                fontWeight = if (isChosen) FontWeight.Bold else FontWeight.Medium,
+                                modifier = Modifier.fillMaxWidth(),
+                                textAlign = TextAlign.Start
+                            )
+                        }
+                    }
+                    localError?.let { err ->
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Text(err, color = MaterialTheme.colorScheme.error, fontSize = 12.sp)
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            if (resultState != null) {
+                Button(onClick = onDismiss, modifier = Modifier.testTag("btn_quiz_close_result")) {
+                    Text("Selesai")
+                }
+            } else {
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    if (currentIndex > 0) {
+                        OutlinedButton(onClick = { currentIndex-- }) { Text("Sebelumnya") }
+                    }
+                    if (currentIndex < questions.lastIndex) {
+                        Button(onClick = { currentIndex++ }) { Text("Berikutnya") }
+                    } else {
+                        Button(
+                            onClick = {
+                                localError = null
+                                onSubmitQuiz(selectedAnswers.toList()) { res ->
+                                    res.onSuccess { resultState = it }
+                                        .onFailure { localError = it.localizedMessage ?: "Gagal menyimpan nilai kuis." }
+                                }
+                            },
+                            enabled = !isSubmitting,
+                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF059669)),
+                            modifier = Modifier.testTag("btn_quiz_finish")
+                        ) {
+                            Text(if (isSubmitting) "Menilai..." else "Selesai & Nilai")
+                        }
+                    }
+                }
+            }
+        },
+        dismissButton = {
+            if (resultState == null) {
+                TextButton(onClick = onDismiss) { Text("Keluar") }
+            }
+        }
+    )
+}
+
+@Composable
 private fun CreateAssignmentDialog(
     teacherDefaultName: String,
     isSubmitting: Boolean,
     onDismiss: () -> Unit,
-    onCreate: (String, String, String, String, String, String?, String?, String?) -> Unit
+    onCreate: (String, String, String, String, String, String, Int, List<QuizQuestion>, String?, String?, String?) -> Unit
 ) {
+    var assignmentType by remember { mutableStateOf("TASK") }
     var title by remember { mutableStateOf("") }
     var subject by remember { mutableStateOf("") }
     var gradeClass by remember { mutableStateOf("Semua Kelas") }
     var description by remember { mutableStateOf("") }
     var teacherName by remember { mutableStateOf(teacherDefaultName) }
+    var durationText by remember { mutableStateOf("15") }
     var attachmentUrl by remember { mutableStateOf("") }
     var youtubeUrl by remember { mutableStateOf("") }
     var dueDate by remember { mutableStateOf("") }
     var localError by remember { mutableStateOf<String?>(null) }
 
+    data class EditableQuizItem(
+        val question: String = "",
+        val optA: String = "",
+        val optB: String = "",
+        val optC: String = "",
+        val optD: String = "",
+        val correctIndex: Int = 0
+    )
+    val quizItems = remember { mutableStateListOf(EditableQuizItem()) }
+
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Terbitkan Tugas LMS Baru", fontWeight = FontWeight.Bold) },
+        title = { Text("Terbitkan Tugas / Kuis LMS", fontWeight = FontWeight.Bold) },
         text = {
             Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
-                OutlinedTextField(value = title, onValueChange = { title = it; localError = null }, label = { Text("Judul Tugas") }, modifier = Modifier.fillMaxWidth())
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FilterChip(
+                        selected = assignmentType == "TASK",
+                        onClick = { assignmentType = "TASK" },
+                        label = { Text("Tugas Biasa", fontSize = 11.sp, fontWeight = FontWeight.Bold) }
+                    )
+                    FilterChip(
+                        selected = assignmentType == "QUIZ",
+                        onClick = { assignmentType = "QUIZ" },
+                        label = { Text("Kuis Interaktif", fontSize = 11.sp, fontWeight = FontWeight.Bold) }
+                    )
+                }
+                Spacer(modifier = Modifier.height(6.dp))
+                OutlinedTextField(value = title, onValueChange = { title = it; localError = null }, label = { Text("Judul Tugas / Kuis") }, modifier = Modifier.fillMaxWidth())
                 Spacer(modifier = Modifier.height(6.dp))
                 OutlinedTextField(value = subject, onValueChange = { subject = it; localError = null }, label = { Text("Mata Pelajaran") }, modifier = Modifier.fillMaxWidth())
                 Spacer(modifier = Modifier.height(6.dp))
                 OutlinedTextField(value = gradeClass, onValueChange = { gradeClass = it }, label = { Text("Kelas (cth: Kelas VII / Semua Kelas)") }, modifier = Modifier.fillMaxWidth())
                 Spacer(modifier = Modifier.height(6.dp))
-                OutlinedTextField(value = description, onValueChange = { description = it; localError = null }, label = { Text("Instruksi Tugas") }, minLines = 2, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(value = description, onValueChange = { description = it; localError = null }, label = { Text("Instruksi / Petunjuk") }, minLines = 2, modifier = Modifier.fillMaxWidth())
                 Spacer(modifier = Modifier.height(6.dp))
                 OutlinedTextField(value = teacherName, onValueChange = { teacherName = it }, label = { Text("Nama Guru") }, modifier = Modifier.fillMaxWidth())
+
+                if (assignmentType == "QUIZ") {
+                    Spacer(modifier = Modifier.height(8.dp))
+                    OutlinedTextField(
+                        value = durationText,
+                        onValueChange = { durationText = it.filter { ch -> ch.isDigit() } },
+                        label = { Text("Durasi Kuis (Menit, 0 = Tanpa Batas)") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Text("Soal Pilihan Ganda (${quizItems.size} soal):", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+                    quizItems.forEachIndexed { idx, item ->
+                        Card(
+                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)),
+                            shape = RoundedCornerShape(10.dp),
+                            modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)
+                        ) {
+                            Column(modifier = Modifier.padding(8.dp)) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text("Soal #${idx + 1}", fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                                    if (quizItems.size > 1) {
+                                        TextButton(onClick = { quizItems.removeAt(idx) }) { Text("Hapus", color = MaterialTheme.colorScheme.error, fontSize = 11.sp) }
+                                    }
+                                }
+                                OutlinedTextField(
+                                    value = item.question,
+                                    onValueChange = { quizItems[idx] = item.copy(question = it); localError = null },
+                                    label = { Text("Pertanyaan") },
+                                    modifier = Modifier.fillMaxWidth()
+                                )
+                                Spacer(modifier = Modifier.height(4.dp))
+                                OutlinedTextField(value = item.optA, onValueChange = { quizItems[idx] = item.copy(optA = it) }, label = { Text("Opsi A") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                                OutlinedTextField(value = item.optB, onValueChange = { quizItems[idx] = item.copy(optB = it) }, label = { Text("Opsi B") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                                OutlinedTextField(value = item.optC, onValueChange = { quizItems[idx] = item.copy(optC = it) }, label = { Text("Opsi C") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                                OutlinedTextField(value = item.optD, onValueChange = { quizItems[idx] = item.copy(optD = it) }, label = { Text("Opsi D") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                                Spacer(modifier = Modifier.height(4.dp))
+                                Text("Kunci Jawaban:", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                    listOf("A", "B", "C", "D").forEachIndexed { kIdx, kLabel ->
+                                        FilterChip(
+                                            selected = item.correctIndex == kIdx,
+                                            onClick = { quizItems[idx] = item.copy(correctIndex = kIdx) },
+                                            label = { Text(kLabel, fontSize = 11.sp, fontWeight = FontWeight.Bold) }
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    OutlinedButton(
+                        onClick = { if (quizItems.size < 50) quizItems.add(EditableQuizItem()) },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text("Tambah Soal", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    }
+                }
+
                 Spacer(modifier = Modifier.height(6.dp))
                 OutlinedTextField(value = attachmentUrl, onValueChange = { attachmentUrl = it }, label = { Text("Tautan PDF / Drive (Opsional)") }, modifier = Modifier.fillMaxWidth())
                 Spacer(modifier = Modifier.height(6.dp))
@@ -886,10 +1284,35 @@ private fun CreateAssignmentDialog(
         confirmButton = {
             Button(
                 onClick = {
+                    val mappedQuestions = quizItems.mapNotNull { item ->
+                        if (item.question.isBlank() || item.optA.isBlank() || item.optB.isBlank() || item.optC.isBlank() || item.optD.isBlank()) {
+                            null
+                        } else {
+                            QuizQuestion(
+                                question = item.question.trim(),
+                                options = listOf(item.optA.trim(), item.optB.trim(), item.optC.trim(), item.optD.trim()),
+                                correctIndex = item.correctIndex
+                            )
+                        }
+                    }
                     if (title.isBlank() || subject.isBlank() || description.isBlank()) {
                         localError = "Judul, mapel, dan instruksi wajib diisi."
+                    } else if (assignmentType == "QUIZ" && mappedQuestions.isEmpty()) {
+                        localError = "Kuis minimal harus memiliki 1 soal lengkap (pertanyaan dan opsi A-D)."
                     } else {
-                        onCreate(title, subject, gradeClass, description, teacherName, attachmentUrl, youtubeUrl, dueDate)
+                        onCreate(
+                            title,
+                            subject,
+                            gradeClass,
+                            description,
+                            teacherName,
+                            assignmentType,
+                            durationText.toIntOrNull() ?: 0,
+                            mappedQuestions,
+                            attachmentUrl,
+                            youtubeUrl,
+                            dueDate
+                        )
                     }
                 },
                 enabled = !isSubmitting

@@ -118,6 +118,10 @@ service cloud.firestore {
              data.subject is string && data.subject.size() >= 1 && data.subject.size() <= 100 &&
              data.gradeClass is string && data.gradeClass.size() >= 1 && data.gradeClass.size() <= 60 &&
              data.description is string && data.description.size() >= 1 && data.description.size() <= 2500 &&
+             (!('assignmentType' in data) || data.assignmentType in ['TASK', 'QUIZ']) &&
+             (!('durationMinutes' in data) || (data.durationMinutes is int && data.durationMinutes >= 0 && data.durationMinutes <= 180)) &&
+             (!('quizQuestions' in data) || (data.quizQuestions is list && data.quizQuestions.size() >= 1 && data.quizQuestions.size() <= 50)) &&
+             (!('assignmentType' in data) || data.assignmentType != 'QUIZ' || ('quizQuestions' in data && data.quizQuestions is list && data.quizQuestions.size() >= 1 && data.quizQuestions.size() <= 50)) &&
              (!('attachmentUrl' in data) || (data.attachmentUrl is string && data.attachmentUrl.size() <= 1000)) &&
              (!('youtubeUrl' in data) || (data.youtubeUrl is string && data.youtubeUrl.size() <= 1000)) &&
              (!('dueDateText' in data) || (data.dueDateText is string && data.dueDateText.size() <= 80)) &&
@@ -134,7 +138,7 @@ service cloud.firestore {
              data.assignmentTitle is string && data.assignmentTitle.size() >= 1 && data.assignmentTitle.size() <= 200 &&
              data.studentName is string && data.studentName.size() >= 1 && data.studentName.size() <= 120 &&
              data.gradeClass is string && data.gradeClass.size() >= 1 && data.gradeClass.size() <= 60 &&
-             data.submissionType in ['FILE', 'IMAGE', 'YOUTUBE', 'LINK'] &&
+             data.submissionType in ['FILE', 'IMAGE', 'YOUTUBE', 'LINK', 'QUIZ'] &&
              data.attachmentUrl is string && data.attachmentUrl.size() >= 1 && data.attachmentUrl.size() <= 2000 &&
              (!('note' in data) || (data.note is string && data.note.size() <= 2000)) &&
              data.status in ['SUBMITTED', 'GRADED'] &&
@@ -283,7 +287,7 @@ service cloud.firestore {
                        (isAdmin() || isVerifiedTeacher()) &&
                        incoming().userId == request.auth.uid &&
                        incoming().keys().hasAll(['userId', 'title', 'subject', 'gradeClass', 'description', 'teacherName', 'published', 'createdAt', 'updatedAt']) &&
-                       incoming().keys().hasOnly(['userId', 'title', 'subject', 'gradeClass', 'description', 'attachmentUrl', 'youtubeUrl', 'dueDateText', 'teacherName', 'published', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'title', 'subject', 'gradeClass', 'description', 'assignmentType', 'durationMinutes', 'quizQuestions', 'attachmentUrl', 'youtubeUrl', 'dueDateText', 'teacherName', 'published', 'createdAt', 'updatedAt']) &&
                        isValidLmsAssignment(incoming());
 
       allow update: if isValidId(assignmentId) &&
@@ -291,7 +295,7 @@ service cloud.firestore {
                        isValidLmsAssignment(incoming()) &&
                        incoming().userId == existing().userId &&
                        incoming().createdAt == existing().createdAt &&
-                       incoming().diff(existing()).affectedKeys().hasOnly(['title', 'subject', 'gradeClass', 'description', 'attachmentUrl', 'youtubeUrl', 'dueDateText', 'teacherName', 'published', 'updatedAt']);
+                       incoming().diff(existing()).affectedKeys().hasOnly(['title', 'subject', 'gradeClass', 'description', 'assignmentType', 'durationMinutes', 'quizQuestions', 'attachmentUrl', 'youtubeUrl', 'dueDateText', 'teacherName', 'published', 'updatedAt']);
 
       allow delete: if isValidId(assignmentId) && (isAdmin() || (isVerifiedTeacher() && existing().userId == request.auth.uid));
     }
@@ -312,14 +316,28 @@ service cloud.firestore {
       allow create: if isValidId(submissionId) &&
                        isSignedIn() &&
                        incoming().userId == request.auth.uid &&
-                       incoming().status == 'SUBMITTED' &&
-                       !('score' in incoming()) &&
-                       !('feedback' in incoming()) &&
-                       incoming().keys().hasAll(['userId', 'assignmentId', 'assignmentTitle', 'studentName', 'gradeClass', 'submissionType', 'attachmentUrl', 'status', 'createdAt', 'updatedAt']) &&
-                       incoming().keys().hasOnly(['userId', 'assignmentId', 'teacherUid', 'assignmentTitle', 'studentName', 'gradeClass', 'submissionType', 'attachmentUrl', 'note', 'status', 'createdAt', 'updatedAt']) &&
                        isValidLmsSubmission(incoming()) &&
                        exists(/databases/$(database)/documents/lms_assignments/$(incoming().assignmentId)) &&
-                       (!('teacherUid' in incoming()) || incoming().teacherUid == get(/databases/$(database)/documents/lms_assignments/$(incoming().assignmentId)).data.userId);
+                       (!('teacherUid' in incoming()) || incoming().teacherUid == get(/databases/$(database)/documents/lms_assignments/$(incoming().assignmentId)).data.userId) &&
+                       (
+                         (
+                           incoming().submissionType != 'QUIZ' &&
+                           incoming().status == 'SUBMITTED' &&
+                           !('score' in incoming()) &&
+                           !('feedback' in incoming()) &&
+                           incoming().keys().hasAll(['userId', 'assignmentId', 'assignmentTitle', 'studentName', 'gradeClass', 'submissionType', 'attachmentUrl', 'status', 'createdAt', 'updatedAt']) &&
+                           incoming().keys().hasOnly(['userId', 'assignmentId', 'teacherUid', 'assignmentTitle', 'studentName', 'gradeClass', 'submissionType', 'attachmentUrl', 'note', 'status', 'createdAt', 'updatedAt'])
+                         ) ||
+                         (
+                           incoming().submissionType == 'QUIZ' &&
+                           ('assignmentType' in get(/databases/$(database)/documents/lms_assignments/$(incoming().assignmentId)).data) &&
+                           get(/databases/$(database)/documents/lms_assignments/$(incoming().assignmentId)).data.assignmentType == 'QUIZ' &&
+                           incoming().status == 'GRADED' &&
+                           ('score' in incoming()) &&
+                           incoming().keys().hasAll(['userId', 'assignmentId', 'assignmentTitle', 'studentName', 'gradeClass', 'submissionType', 'attachmentUrl', 'status', 'score', 'createdAt', 'updatedAt']) &&
+                           incoming().keys().hasOnly(['userId', 'assignmentId', 'teacherUid', 'assignmentTitle', 'studentName', 'gradeClass', 'submissionType', 'attachmentUrl', 'note', 'status', 'score', 'feedback', 'createdAt', 'updatedAt'])
+                         )
+                       );
 
       allow update: if isValidId(submissionId) &&
                        isSignedIn() &&

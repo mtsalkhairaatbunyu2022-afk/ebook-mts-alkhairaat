@@ -1472,8 +1472,21 @@
               </h6>
               <form id="lmsCreateAssignmentForm">
                 <div class="mb-2">
-                  <label class="form-label fs-8 fw-bold">Judul Tugas *</label>
-                  <input id="lmsTaskTitle" type="text" class="form-control form-control-sm" placeholder="Cth: Ringkasan Bab 2 Fikih Ibadah" required>
+                  <label class="form-label fs-8 fw-bold">Jenis Tugas LMS *</label>
+                  <div class="btn-group btn-group-sm w-100" role="group" aria-label="Jenis Tugas LMS">
+                    <input type="radio" class="btn-check" name="lmsTaskType" id="lmsTypeTask" value="TASK" checked>
+                    <label class="btn btn-outline-primary fw-bold" for="lmsTypeTask">
+                      <i class="bi bi-file-earmark-text me-1"></i> Tugas Instruksi / File
+                    </label>
+                    <input type="radio" class="btn-check" name="lmsTaskType" id="lmsTypeQuiz" value="QUIZ">
+                    <label class="btn btn-outline-success fw-bold" for="lmsTypeQuiz">
+                      <i class="bi bi-ui-checks-grid me-1"></i> Kuis Interaktif (Skor Otomatis)
+                    </label>
+                  </div>
+                </div>
+                <div class="mb-2">
+                  <label class="form-label fs-8 fw-bold">Judul Tugas / Kuis *</label>
+                  <input id="lmsTaskTitle" type="text" class="form-control form-control-sm" placeholder="Cth: Kuis Bab 2 Fikih Ibadah" required>
                 </div>
                 <div class="row g-2 mb-2">
                   <div class="col-6">
@@ -1501,9 +1514,40 @@
                   </div>
                 </div>
                 <div class="mb-2">
-                  <label class="form-label fs-8 fw-bold">Instruksi Tugas *</label>
-                  <textarea id="lmsTaskDesc" rows="3" class="form-control form-control-sm" placeholder="Tuliskan langkah pengerjaan atau format jawaban..." required></textarea>
+                  <label class="form-label fs-8 fw-bold">Instruksi Tugas / Petunjuk Kuis *</label>
+                  <textarea id="lmsTaskDesc" rows="2" class="form-control form-control-sm" placeholder="Tuliskan langkah pengerjaan atau petunjuk kuis..." required></textarea>
                 </div>
+
+                <!-- Interactive Quiz Builder Section (toggled when QUIZ selected) -->
+                <div id="lmsQuizBuilderSection" class="border border-success-subtle rounded-3 p-3 bg-success-subtle bg-opacity-10 mb-3 d-none">
+                  <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
+                    <span class="fw-bold text-success small"><i class="bi bi-ui-checks-grid me-1"></i> Daftar Soal Pilihan Ganda</span>
+                    <span id="lmsQuizCountBadge" class="badge bg-success">0 Soal</span>
+                  </div>
+                  <div class="row g-2 align-items-center mb-2">
+                    <div class="col-7">
+                      <label class="form-label fs-9 fw-bold mb-0">Durasi Kuis (Menit, 0 = Tanpa Batas)</label>
+                    </div>
+                    <div class="col-5">
+                      <input id="lmsQuizDuration" type="number" min="0" max="180" value="15" class="form-control form-control-sm">
+                    </div>
+                  </div>
+                  <div class="d-flex flex-wrap gap-1 mb-2">
+                    <button id="btnAddQuizQuestion" type="button" class="btn btn-success btn-sm fw-bold">
+                      <i class="bi bi-plus-lg me-1"></i> Tambah Soal
+                    </button>
+                    <button id="btnToggleQuizBulkPaste" type="button" class="btn btn-outline-primary btn-sm fw-bold">
+                      <i class="bi bi-clipboard-plus me-1"></i> Tempel Soal Massal
+                    </button>
+                  </div>
+                  <div id="lmsQuizBulkPasteBox" class="p-2 bg-white border rounded-2 mb-2 d-none">
+                    <label class="form-label fs-9 fw-bold text-primary mb-1">Format per baris: Pertanyaan | Opsi A | Opsi B | Opsi C | Opsi D | Kunci (A/B/C/D)</label>
+                    <textarea id="lmsQuizBulkInput" rows="3" class="form-control form-control-sm mb-2" placeholder="Rukun Islam pertama adalah? | Syahadat | Sholat | Puasa | Zakat | A"></textarea>
+                    <button id="btnParseQuizBulk" type="button" class="btn btn-primary btn-sm fw-bold w-100">Masukkan ke Daftar Soal</button>
+                  </div>
+                  <div id="lmsQuizQuestionsContainer" class="d-flex flex-column gap-2" style="max-height: 320px; overflow-y: auto;"></div>
+                </div>
+
                 <div class="mb-2">
                   <label class="form-label fs-8 fw-bold">Tautan Materi PDF / Google Drive (Opsional)</label>
                   <input id="lmsTaskFileUrl" type="url" class="form-control form-control-sm" placeholder="https://drive.google.com/...">
@@ -7495,11 +7539,18 @@ M DARMA, IX, 2025, kelas9.mtsalkhairaat@gmail.com`;
         container.innerHTML = `<div class="text-muted small py-2">Belum ada tugas diterbitkan.</div>`;
         return;
       }
-      container.innerHTML = list.map(t => `
+      container.innerHTML = list.map(t => {
+        const isQuiz = String(t.assignmentType || '').toUpperCase() === 'QUIZ';
+        const qCount = Array.isArray(t.quizQuestions) ? t.quizQuestions.length : 0;
+        const durText = (t.durationMinutes && Number(t.durationMinutes) > 0) ? ` • ${t.durationMinutes} mnt` : '';
+        return `
         <div class="border rounded-3 p-2 bg-light">
           <div class="d-flex justify-content-between align-items-start gap-2">
             <div>
-              <span class="badge bg-primary-subtle text-primary fs-9 mb-1">${esc(t.subject)} • ${esc(t.gradeClass)}</span>
+              <div class="d-flex flex-wrap gap-1 mb-1">
+                <span class="badge bg-primary-subtle text-primary fs-9">${esc(t.subject)} • ${esc(t.gradeClass)}</span>
+                ${isQuiz ? `<span class="badge bg-success-subtle text-success border border-success-subtle fs-9"><i class="bi bi-ui-checks-grid me-1"></i>KUIS • ${qCount} Soal${durText}</span>` : ''}
+              </div>
               <div class="fw-bold small text-dark">${esc(t.title)}</div>
               <div class="text-muted" style="font-size: 11px;">Guru: ${esc(t.teacherName)}${t.dueDateText ? ' • Batas: ' + esc(t.dueDateText) : ''}</div>
             </div>
@@ -7508,7 +7559,8 @@ M DARMA, IX, 2025, kelas9.mtsalkhairaat@gmail.com`;
             </button>
           </div>
         </div>
-      `).join('');
+      `;
+      }).join('');
 
       container.querySelectorAll('.btn-delete-cloud-task').forEach(btn => {
         btn.addEventListener('click', async () => {
@@ -7594,6 +7646,7 @@ M DARMA, IX, 2025, kelas9.mtsalkhairaat@gmail.com`;
       }
       container.innerHTML = list.map(s => {
         const isGraded = s.status === 'GRADED';
+        const isQuizSub = String(s.submissionType || '').toUpperCase() === 'QUIZ' || String(s.attachmentUrl || '').startsWith('quiz://');
         return `
           <div class="border rounded-3 p-3 bg-light">
             <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-2">
@@ -7605,11 +7658,17 @@ M DARMA, IX, 2025, kelas9.mtsalkhairaat@gmail.com`;
                 ${isGraded ? 'Nilai: ' + esc(s.score) + '/100' : 'Menunggu Nilai'}
               </span>
             </div>
-            ${s.note ? `<div class="small text-secondary mb-2"><strong>Catatan Siswa:</strong> ${esc(s.note)}</div>` : ''}
+            ${s.note ? `<div class="small text-secondary mb-2"><strong>${isQuizSub ? 'Detail Jawaban Kuis:' : 'Catatan Siswa:'}</strong> ${esc(s.note)}</div>` : ''}
             <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
-              <a href="${esc(s.attachmentUrl)}" target="_blank" rel="noopener noreferrer" class="btn btn-outline-primary btn-sm fw-bold">
-                <i class="bi bi-box-arrow-up-right me-1"></i> Buka Jawaban (${esc(s.submissionType)})
-              </a>
+              ${isQuizSub ? `
+                <span class="badge bg-info-subtle text-info-emphasis border border-info-subtle py-2 px-3">
+                  <i class="bi bi-ui-checks-grid me-1"></i> Kuis Interaktif (Skor Otomatis)
+                </span>
+              ` : `
+                <a href="${esc(s.attachmentUrl)}" target="_blank" rel="noopener noreferrer" class="btn btn-outline-primary btn-sm fw-bold">
+                  <i class="bi bi-box-arrow-up-right me-1"></i> Buka Jawaban (${esc(s.submissionType)})
+                </a>
+              `}
             </div>
             <div class="row g-2 align-items-center pt-2 border-top">
               <div class="col-4 col-sm-3">
@@ -7710,12 +7769,141 @@ M DARMA, IX, 2025, kelas9.mtsalkhairaat@gmail.com`;
       }
     });
 
+    let quizBuilderQuestions = [
+      { question: '', options: ['', '', '', ''], correctIndex: 0 }
+    ];
+
+    function getSelectedLmsTaskType() {
+      const checked = document.querySelector('input[name="lmsTaskType"]:checked');
+      return checked && checked.value === 'QUIZ' ? 'QUIZ' : 'TASK';
+    }
+
+    function syncQuizInputsFromDom() {
+      const container = document.getElementById('lmsQuizQuestionsContainer');
+      if (!container) return;
+      const cards = container.querySelectorAll('.quiz-builder-item');
+      if (cards.length === 0) return;
+      quizBuilderQuestions = Array.from(cards).map((card) => ({
+        question: card.querySelector('.quiz-q-text')?.value || '',
+        options: [0, 1, 2, 3].map((i) => card.querySelector(`.quiz-opt-${i}`)?.value || ''),
+        correctIndex: parseInt(card.querySelector('.quiz-q-correct')?.value || '0', 10) || 0
+      }));
+    }
+
+    function renderQuizBuilderQuestions() {
+      const container = document.getElementById('lmsQuizQuestionsContainer');
+      const badge = document.getElementById('lmsQuizCountBadge');
+      if (badge) badge.textContent = `${quizBuilderQuestions.length} Soal`;
+      if (!container) return;
+      container.innerHTML = quizBuilderQuestions.map((q, idx) => `
+        <div class="card border p-2 bg-white quiz-builder-item" data-index="${idx}">
+          <div class="d-flex justify-content-between align-items-center mb-1">
+            <span class="fw-bold text-success fs-9">Soal #${idx + 1}</span>
+            ${quizBuilderQuestions.length > 1 ? `
+              <button type="button" class="btn btn-outline-danger btn-sm py-0 px-2 btn-remove-quiz-q" data-index="${idx}" title="Hapus Soal">
+                <i class="bi bi-x-lg"></i>
+              </button>
+            ` : ''}
+          </div>
+          <input type="text" class="form-control form-control-sm mb-1 quiz-q-text" value="${esc(q.question)}" placeholder="Tulis pertanyaan soal nomor ${idx + 1}...">
+          <div class="row g-1 mb-1">
+            <div class="col-6"><input type="text" class="form-control form-control-sm quiz-opt-0" value="${esc(q.options[0])}" placeholder="Opsi A"></div>
+            <div class="col-6"><input type="text" class="form-control form-control-sm quiz-opt-1" value="${esc(q.options[1])}" placeholder="Opsi B"></div>
+            <div class="col-6"><input type="text" class="form-control form-control-sm quiz-opt-2" value="${esc(q.options[2])}" placeholder="Opsi C"></div>
+            <div class="col-6"><input type="text" class="form-control form-control-sm quiz-opt-3" value="${esc(q.options[3])}" placeholder="Opsi D"></div>
+          </div>
+          <div class="d-flex align-items-center gap-2">
+            <label class="fs-9 fw-bold text-muted mb-0">Kunci Jawaban:</label>
+            <select class="form-select form-select-sm w-auto quiz-q-correct">
+              <option value="0" ${q.correctIndex === 0 ? 'selected' : ''}>A</option>
+              <option value="1" ${q.correctIndex === 1 ? 'selected' : ''}>B</option>
+              <option value="2" ${q.correctIndex === 2 ? 'selected' : ''}>C</option>
+              <option value="3" ${q.correctIndex === 3 ? 'selected' : ''}>D</option>
+            </select>
+          </div>
+        </div>
+      `).join('');
+
+      container.querySelectorAll('.btn-remove-quiz-q').forEach(btn => {
+        btn.addEventListener('click', () => {
+          syncQuizInputsFromDom();
+          const idx = parseInt(btn.getAttribute('data-index'), 10);
+          if (!Number.isNaN(idx) && quizBuilderQuestions.length > 1) {
+            quizBuilderQuestions.splice(idx, 1);
+            renderQuizBuilderQuestions();
+          }
+        });
+      });
+    }
+
+    function updateLmsTaskTypeUi() {
+      const isQuiz = getSelectedLmsTaskType() === 'QUIZ';
+      const section = document.getElementById('lmsQuizBuilderSection');
+      const publishBtn = document.getElementById('btnPublishLmsTask');
+      if (section) section.classList.toggle('d-none', !isQuiz);
+      if (publishBtn) {
+        publishBtn.innerHTML = isQuiz
+          ? '<i class="bi bi-send-check-fill me-1"></i> Terbitkan Kuis Interaktif ke Siswa'
+          : '<i class="bi bi-send-check-fill me-1"></i> Terbitkan Tugas ke Siswa';
+      }
+      if (isQuiz) renderQuizBuilderQuestions();
+    }
+
+    document.querySelectorAll('input[name="lmsTaskType"]').forEach(radio => {
+      radio.addEventListener('change', updateLmsTaskTypeUi);
+    });
+
+    document.getElementById('btnAddQuizQuestion')?.addEventListener('click', () => {
+      syncQuizInputsFromDom();
+      if (quizBuilderQuestions.length >= 50) {
+        alert('Maksimal 50 soal per kuis interaktif.');
+        return;
+      }
+      quizBuilderQuestions.push({ question: '', options: ['', '', '', ''], correctIndex: 0 });
+      renderQuizBuilderQuestions();
+    });
+
+    document.getElementById('btnToggleQuizBulkPaste')?.addEventListener('click', () => {
+      document.getElementById('lmsQuizBulkPasteBox')?.classList.toggle('d-none');
+    });
+
+    document.getElementById('btnParseQuizBulk')?.addEventListener('click', () => {
+      const raw = document.getElementById('lmsQuizBulkInput')?.value || '';
+      const lines = raw.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+      const parsed = [];
+      const keyMap = { A: 0, B: 1, C: 2, D: 3, '1': 0, '2': 1, '3': 2, '4': 3 };
+      lines.forEach(line => {
+        const parts = line.split('|').map(p => p.trim());
+        if (parts.length >= 6) {
+          const keyChar = parts[5].toUpperCase().slice(0, 1);
+          const correctIndex = keyMap[keyChar] !== undefined ? keyMap[keyChar] : 0;
+          parsed.push({
+            question: parts[0],
+            options: [parts[1], parts[2], parts[3], parts[4]],
+            correctIndex
+          });
+        }
+      });
+      if (parsed.length === 0) {
+        alert('Format tidak dikenali. Gunakan pemisah "|" contoh:\nApa ibukota Indonesia? | Jakarta | Bandung | Surabaya | Medan | A');
+        return;
+      }
+      syncQuizInputsFromDom();
+      const nonEmptyExisting = quizBuilderQuestions.filter(q => q.question.trim().length > 0);
+      quizBuilderQuestions = [...nonEmptyExisting, ...parsed].slice(0, 50);
+      renderQuizBuilderQuestions();
+      document.getElementById('lmsQuizBulkInput').value = '';
+      document.getElementById('lmsQuizBulkPasteBox')?.classList.add('d-none');
+    });
+
     document.getElementById('lmsCreateAssignmentForm')?.addEventListener('submit', async (e) => {
       e.preventDefault();
       clearCloudAdminError();
       const btn = document.getElementById('btnPublishLmsTask');
       btn.disabled = true;
       try {
+        const taskType = getSelectedLmsTaskType();
+        if (taskType === 'QUIZ') syncQuizInputsFromDom();
         await saveLmsAssignment({
           title: document.getElementById('lmsTaskTitle').value,
           subject: document.getElementById('lmsTaskSubject').value,
@@ -7723,12 +7911,23 @@ M DARMA, IX, 2025, kelas9.mtsalkhairaat@gmail.com`;
           teacherName: document.getElementById('lmsTaskTeacher').value,
           dueDateText: document.getElementById('lmsTaskDueDate').value,
           description: document.getElementById('lmsTaskDesc').value,
+          assignmentType: taskType,
+          durationMinutes: taskType === 'QUIZ' ? (document.getElementById('lmsQuizDuration')?.value || 0) : 0,
+          quizQuestions: taskType === 'QUIZ' ? quizBuilderQuestions : [],
           attachmentUrl: document.getElementById('lmsTaskFileUrl').value,
           youtubeUrl: document.getElementById('lmsTaskYoutubeUrl').value,
           syncState: currentSyncState
         });
         e.target.reset();
-        if (syncFeedback) syncFeedback.textContent = '✅ Tugas baru berhasil diterbitkan ke semua siswa!';
+        quizBuilderQuestions = [{ question: '', options: ['', '', '', ''], correctIndex: 0 }];
+        const taskRadio = document.getElementById('lmsTypeTask');
+        if (taskRadio) taskRadio.checked = true;
+        updateLmsTaskTypeUi();
+        if (syncFeedback) {
+          syncFeedback.textContent = taskType === 'QUIZ'
+            ? '✅ Kuis Interaktif berhasil diterbitkan ke semua siswa!'
+            : '✅ Tugas baru berhasil diterbitkan ke semua siswa!';
+        }
       } catch (err) {
         showCloudAdminError(err.message || 'Gagal menerbitkan tugas.');
       } finally {

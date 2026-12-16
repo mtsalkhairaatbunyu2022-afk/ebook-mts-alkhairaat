@@ -99,7 +99,7 @@
     },
     "LmsAssignment": {
       "title": "LmsAssignment",
-      "description": "Assignment or learning task posted by teacher/admin in /lms_assignments/{assignmentId}.",
+      "description": "Assignment, learning task, or interactive quiz posted by teacher/admin in /lms_assignments/{assignmentId}.",
       "type": "object",
       "properties": {
         "userId": { "type": "string" },
@@ -107,6 +107,19 @@
         "subject": { "type": "string" },
         "gradeClass": { "type": "string" },
         "description": { "type": "string" },
+        "assignmentType": { "type": "string", "enum": ["TASK", "QUIZ"] },
+        "durationMinutes": { "type": "integer" },
+        "quizQuestions": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "question": { "type": "string" },
+              "options": { "type": "array", "items": { "type": "string" } },
+              "correctIndex": { "type": "integer" }
+            }
+          }
+        },
         "attachmentUrl": { "type": "string" },
         "youtubeUrl": { "type": "string" },
         "dueDateText": { "type": "string" },
@@ -119,15 +132,16 @@
     },
     "LmsSubmission": {
       "title": "LmsSubmission",
-      "description": "Student submission for an LMS assignment stored at /lms_submissions/{submissionId}.",
+      "description": "Student submission for an LMS assignment or interactive quiz stored at /lms_submissions/{submissionId}.",
       "type": "object",
       "properties": {
         "userId": { "type": "string" },
         "assignmentId": { "type": "string" },
+        "teacherUid": { "type": "string" },
         "assignmentTitle": { "type": "string" },
         "studentName": { "type": "string" },
         "gradeClass": { "type": "string" },
-        "submissionType": { "type": "string", "enum": ["FILE", "IMAGE", "YOUTUBE", "LINK"] },
+        "submissionType": { "type": "string", "enum": ["FILE", "IMAGE", "YOUTUBE", "LINK", "QUIZ"] },
         "attachmentUrl": { "type": "string" },
         "note": { "type": "string" },
         "status": { "type": "string", "enum": ["SUBMITTED", "GRADED"] },

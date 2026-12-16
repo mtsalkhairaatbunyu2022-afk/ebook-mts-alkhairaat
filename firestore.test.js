@@ -512,3 +512,119 @@ test("Multi-Teacher isolation: teachers manage only their own catalog, tasks, an
   );
 });
 
+test("Interactive Quiz: teacher creates quiz, student auto-grades on QUIZ only, cannot spoof on TASK", async () => {
+  const adminDb = adminCtx().firestore();
+  const aliceDb = testEnv.authenticatedContext(ALICE_UID).firestore();
+  const now = new Date(Date.now() - 5000);
+
+  // Regular TASK assignment
+  await assertSucceeds(
+    adminDb.collection("lms_assignments").doc("task_reg").set({
+      userId: ADMIN_UID,
+      title: "Tugas Biasa",
+      subject: "IPA",
+      gradeClass: "Kelas VII",
+      description: "Kumpulkan foto catatan",
+      assignmentType: "TASK",
+      teacherName: "Ustadz",
+      published: true,
+      createdAt: now,
+      updatedAt: now,
+    })
+  );
+
+  // QUIZ without quizQuestions must fail
+  await assertFails(
+    adminDb.collection("lms_assignments").doc("quiz_empty").set({
+      userId: ADMIN_UID,
+      title: "Kuis Kosong",
+      subject: "IPA",
+      gradeClass: "Kelas VII",
+      description: "Kuis tanpa soal",
+      assignmentType: "QUIZ",
+      durationMinutes: 15,
+      teacherName: "Ustadz",
+      published: true,
+      createdAt: now,
+      updatedAt: now,
+    })
+  );
+
+  // Valid QUIZ with questions succeeds
+  await assertSucceeds(
+    adminDb.collection("lms_assignments").doc("quiz_1").set({
+      userId: ADMIN_UID,
+      title: "Kuis Bab 1",
+      subject: "Fikih",
+      gradeClass: "Kelas VII",
+      description: "Pilih jawaban paling tepat",
+      assignmentType: "QUIZ",
+      durationMinutes: 20,
+      quizQuestions: [
+        {
+          question: "Rukun Islam pertama adalah...",
+          options: ["Syahadat", "Sholat", "Puasa", "Zakat"],
+          correctIndex: 0,
+        },
+        {
+          question: "Jumlah rakaat sholat Maghrib adalah...",
+          options: ["2", "3", "4", "5"],
+          correctIndex: 1,
+        },
+      ],
+      teacherName: "Ustadz",
+      published: true,
+      createdAt: now,
+      updatedAt: now,
+    })
+  );
+
+  // Student CANNOT submit QUIZ payload against regular TASK assignment
+  await assertFails(
+    aliceDb.collection("lms_submissions").doc("sub_spoof_quiz").set({
+      userId: ALICE_UID,
+      assignmentId: "task_reg",
+      teacherUid: ADMIN_UID,
+      assignmentTitle: "Tugas Biasa",
+      studentName: "Ahmad",
+      gradeClass: "Kelas VII",
+      submissionType: "QUIZ",
+      attachmentUrl: "quiz://selesai/task_reg",
+      status: "GRADED",
+      score: 100,
+      createdAt: now,
+      updatedAt: now,
+    })
+  );
+
+  // Valid auto-graded QUIZ submission succeeds
+  await assertSucceeds(
+    aliceDb.collection("lms_submissions").doc("sub_quiz_1").set({
+      userId: ALICE_UID,
+      assignmentId: "quiz_1",
+      teacherUid: ADMIN_UID,
+      assignmentTitle: "Kuis Bab 1",
+      studentName: "Ahmad",
+      gradeClass: "Kelas VII",
+      submissionType: "QUIZ",
+      attachmentUrl: "quiz://selesai/quiz_1",
+      note: "1:A(Benar), 2:B(Benar)",
+      status: "GRADED",
+      score: 100,
+      feedback: "Skor Otomatis Kuis: 2/2 benar",
+      createdAt: now,
+      updatedAt: now,
+    })
+  );
+
+  // Student cannot edit or delete graded quiz submission
+  await assertFails(
+    aliceDb.collection("lms_submissions").doc("sub_quiz_1").update({
+      score: 50,
+      updatedAt: new Date(Date.now() - 500),
+    })
+  );
+  await assertFails(aliceDb.collection("lms_submissions").doc("sub_quiz_1").delete());
+});
+
+
