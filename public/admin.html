@@ -1836,6 +1836,55 @@
     </div>
   </div>
 
+  <!-- ========================================== -->
+  <!-- MODAL: EDIT DATA GURU (NAMA / MAPEL / SANDI / EMAIL) -->
+  <!-- ========================================== -->
+  <div class="modal fade" id="editTeacherModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden">
+        <div class="modal-header bg-info text-white">
+          <h6 class="modal-title fw-bold mb-0">
+            <i class="bi bi-pencil-square me-2"></i>Edit Data Akun Guru
+          </h6>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Tutup"></button>
+        </div>
+        <form id="editTeacherForm" onsubmit="saveEditedTeacher(event)">
+          <div class="modal-body p-4">
+            <input type="hidden" id="editTeacherIndex">
+            <div class="mb-3">
+              <label for="editTeacherName" class="form-label fw-bold small">Nama Lengkap Guru (Gelar Opsional) *</label>
+              <input type="text" id="editTeacherName" class="form-control" required placeholder="Cth: Ust. Ahmad Fauzi, S.Pd.">
+            </div>
+            <div class="mb-3">
+              <label for="editTeacherSubject" class="form-label fw-bold small">Mata Pelajaran *</label>
+              <input type="text" id="editTeacherSubject" class="form-control" required placeholder="Cth: Bahasa Arab & Fiqih">
+            </div>
+            <div class="mb-3">
+              <label for="editTeacherUsername" class="form-label fw-bold small">Username Login *</label>
+              <input type="text" id="editTeacherUsername" class="form-control" required placeholder="Cth: ahmad_fauzi">
+            </div>
+            <div class="mb-3">
+              <label for="editTeacherPassword" class="form-label fw-bold small">Kata Sandi / Password</label>
+              <input type="text" id="editTeacherPassword" class="form-control font-monospace" placeholder="Kosongkan jika tetap memakai sandi lama">
+              <div class="form-text small">Isi untuk mengganti sandi, atau kosongkan bila sandi sudah tersimpan aman di Cloud.</div>
+            </div>
+            <div class="mb-2">
+              <label for="editTeacherEmail" class="form-label fw-bold small">Email Gmail Pribadi (Multi-Guru, Opsional)</label>
+              <input type="email" id="editTeacherEmail" class="form-control" placeholder="Cth: ahmadfauzi.mts@gmail.com">
+              <div class="form-text small">Jika diisi, otomatis memperbarui izin akses guru di Portal Multi-Guru Cloud.</div>
+            </div>
+          </div>
+          <div class="modal-footer bg-light">
+            <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Batal</button>
+            <button type="submit" class="btn btn-info text-white btn-sm fw-bold px-3">
+              <i class="bi bi-check-lg me-1"></i> Simpan Perubahan
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
   <script>
     const ADMIN_PDFJS_LIB_URL = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';
@@ -6129,6 +6178,78 @@ M DARMA, IX, 2025, kelas9.mtsalkhairaat@gmail.com`;
       }
     };
 
+    function openEditTeacherModal(index) {
+      if (index < 0 || index >= importedTeachers.length) return;
+      const tch = importedTeachers[index];
+      document.getElementById('editTeacherIndex').value = String(index);
+      document.getElementById('editTeacherName').value = tch.nama || '';
+      document.getElementById('editTeacherSubject').value = tch.subject || (tch.kelas || '').replace(/^Mapel:\s*/i, '') || 'Semua Mapel';
+      document.getElementById('editTeacherUsername').value = tch.username || '';
+      document.getElementById('editTeacherPassword').value = tch.password || '';
+      document.getElementById('editTeacherEmail').value = tch.email || '';
+
+      const modalEl = document.getElementById('editTeacherModal');
+      if (modalEl && typeof bootstrap !== 'undefined') {
+        bootstrap.Modal.getOrCreateInstance(modalEl).show();
+      }
+    }
+
+    window.saveEditedTeacher = function(event) {
+      if (event) event.preventDefault();
+      const idx = parseInt(document.getElementById('editTeacherIndex').value, 10);
+      if (isNaN(idx) || idx < 0 || idx >= importedTeachers.length) return;
+
+      const newNama = (document.getElementById('editTeacherName').value || '').trim();
+      const newSubject = (document.getElementById('editTeacherSubject').value || '').trim() || 'Semua Mapel';
+      const newUsername = (document.getElementById('editTeacherUsername').value || '').trim().toLowerCase().replace(/\s+/g, '_') || newNama.toLowerCase().replace(/[^a-z0-9]/g, '_');
+      const newPasswordInput = (document.getElementById('editTeacherPassword').value || '').trim();
+      const newEmailRaw = (document.getElementById('editTeacherEmail').value || '').trim().toLowerCase();
+
+      if (!newNama || !newUsername) {
+        alert('Nama guru dan username login wajib diisi.');
+        return;
+      }
+      if (newEmailRaw && !isLikelyEmailToken(newEmailRaw)) {
+        alert('Format Email Gmail tidak valid.');
+        return;
+      }
+
+      const oldTch = importedTeachers[idx];
+      if (!newPasswordInput && !oldTch.password && !oldTch.passwordHash) {
+        alert('Kata sandi wajib diisi untuk akun guru baru.');
+        return;
+      }
+
+      const oldEmail = (oldTch.email || '').trim().toLowerCase();
+      const updatedTeacher = {
+        ...oldTch,
+        nama: newNama,
+        subject: newSubject,
+        kelas: 'Mapel: ' + newSubject,
+        username: newUsername,
+        email: newEmailRaw,
+        password: newPasswordInput || oldTch.password || ''
+      };
+      if (newPasswordInput) {
+        delete updatedTeacher.passwordHash;
+      }
+      importedTeachers[idx] = updatedTeacher;
+
+      renderTeacherTable();
+      saveTeachersToStorage();
+
+      if (oldEmail !== newEmailRaw || newEmailRaw) {
+        if (typeof window.cloudAdminUpdateSingleMultiTeacher === 'function') {
+          window.cloudAdminUpdateSingleMultiTeacher(oldEmail, newEmailRaw, newNama, newSubject);
+        }
+      }
+
+      const modalEl = document.getElementById('editTeacherModal');
+      if (modalEl && typeof bootstrap !== 'undefined') {
+        bootstrap.Modal.getOrCreateInstance(modalEl).hide();
+      }
+    };
+
     function deleteTeacher(index) {
       if (confirm(`Hapus akun guru "${importedTeachers[index].nama}"?`)) {
         const target = importedTeachers.splice(index, 1)[0];
@@ -8032,6 +8153,37 @@ M DARMA, IX, 2025, kelas9.mtsalkhairaat@gmail.com`;
       } catch (err) {
         console.warn('Auto sync imported multi teachers failed:', err);
         showCloudAdminError(err.message || 'Gagal menyinkronkan email Multi-Guru dari Excel.');
+        return false;
+      }
+    };
+
+    window.cloudAdminUpdateSingleMultiTeacher = async function (oldEmail = '', newEmail = '', nama = '', subject = '') {
+      const user = auth.currentUser;
+      if (!isVerifiedAdmin(user)) return false;
+      const cleanOld = String(oldEmail || '').trim().toLowerCase();
+      const cleanNew = String(newEmail || '').trim().toLowerCase();
+      if (!cleanOld && !cleanNew) return false;
+      try {
+        const latestState = await fetchSyncStateOnce();
+        const emails = new Set((latestState.allowedTeacherEmails || []).map(x => String(x || '').trim().toLowerCase()).filter(Boolean));
+        const profiles = { ...(latestState.teacherProfiles || {}) };
+        if (cleanOld && cleanOld !== cleanNew) {
+          emails.delete(cleanOld);
+          delete profiles[cleanOld];
+        }
+        if (cleanNew && cleanNew.includes('@')) {
+          emails.add(cleanNew);
+          profiles[cleanNew] = subject ? `${nama} — ${subject}` : nama;
+        }
+        const nextEmails = Array.from(emails);
+        await saveMultiTeacherRoster({ allowedTeacherEmails: nextEmails, teacherProfiles: profiles });
+        currentSyncState = { ...(latestState || {}), allowedTeacherEmails: nextEmails, teacherProfiles: profiles };
+        renderMultiTeachers(currentSyncState);
+        if (syncFeedback) syncFeedback.textContent = `✅ Perubahan data guru ${nama || cleanNew} diperbarui di Cloud!`;
+        return true;
+      } catch (err) {
+        console.warn('Single multi-teacher update failed:', err);
+        showCloudAdminError(err.message || 'Gagal memperbarui email Multi-Guru.');
         return false;
       }
     };
