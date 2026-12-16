@@ -169,7 +169,10 @@
     
     /* Landing Page Styles */
     #landingPageView {
-      background: linear-gradient(135deg, #065f46 0%, #064e3b 100%);
+      background:
+        radial-gradient(ellipse at 18% 15%, rgba(250, 204, 21, 0.16) 0%, transparent 45%),
+        radial-gradient(ellipse at 82% 85%, rgba(250, 204, 21, 0.14) 0%, transparent 48%),
+        radial-gradient(circle at 50% 28%, #15803d 0%, #065f46 42%, #043b2c 74%, #02231a 100%);
       min-height: 100vh;
       min-height: 100dvh;
       display: flex;
@@ -210,27 +213,32 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      gap: clamp(8px, 1.5vw, 14px);
+      gap: clamp(12px, 2vw, 22px);
       margin-top: 0;
       z-index: 5;
       flex-shrink: 0;
     }
     .landing-partner-logo {
-      width: clamp(54px, 8.5vh, 80px);
-      height: clamp(54px, 8.5vh, 80px);
+      width: clamp(92px, 13.5vh, 128px);
+      height: clamp(92px, 13.5vh, 128px);
       border-radius: 50%;
-      border: 3px solid #ffffff;
-      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.4);
-      background-color: #ffffff;
-      padding: clamp(3px, 0.6vh, 6px);
+      border: 3px solid rgba(254, 240, 138, 0.92);
+      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.45), 0 0 14px rgba(16, 185, 129, 0.35);
+      background: radial-gradient(circle at 35% 30%, #15803d 0%, #064e3b 65%, #022c22 100%);
+      padding: clamp(6px, 0.9vh, 10px);
       object-fit: contain;
       flex-shrink: 0;
+      transition: transform 0.3s ease, box-shadow 0.3s ease;
+    }
+    .landing-partner-logo:hover {
+      transform: scale(1.05);
+      box-shadow: 0 12px 30px rgba(16, 185, 129, 0.5);
     }
     .landing-logo {
-      width: clamp(54px, 8.5vh, 80px);
-      height: clamp(54px, 8.5vh, 80px);
+      width: clamp(92px, 13.5vh, 128px);
+      height: clamp(92px, 13.5vh, 128px);
       border-radius: 50%;
-      border: 3px solid #ffffff;
+      border: 3px solid rgba(254, 240, 138, 0.92);
       box-shadow: 0 8px 22px rgba(0, 0, 0, 0.45), 0 0 14px rgba(16, 185, 129, 0.35);
       background: radial-gradient(circle at 35% 35%, #15803d 0%, #064e3b 65%, #022c22 100%);
       object-fit: cover;
@@ -280,7 +288,7 @@
     .school-image-container {
       width: 95%;
       max-width: 800px;
-      max-height: 48vh;
+      max-height: 46vh;
       position: relative;
       border-radius: 18px;
       overflow: hidden;
@@ -294,17 +302,19 @@
     @media (min-width: 768px) {
       .school-image-container {
         aspect-ratio: 16 / 9;
-        max-height: 48vh;
+        max-height: 46vh;
       }
     }
     @media (max-height: 750px) {
       .landing-partner-logo, .landing-logo {
-        width: 58px !important;
-        height: 58px !important;
-        padding: 3px !important;
+        width: 82px !important;
+        height: 82px !important;
+      }
+      .landing-partner-logo {
+        padding: 5px !important;
       }
       .school-image-container {
-        max-height: 42vh !important;
+        max-height: 40vh !important;
         aspect-ratio: 16 / 9 !important;
       }
       .enter-btn {
@@ -323,12 +333,14 @@
     }
     @media (max-height: 600px) {
       .landing-partner-logo, .landing-logo {
-        width: 48px !important;
-        height: 48px !important;
-        padding: 2px !important;
+        width: 68px !important;
+        height: 68px !important;
+      }
+      .landing-partner-logo {
+        padding: 4px !important;
       }
       .school-image-container {
-        max-height: 36vh !important;
+        max-height: 35vh !important;
         aspect-ratio: 2 / 1 !important;
       }
     }
@@ -1100,11 +1112,10 @@
 
             <!-- Lock Password Guidance -->
             <div class="card card-custom p-3 bg-light border-0 mt-3">
-              <h6 class="fw-bold text-dark fs-7 mb-1"><i class="bi bi-shield-lock-fill text-warning me-1"></i>Aturan Kata Sandi Akses Otomatis Siswa:</h6>
+              <h6 class="fw-bold text-dark fs-7 mb-1"><i class="bi bi-shield-lock-fill text-warning me-1"></i>Aturan Kata Sandi Kartu Siswa &amp; Guru:</h6>
               <ul class="small text-secondary mb-0 ps-3 fs-7">
-                <li><strong>Kelas VII:</strong> Password <code>2027</code> (Mengakses buku Kelas VII)</li>
-                <li><strong>Kelas VIII:</strong> Password <code>2026</code> (Mengakses buku Kelas VIII)</li>
-                <li><strong>Kelas IX:</strong> Password <code>2025</code> (Mengakses buku Kelas IX)</li>
+                <li><strong>Bebas Format:</strong> Kata sandi boleh menggunakan <strong>angka</strong>, <strong>huruf</strong>, atau <strong>gabungan keduanya</strong> (cth: <code>2027</code>, <code>siswa</code>, <code>MTs7A</code>, <code>guru2026</code>).</li>
+                <li><strong>Sandi Otomatis (jika kolom sandi dikosongkan):</strong> Kelas VII = <code>2027</code>, Kelas VIII = <code>2026</code>, Kelas IX = <code>2025</code>.</li>
               </ul>
             </div>
           </div>
@@ -1828,7 +1839,8 @@
             </div>
             <div class="mb-2">
               <label for="editStudentPassword" class="form-label fw-bold small">Kata Sandi / Password *</label>
-              <input type="text" id="editStudentPassword" class="form-control font-monospace" required placeholder="Contoh: VII-1 atau sandi khusus">
+              <input type="text" id="editStudentPassword" class="form-control font-monospace" required placeholder="Angka, huruf, atau gabungan (cth: 2026, siswa, MTsVII26)">
+              <div class="form-text small">Boleh menggunakan angka, huruf, atau gabungan keduanya.</div>
             </div>
           </div>
           <div class="modal-footer bg-light">
@@ -1871,57 +1883,8 @@
             </div>
             <div class="mb-3">
               <label for="editTeacherPassword" class="form-label fw-bold small">Kata Sandi / Password</label>
-              <input type="text" id="editTeacherPassword" class="form-control font-monospace" placeholder="Kosongkan jika tetap memakai sandi lama">
-              <div class="form-text small">Isi untuk mengganti sandi, atau kosongkan bila sandi sudah tersimpan aman di Cloud.</div>
-            </div>
-            <div class="mb-2">
-              <label for="editTeacherEmail" class="form-label fw-bold small">Email Gmail Pribadi (Multi-Guru, Opsional)</label>
-              <input type="email" id="editTeacherEmail" class="form-control" placeholder="Cth: ahmadfauzi.mts@gmail.com">
-              <div class="form-text small">Jika diisi, otomatis memperbarui izin akses guru di Portal Multi-Guru Cloud.</div>
-            </div>
-          </div>
-          <div class="modal-footer bg-light">
-            <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Batal</button>
-            <button type="submit" class="btn btn-info text-white btn-sm fw-bold px-3">
-              <i class="bi bi-check-lg me-1"></i> Simpan Perubahan
-            </button>
-          </div>
-        </form>
-      </div>
-    </div>
-  </div>
-
-  <!-- ========================================== -->
-  <!-- MODAL: EDIT DATA GURU (NAMA / MAPEL / SANDI / EMAIL) -->
-  <!-- ========================================== -->
-  <div class="modal fade" id="editTeacherModal" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered">
-      <div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden">
-        <div class="modal-header bg-info text-white">
-          <h6 class="modal-title fw-bold mb-0">
-            <i class="bi bi-pencil-square me-2"></i>Edit Data Akun Guru
-          </h6>
-          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Tutup"></button>
-        </div>
-        <form id="editTeacherForm" onsubmit="saveEditedTeacher(event)">
-          <div class="modal-body p-4">
-            <input type="hidden" id="editTeacherIndex">
-            <div class="mb-3">
-              <label for="editTeacherName" class="form-label fw-bold small">Nama Lengkap Guru (Gelar Opsional) *</label>
-              <input type="text" id="editTeacherName" class="form-control" required placeholder="Cth: Ust. Ahmad Fauzi, S.Pd.">
-            </div>
-            <div class="mb-3">
-              <label for="editTeacherSubject" class="form-label fw-bold small">Mata Pelajaran *</label>
-              <input type="text" id="editTeacherSubject" class="form-control" required placeholder="Cth: Bahasa Arab & Fiqih">
-            </div>
-            <div class="mb-3">
-              <label for="editTeacherUsername" class="form-label fw-bold small">Username Login *</label>
-              <input type="text" id="editTeacherUsername" class="form-control" required placeholder="Cth: ahmad_fauzi">
-            </div>
-            <div class="mb-3">
-              <label for="editTeacherPassword" class="form-label fw-bold small">Kata Sandi / Password</label>
-              <input type="text" id="editTeacherPassword" class="form-control font-monospace" placeholder="Kosongkan jika tetap memakai sandi lama">
-              <div class="form-text small">Isi untuk mengganti sandi, atau kosongkan bila sandi sudah tersimpan aman di Cloud.</div>
+              <input type="text" id="editTeacherPassword" class="form-control font-monospace" placeholder="Angka, huruf, atau gabungan (kosongkan jika sandi lama)">
+              <div class="form-text small">Boleh menggunakan angka, huruf, atau gabungan keduanya. Kosongkan bila tetap memakai sandi lama.</div>
             </div>
             <div class="mb-2">
               <label for="editTeacherEmail" class="form-label fw-bold small">Email Gmail Pribadi (Multi-Guru, Opsional)</label>
@@ -5926,7 +5889,7 @@ Video: Materi Nahwu Dasar Kelas VIII\tNahwu\tVIII\tGuru MTs Al-Khairaat Bunyu\th
           const workbook = XLSX.read(data, { type: 'array' });
           const firstSheetName = workbook.SheetNames[0];
           const worksheet = workbook.Sheets[firstSheetName];
-          const jsonRows = XLSX.utils.sheet_to_json(worksheet, { header: 1 });
+          const jsonRows = XLSX.utils.sheet_to_json(worksheet, { header: 1, raw: false, defval: '' });
 
           const result = processStudentList(jsonRows);
           const counts = getStudentGradeCounts();
@@ -6238,78 +6201,6 @@ M DARMA, IX, 2025, kelas9.mtsalkhairaat@gmail.com`;
       }
     };
 
-    function openEditTeacherModal(index) {
-      if (index < 0 || index >= importedTeachers.length) return;
-      const tch = importedTeachers[index];
-      document.getElementById('editTeacherIndex').value = String(index);
-      document.getElementById('editTeacherName').value = tch.nama || '';
-      document.getElementById('editTeacherSubject').value = tch.subject || (tch.kelas || '').replace(/^Mapel:\s*/i, '') || 'Semua Mapel';
-      document.getElementById('editTeacherUsername').value = tch.username || '';
-      document.getElementById('editTeacherPassword').value = tch.password || '';
-      document.getElementById('editTeacherEmail').value = tch.email || '';
-
-      const modalEl = document.getElementById('editTeacherModal');
-      if (modalEl && typeof bootstrap !== 'undefined') {
-        bootstrap.Modal.getOrCreateInstance(modalEl).show();
-      }
-    }
-
-    window.saveEditedTeacher = function(event) {
-      if (event) event.preventDefault();
-      const idx = parseInt(document.getElementById('editTeacherIndex').value, 10);
-      if (isNaN(idx) || idx < 0 || idx >= importedTeachers.length) return;
-
-      const newNama = (document.getElementById('editTeacherName').value || '').trim();
-      const newSubject = (document.getElementById('editTeacherSubject').value || '').trim() || 'Semua Mapel';
-      const newUsername = (document.getElementById('editTeacherUsername').value || '').trim().toLowerCase().replace(/\s+/g, '_') || newNama.toLowerCase().replace(/[^a-z0-9]/g, '_');
-      const newPasswordInput = (document.getElementById('editTeacherPassword').value || '').trim();
-      const newEmailRaw = (document.getElementById('editTeacherEmail').value || '').trim().toLowerCase();
-
-      if (!newNama || !newUsername) {
-        alert('Nama guru dan username login wajib diisi.');
-        return;
-      }
-      if (newEmailRaw && !isLikelyEmailToken(newEmailRaw)) {
-        alert('Format Email Gmail tidak valid.');
-        return;
-      }
-
-      const oldTch = importedTeachers[idx];
-      if (!newPasswordInput && !oldTch.password && !oldTch.passwordHash) {
-        alert('Kata sandi wajib diisi untuk akun guru baru.');
-        return;
-      }
-
-      const oldEmail = (oldTch.email || '').trim().toLowerCase();
-      const updatedTeacher = {
-        ...oldTch,
-        nama: newNama,
-        subject: newSubject,
-        kelas: 'Mapel: ' + newSubject,
-        username: newUsername,
-        email: newEmailRaw,
-        password: newPasswordInput || oldTch.password || ''
-      };
-      if (newPasswordInput) {
-        delete updatedTeacher.passwordHash;
-      }
-      importedTeachers[idx] = updatedTeacher;
-
-      renderTeacherTable();
-      saveTeachersToStorage();
-
-      if (oldEmail !== newEmailRaw || newEmailRaw) {
-        if (typeof window.cloudAdminUpdateSingleMultiTeacher === 'function') {
-          window.cloudAdminUpdateSingleMultiTeacher(oldEmail, newEmailRaw, newNama, newSubject);
-        }
-      }
-
-      const modalEl = document.getElementById('editTeacherModal');
-      if (modalEl && typeof bootstrap !== 'undefined') {
-        bootstrap.Modal.getOrCreateInstance(modalEl).hide();
-      }
-    };
-
     function deleteTeacher(index) {
       if (confirm(`Hapus akun guru "${importedTeachers[index].nama}"?`)) {
         const target = importedTeachers.splice(index, 1)[0];
@@ -6396,7 +6287,7 @@ M DARMA, IX, 2025, kelas9.mtsalkhairaat@gmail.com`;
           const workbook = XLSX.read(data, { type: 'array' });
           const firstSheetName = workbook.SheetNames[0];
           const worksheet = workbook.Sheets[firstSheetName];
-          const jsonRows = XLSX.utils.sheet_to_json(worksheet, { header: 1 });
+          const jsonRows = XLSX.utils.sheet_to_json(worksheet, { header: 1, raw: false, defval: '' });
 
           const tRes = processTeacherList(jsonRows);
           document.getElementById('excelTeacherUploadDesc').textContent = `Berhasil membaca ${tRes.totalCount} data guru (${tRes.multiGuruEmailCount} email Multi-Guru)!`;

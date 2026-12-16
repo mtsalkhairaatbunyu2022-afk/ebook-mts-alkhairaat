@@ -99,73 +99,95 @@ fun WelcomeDashboardScreen(
                 .padding(16.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Spacer(modifier = Modifier.height(12.dp))
+            Spacer(modifier = Modifier.height(8.dp))
 
-            // School Logo Wrapper with 3D Green Gradient Theme
-            Surface(
+            // Emerald Hero Card matching Al-Khairaat Logo Background
+            Box(
                 modifier = Modifier
-                    .size(92.dp)
-                    .shadow(10.dp, CircleShape),
-                color = Color(0xFF064E3B),
-                shape = CircleShape,
-                border = BorderStroke(3.dp, Color.White)
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(24.dp))
+                    .background(
+                        brush = Brush.verticalGradient(
+                            colors = listOf(
+                                Color(0xFF15803D),
+                                Color(0xFF065F46),
+                                Color(0xFF022C22)
+                            )
+                        )
+                    )
+                    .padding(horizontal = 16.dp, vertical = 22.dp)
             ) {
-                Image(
-                    painter = painterResource(id = R.drawable.logo_alkhairaat),
-                    contentDescription = "Logo MTs Al-Khairaat Bunyu",
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier.fillMaxSize()
-                )
-            }
-
-            Spacer(modifier = Modifier.height(16.dp))
-
-            // Title Header
-            Text(
-                text = "Sistem Pembelajaran Terpadu MTs Al-Khairaat Bunyu",
-                color = Color(0xFF1E3A8A),
-                fontWeight = FontWeight.Black,
-                fontSize = 20.sp,
-                textAlign = TextAlign.Center,
-                lineHeight = 26.sp,
-                modifier = Modifier.padding(horizontal = 12.dp)
-            )
-
-            Spacer(modifier = Modifier.height(6.dp))
-
-            Text(
-                text = "Perpustakaan Digital Terintegrasi Sekolah",
-                color = Color(0xFF64748B),
-                fontSize = 13.sp,
-                fontWeight = FontWeight.SemiBold,
-                textAlign = TextAlign.Center
-            )
-
-            Spacer(modifier = Modifier.height(14.dp))
-
-            // Official Badge Pill
-            Surface(
-                color = Color(0xFFEFF6FF),
-                shape = RoundedCornerShape(20.dp),
-                border = BorderStroke(1.dp, Color(0xFFBFDBFE))
-            ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp),
-                    verticalAlignment = Alignment.CenterVertically
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    Icon(
-                        imageVector = Icons.Default.Shield,
-                        contentDescription = null,
-                        tint = Color(0xFF1E3A8A),
-                        modifier = Modifier.size(16.dp)
-                    )
-                    Spacer(modifier = Modifier.width(6.dp))
+                    // Enlarged School Logo Wrapper with Emerald-Gold Theme (Original Logo Unchanged)
+                    Surface(
+                        modifier = Modifier
+                            .size(124.dp)
+                            .shadow(12.dp, CircleShape),
+                        color = Color(0xFF064E3B),
+                        shape = CircleShape,
+                        border = BorderStroke(3.dp, Color(0xFFFEF08A))
+                    ) {
+                        Image(
+                            painter = painterResource(id = R.drawable.logo_alkhairaat),
+                            contentDescription = "Logo MTs Al-Khairaat Bunyu",
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier.fillMaxSize()
+                        )
+                    }
+
+                    Spacer(modifier = Modifier.height(14.dp))
+
+                    // Title Header
                     Text(
-                        text = "Akses Resmi Akun Sekolah",
-                        color = Color(0xFF1E3A8A),
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.Bold
+                        text = "Sistem Pembelajaran Terpadu MTs Al-Khairaat Bunyu",
+                        color = Color.White,
+                        fontWeight = FontWeight.Black,
+                        fontSize = 20.sp,
+                        textAlign = TextAlign.Center,
+                        lineHeight = 26.sp,
+                        modifier = Modifier.padding(horizontal = 8.dp)
                     )
+
+                    Spacer(modifier = Modifier.height(6.dp))
+
+                    Text(
+                        text = "Perpustakaan Digital Terintegrasi Sekolah",
+                        color = Color(0xFFD1FAE5),
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        textAlign = TextAlign.Center
+                    )
+
+                    Spacer(modifier = Modifier.height(14.dp))
+
+                    // Official Badge Pill
+                    Surface(
+                        color = Color(0xFFFEF9C3),
+                        shape = RoundedCornerShape(20.dp),
+                        border = BorderStroke(1.dp, Color(0xFFFDE047))
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Shield,
+                                contentDescription = null,
+                                tint = Color(0xFF065F46),
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(
+                                text = "Akses Resmi Akun Sekolah",
+                                color = Color(0xFF064E3B),
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                    }
                 }
             }
 
@@ -3298,14 +3320,14 @@ fun TeacherPinDialog(
                             errorText = null
                         }
                     },
-                    label = { Text("PIN Pengajar") },
+                    label = { Text("PIN / Sandi Pengajar") },
                     singleLine = true,
                     isError = errorText != null,
                     supportingText = {
                         if (errorText != null) {
                             Text(errorText!!, color = MaterialTheme.colorScheme.error)
                         } else {
-                            Text("PIN Bawaan Madrasah: 1926", fontSize = 11.sp, color = MaterialTheme.colorScheme.primary)
+                            Text("Bawaan: 1926 (boleh angka, huruf, atau gabungan)", fontSize = 11.sp, color = MaterialTheme.colorScheme.primary)
                         }
                     },
                     visualTransformation = if (showPin) androidx.compose.ui.text.input.VisualTransformation.None else PasswordVisualTransformation(),
@@ -3448,7 +3470,7 @@ fun StudentLoginDialog(
         text = {
             Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
                 Text(
-                    text = "Gunakan Nama Siswa dan Sandi Kelas yang tertera pada Kartu Login madrasah.",
+                    text = "Gunakan Nama Siswa/Guru dan Kata Sandi yang tertera pada Kartu Login madrasah.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -3480,7 +3502,7 @@ fun StudentLoginDialog(
                         viewModel.loginPassword = it
                     },
                     label = { Text("Kata Sandi") },
-                    placeholder = { Text("Sandi kelas (cth: 2026)") },
+                    placeholder = { Text("Angka, huruf, atau gabungan keduanya") },
                     singleLine = true,
                     leadingIcon = {
                         Icon(Icons.Default.Lock, contentDescription = null)
@@ -3516,7 +3538,8 @@ fun StudentLoginDialog(
                         )
                         Spacer(modifier = Modifier.height(4.dp))
                         Text("• Username & Sandi Siswa/Guru dikelola langsung melalui Portal Admin.", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurface)
-                        Text("• Kelas VII: Sandi '2027' | Kelas VIII: Sandi '2026' | Kelas IX: Sandi '2025'", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurface)
+                        Text("• Kata sandi boleh berupa angka, huruf, atau gabungan keduanya.", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurface)
+                        Text("• Bawaan kelas: VII '2027' | VIII '2026' | IX '2025'", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurface)
                         Text("• Akun yang dihapus Admin otomatis ditolak sistem.", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.error)
                     }
                 }
@@ -3776,7 +3799,7 @@ fun ResetStudentPasswordDialog(
                     color = MaterialTheme.colorScheme.primary
                 )
                 Text(
-                    text = "Setel kata sandi baru jika siswa lupa kata sandinya sendiri.",
+                    text = "Setel kata sandi baru (boleh angka, huruf, atau gabungan keduanya) jika siswa lupa kata sandinya sendiri.",
                     fontSize = 12.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -3789,6 +3812,7 @@ fun ResetStudentPasswordDialog(
                         errorText = null
                     },
                     label = { Text("Kata Sandi Baru Siswa") },
+                    placeholder = { Text("Angka, huruf, atau gabungan keduanya") },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth().testTag("input_reset_student_password")
                 )
