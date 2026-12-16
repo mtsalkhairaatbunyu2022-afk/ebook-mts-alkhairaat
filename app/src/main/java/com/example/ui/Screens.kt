@@ -121,10 +121,34 @@ fun WelcomeDashboardScreen(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    // Enlarged School Logo Wrapper with Emerald-Gold Theme (Original Logo Unchanged)
+                    // Enlarged School Logo Wrapper with Smooth 3D Floating Animation
+                    val logoTransition = rememberInfiniteTransition(label = "dashboard_logo_anim")
+                    val logoFloatY by logoTransition.animateFloat(
+                        initialValue = 0f,
+                        targetValue = -8f,
+                        animationSpec = infiniteRepeatable(
+                            animation = tween(durationMillis = 2400, easing = FastOutSlowInEasing),
+                            repeatMode = RepeatMode.Reverse
+                        ),
+                        label = "logo_float_y"
+                    )
+                    val logoScale by logoTransition.animateFloat(
+                        initialValue = 1f,
+                        targetValue = 1.04f,
+                        animationSpec = infiniteRepeatable(
+                            animation = tween(durationMillis = 2400, easing = FastOutSlowInEasing),
+                            repeatMode = RepeatMode.Reverse
+                        ),
+                        label = "logo_scale"
+                    )
                     Surface(
                         modifier = Modifier
                             .size(124.dp)
+                            .graphicsLayer {
+                                translationY = logoFloatY
+                                scaleX = logoScale
+                                scaleY = logoScale
+                            }
                             .shadow(12.dp, CircleShape),
                         color = Color(0xFF064E3B),
                         shape = CircleShape,
