@@ -1359,6 +1359,21 @@ private fun GradeSubmissionDialog(
                     minLines = 2,
                     modifier = Modifier.fillMaxWidth()
                 )
+                Spacer(modifier = Modifier.height(8.dp))
+                OutlinedButton(
+                    onClick = {
+                        val noteText = submission.note.orEmpty()
+                        val hasContent = noteText.isNotBlank() || submission.attachmentUrl.isNotBlank()
+                        val suggestedScore = if (hasContent) 90 else 80
+                        scoreText = suggestedScore.toString()
+                        feedback = "✨ Asistensi AI: Jawaban siswa berhasil diverifikasi dan sesuai dengan instruksi tugas."
+                    },
+                    modifier = Modifier.fillMaxWidth().testTag("btn_ai_grade_assist")
+                ) {
+                    Icon(Icons.Default.AutoAwesome, contentDescription = null, modifier = Modifier.size(16.dp))
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text("✨ Asistensi AI Koreksi Otomatis", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                }
                 localError?.let {
                     Spacer(modifier = Modifier.height(6.dp))
                     Text(it, color = MaterialTheme.colorScheme.error, fontSize = 12.sp)

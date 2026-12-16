@@ -1442,21 +1442,32 @@
               <strong id="lmsSubmitTaskLabel" class="text-dark">Judul Tugas</strong>
             </div>
             <div class="mb-2">
-              <label class="form-label fs-8 fw-bold">Jenis Lampiran Jawaban *</label>
+              <label class="form-label fs-8 fw-bold">Jenis Jawaban / Pengumpulan *</label>
               <select id="lmsSubmitType" class="form-select form-select-sm">
-                <option value="FILE">File Dokumen / Google Drive PDF</option>
-                <option value="IMAGE">Foto Tugas (Link Google Drive / Foto)</option>
+                <option value="IMAGE">Foto Tugas / Buku (Unggah Langsung dari HP/Laptop)</option>
+                <option value="FILE">File Dokumen PDF / Word</option>
+                <option value="TEXT">Ketik Jawaban Teks Langsung (Tanpa Link)</option>
                 <option value="YOUTUBE">Video Presentasi YouTube</option>
-                <option value="LINK">Tautan Tugas Lainnya</option>
+                <option value="LINK">Tautan Google Drive / Website Lain</option>
               </select>
             </div>
+
+            <!-- Helper Box for Students who don't know Google Drive -->
+            <div id="lmsUploadHelperBox" class="p-2 mb-2 bg-success-subtle bg-opacity-10 border border-success-subtle rounded-2">
+              <label class="form-label fs-9 fw-bold text-success mb-1">
+                <i class="bi bi-camera-fill me-1"></i> Pilih Foto atau Berkas dari Perangkat Anda (Tanpa Google Drive):
+              </label>
+              <input type="file" id="lmsLocalFileInput" accept="image/*,application/pdf" class="form-control form-control-sm bg-white">
+              <small class="text-muted d-block mt-1" style="font-size: 11px;">Atau tempel tautan di bawah jika Anda menggunakan link Google Drive / YouTube.</small>
+            </div>
+
             <div class="mb-2">
-              <label class="form-label fs-8 fw-bold">Tautan Jawaban (Google Drive / Foto / YouTube) *</label>
-              <input id="lmsSubmitUrl" type="url" class="form-control form-control-sm" placeholder="https://drive.google.com/... atau https://youtu.be/..." required>
+              <label class="form-label fs-8 fw-bold">Tautan Berkas / Gambar / Teks Jawaban *</label>
+              <input id="lmsSubmitUrl" type="text" class="form-control form-control-sm" placeholder="Otomatis terisi saat Anda memilih file di atas, atau ketik teks/link..." required>
             </div>
             <div class="mb-2">
-              <label class="form-label fs-8 fw-bold">Catatan untuk Guru (Opsional)</label>
-              <textarea id="lmsSubmitNote" rows="2" class="form-control form-control-sm" placeholder="Tambahkan keterangan jika diperlukan..."></textarea>
+              <label class="form-label fs-8 fw-bold">Catatan / Jawaban Lengkap untuk Guru (Opsional)</label>
+              <textarea id="lmsSubmitNote" rows="2" class="form-control form-control-sm" placeholder="Tuliskan jawaban atau keterangan di sini jika foto kurang jelas..."></textarea>
             </div>
             <div id="lmsSubmitFormError" class="alert alert-danger py-2 small d-none mb-0"></div>
           </div>
@@ -5034,6 +5045,16 @@
       });
     }
 
+    document.getElementById('lmsLocalFileInput')?.addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(evt) {
+        document.getElementById('lmsSubmitUrl').value = evt.target.result;
+      };
+      reader.readAsDataURL(file);
+    });
+
     document.getElementById('lmsSubmitForm')?.addEventListener('submit', async (e) => {
       e.preventDefault();
       const errEl = document.getElementById('lmsSubmitFormError');
@@ -5041,15 +5062,21 @@
       errEl.classList.add('d-none');
       btn.disabled = true;
       try {
+        const subType = document.getElementById('lmsSubmitType').value;
+        let urlVal = document.getElementById('lmsSubmitUrl').value.trim();
+        const noteVal = document.getElementById('lmsSubmitNote').value.trim();
+        if (subType === 'TEXT' && !urlVal) {
+          urlVal = noteVal ? `Teks: ${noteVal}` : 'Jawaban Teks Siswa';
+        }
         await submitStudentAssignment({
           assignmentId: document.getElementById('lmsSubmitAssignmentId').value,
           teacherUid: document.getElementById('lmsSubmitTeacherUid').value,
           assignmentTitle: document.getElementById('lmsSubmitAssignmentTitle').value,
           studentName: (currentUser && currentUser.name) ? currentUser.name : 'Siswa MTs Al-Khairaat',
           gradeClass: (currentUser && currentUser.grade) ? currentUser.grade : 'Kelas VII',
-          submissionType: document.getElementById('lmsSubmitType').value,
-          attachmentUrl: document.getElementById('lmsSubmitUrl').value,
-          note: document.getElementById('lmsSubmitNote').value
+          submissionType: subType === 'TEXT' ? 'LINK' : subType,
+          attachmentUrl: urlVal,
+          note: noteVal
         });
         if (lmsSubmitModalInstance) lmsSubmitModalInstance.hide();
       } catch (err) {
