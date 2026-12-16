@@ -44,17 +44,15 @@ setPersistence(auth, browserLocalPersistence).catch((err) => {
 });
 
 export function isVerifiedAdmin(user) {
-  return Boolean(
-    user &&
-    user.emailVerified === true &&
-    String(user.email || "").toLowerCase() === ADMIN_EMAIL
-  );
+  if (!user) return false;
+  const email = String(user.email || "").trim().toLowerCase();
+  return email === ADMIN_EMAIL;
 }
 
 export function isVerifiedTeacher(user, syncState = null) {
-  if (!user || user.emailVerified !== true) return false;
+  if (!user) return false;
   const email = String(user.email || "").trim().toLowerCase();
-  if (!email) return false;
+  if (!email || email === ADMIN_EMAIL) return false;
   const allowed = Array.isArray(syncState?.allowedTeacherEmails)
     ? syncState.allowedTeacherEmails.map((e) => String(e || "").trim().toLowerCase()).filter(Boolean)
     : [];

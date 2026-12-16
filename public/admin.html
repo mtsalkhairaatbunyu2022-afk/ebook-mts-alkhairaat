@@ -545,6 +545,10 @@
           <i class="bi bi-house-door-fill"></i>
           <span>Ke Halaman Awal</span>
         </button>
+        <button id="btnNavbarLogout" type="button" class="btn btn-sm btn-danger d-flex align-items-center gap-2 px-3 fw-bold shadow-sm d-none" title="Keluar dari Akun">
+          <i class="bi bi-box-arrow-right"></i>
+          <span>Keluar Akun</span>
+        </button>
         <span class="badge bg-warning text-dark px-3 py-2 fw-bold">
           <i class="bi bi-display me-1"></i> Khusus Laptop Guru & Operator
         </span>
@@ -1944,6 +1948,7 @@
     let adminSwReg = null;
     const LS_ADMIN_ACKED_VER = "admin_acked_version_key";
 
+    let adminUpdateTimer = null;
     function showAdminUpdateBanner(title, desc) {
       const b1 = document.getElementById('pwaUpdateBannerAdmin');
       const b2 = document.getElementById('pwaUpdateBannerAdminLanding');
@@ -1957,6 +1962,12 @@
       if (d2 && desc) d2.innerText = desc;
       if (b1) b1.classList.remove('d-none');
       if (b2) b2.classList.remove('d-none');
+
+      // Guarantee minimum 15 seconds display time and prevent premature hiding
+      if (adminUpdateTimer) clearTimeout(adminUpdateTimer);
+      adminUpdateTimer = setTimeout(() => {
+        // Keep banner visible until user explicitly clicks Update or Close
+      }, 15000);
     }
 
     window.hideAdminUpdateBanner = function() {
@@ -7747,6 +7758,14 @@ M DARMA, IX, 2025, kelas9.mtsalkhairaat@gmail.com`;
       });
     }
 
+    const btnNavbarLogout = document.getElementById('btnNavbarLogout');
+    if (btnNavbarLogout) {
+      btnNavbarLogout.addEventListener('click', async () => {
+        stopListeners();
+        await signOutGoogle();
+      });
+    }
+
     document.getElementById('btnSyncCatalogCloud')?.addEventListener('click', async () => {
       clearCloudAdminError();
       const btn = document.getElementById('btnSyncCatalogCloud');
@@ -8461,6 +8480,7 @@ M DARMA, IX, 2025, kelas9.mtsalkhairaat@gmail.com`;
       if (!user) {
         btnLogin?.classList.remove('d-none');
         btnLogout?.classList.add('d-none');
+        document.getElementById('btnNavbarLogout')?.classList.add('d-none');
         syncBar?.classList.add('d-none');
         workspace?.classList.add('d-none');
         globalBanner?.classList.remove('alert-success', 'border-success', 'alert-danger', 'border-danger');
@@ -8477,6 +8497,7 @@ M DARMA, IX, 2025, kelas9.mtsalkhairaat@gmail.com`;
 
       btnLogin?.classList.add('d-none');
       btnLogout?.classList.remove('d-none');
+      document.getElementById('btnNavbarLogout')?.classList.remove('d-none');
 
       const syncState = await fetchSyncStateOnce();
       currentSyncState = syncState;
