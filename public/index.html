@@ -139,7 +139,14 @@
     }
     .welcome-emerald-hero .running-text-track {
       color: #ffffff;
-      text-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
+      -webkit-text-fill-color: #ffffff;
+      text-shadow:
+        0 1px 0 #e2e8f0,
+        0 2px 0 #94a3b8,
+        0 3px 0 #065f46,
+        0 4px 0 #022c22,
+        0 6px 14px rgba(0, 0, 0, 0.6),
+        0 0 12px rgba(255, 255, 255, 0.35);
     }
 
     .school-logos-row {
@@ -154,26 +161,22 @@
       width: 108px;
       height: 108px;
       border-radius: 50%;
-      background: radial-gradient(circle at 35% 30%, #15803d 0%, #064e3b 65%, #022c22 100%);
+      background: radial-gradient(circle at 35% 35%, #15803d 0%, #064e3b 65%, #022c22 100%);
       border: 3px solid rgba(254, 240, 138, 0.9);
-      padding: 8px;
-      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.38), 0 0 14px rgba(16, 185, 129, 0.32);
-      display: flex;
-      align-items: center;
-      justify-content: center;
+      padding: 2px;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.38), 0 0 16px rgba(16, 185, 129, 0.35);
       flex-shrink: 0;
       transition: transform 0.3s ease;
     }
     .partner-logo-wrapper:hover {
-      transform: scale(1.05);
+      transform: scale(1.05) rotate(2deg);
     }
 
     .partner-logo-img {
       width: 100%;
       height: 100%;
-      object-fit: contain;
-      mix-blend-mode: multiply;
-      filter: contrast(110%);
+      border-radius: 50%;
+      object-fit: cover;
     }
 
     .school-logo-wrapper {
@@ -205,7 +208,6 @@
       .partner-logo-wrapper {
         width: 124px;
         height: 124px;
-        padding: 10px;
       }
       .school-logo-wrapper {
         width: 124px;
@@ -590,12 +592,16 @@
       padding-left: 100%;
       font-size: 1.35rem;
       font-weight: 900;
-      background: linear-gradient(135deg, #a7f3d0 0%, #34d399 45%, #ffffff 80%, #6ee7b7 100%);
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
-      color: #34d399;
-      letter-spacing: 0.3px;
-      text-shadow: 0 1px 0 #064e3b, 0 2px 0 #04382c, 0 3px 0 #022c22, 0 6px 16px rgba(0, 0, 0, 0.65);
+      color: #ffffff;
+      -webkit-text-fill-color: #ffffff;
+      letter-spacing: 0.5px;
+      text-shadow:
+        0 1px 0 #e2e8f0,
+        0 2px 0 #94a3b8,
+        0 3px 0 #065f46,
+        0 4px 0 #022c22,
+        0 6px 14px rgba(0, 0, 0, 0.6),
+        0 0 12px rgba(255, 255, 255, 0.35);
       animation: runningTextMarquee 26s linear infinite;
       will-change: transform;
     }
@@ -673,10 +679,10 @@
           <!-- School & Ministry Logos -->
           <div class="school-logos-row mb-3">
             <div class="partner-logo-wrapper">
-              <img src="/assets/aistudio/image_4831d2a3.png" alt="Logo Kementerian Agama RI" class="partner-logo-img">
+              <img src="/logo_kemenag_3d.png?v=20261216" alt="Logo Kementerian Agama RI" class="partner-logo-img">
             </div>
             <div class="partner-logo-wrapper">
-              <img src="/assets/aistudio/image_88cddbc0.png" alt="Logo Tut Wuri Handayani" class="partner-logo-img">
+              <img src="/logo_tutwuri_3d.png?v=20261216" alt="Logo Tut Wuri Handayani" class="partner-logo-img">
             </div>
             <div class="school-logo-wrapper">
               <img src="/logo_alkhairaat_3d.png?v=20261208b" alt="Logo MTs Al-Khairaat Bunyu" class="school-logo-img">

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'ebook-mts-v2.49';
+const CACHE_NAME = 'ebook-mts-v2.50';
 const CDN_CACHE_NAME = 'ebook-mts-cdn-v2';
 
 const urlsToCache = [
@@ -12,9 +12,9 @@ const urlsToCache = [
   '/logo_alkhairaat_3d.png',
   '/logo_alkhairaat_3d_192.png',
   '/logo_alkhairaat_3d_maskable.png',
+  '/logo_kemenag_3d.png',
+  '/logo_tutwuri_3d.png',
   '/logo_alkhairaat.jpg',
-  '/assets/aistudio/image_4831d2a3.png',
-  '/assets/aistudio/image_88cddbc0.png',
   '/assets/aistudio/school_building_clean.jpg',
   '/catalog.json',
   '/video.json',
