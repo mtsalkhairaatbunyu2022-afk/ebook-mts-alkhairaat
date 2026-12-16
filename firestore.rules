@@ -30,7 +30,7 @@ service cloud.firestore {
     function isVerifiedAdminEmail() {
       return isSignedIn() &&
              request.auth.token.email_verified == true &&
-             request.auth.token.email == 'mtsalkhairaatbunyu2022@gmail.com';
+             request.auth.token.email == 'edutek2026@gmail.com';
     }
 
     function isAdmin() {

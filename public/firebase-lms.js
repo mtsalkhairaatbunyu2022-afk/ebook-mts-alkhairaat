@@ -33,7 +33,7 @@ export const FIREBASE_CONFIG = {
 };
 
 export const FIRESTORE_DATABASE_ID = "ai-studio-android-ebooksek-a085adb0-28dd-48a5-ac68-be888ace9a5f";
-export const ADMIN_EMAIL = "mtsalkhairaatbunyu2022@gmail.com";
+export const ADMIN_EMAIL = "edutek2026@gmail.com";
 
 const app = initializeApp(FIREBASE_CONFIG);
 export const auth = getAuth(app);

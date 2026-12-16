@@ -11,7 +11,7 @@ const PROJECT_ID = process.env.GCP_PROJECT || "demo-no-project";
 const ALICE_UID = "alice_student_1";
 const BOB_UID = "bob_student_2";
 const ADMIN_UID = "admin_mts_1";
-const ADMIN_EMAIL = "mtsalkhairaatbunyu2022@gmail.com";
+const ADMIN_EMAIL = "edutek2026@gmail.com";
 
 const [emulatorHost, emulatorPortStr] = (process.env.FIRESTORE_EMULATOR_HOST || "127.0.0.1:8085").split(":");
 const emulatorPort = parseInt(emulatorPortStr, 10);

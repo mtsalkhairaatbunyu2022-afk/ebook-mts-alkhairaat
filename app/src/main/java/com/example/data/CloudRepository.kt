@@ -28,7 +28,7 @@ class CloudRepository(
     )
 
     companion object {
-        const val ADMIN_EMAIL = "mtsalkhairaatbunyu2022@gmail.com"
+        const val ADMIN_EMAIL = "edutek2026@gmail.com"
         private val VALID_ID_REGEX = Regex("^[a-zA-Z0-9_\\-]+$")
     }
 
