@@ -705,7 +705,12 @@
             </div>
             <div class="mb-3">
               <label class="form-label fw-bold small mb-1">Kata Sandi Guru *</label>
-              <input id="portalTeacherPasswordInput" type="password" class="form-control" placeholder="Masukkan kata sandi kartu guru" required>
+              <div class="input-group">
+                <input id="portalTeacherPasswordInput" type="password" class="form-control" placeholder="Masukkan kata sandi kartu guru" required>
+                <button class="btn btn-outline-secondary" type="button" onclick="toggleOperatorPinField('portalTeacherPasswordInput', 'portalTeacherPassIcon')" title="Lihat / Sembunyikan Kata Sandi">
+                  <i class="bi bi-eye" id="portalTeacherPassIcon"></i>
+                </button>
+              </div>
             </div>
             <div id="portalTeacherGateError" class="alert alert-danger py-2 small d-none mb-2"></div>
             <div class="d-flex flex-wrap gap-2">
@@ -1802,6 +1807,17 @@
         </div>
       </div>
 
+    </div>
+
+    <!-- Bottom Quick Navigation (Back / Next) -->
+    <div class="card card-custom p-3 mt-4 mb-4 bg-white shadow-sm d-flex flex-row align-items-center justify-content-between">
+      <button type="button" class="btn btn-outline-primary fw-bold px-3 py-2" onclick="navigateGuruTabs(-1)">
+        <i class="bi bi-chevron-left me-1"></i> Menu Sebelumnya (Back)
+      </button>
+      <span class="small text-muted fw-semibold" id="currentActiveTabLabel">Menu Aktif: Kelola Katalog</span>
+      <button type="button" class="btn btn-primary fw-bold px-3 py-2" onclick="navigateGuruTabs(1)">
+        Menu Selanjutnya (Next) <i class="bi bi-chevron-right ms-1"></i>
+      </button>
     </div>
 
   </div> <!-- End mainManagementView -->
@@ -9485,6 +9501,72 @@ M DARMA, IX, 2025, kelas9.mtsalkhairaat@gmail.com`;
       } catch (e) {
         console.warn('Gate session monitor warning:', e);
       }
+    });
+
+    const allGuruTabIds = [
+      'catalog-tab',
+      'videos-tab',
+      'students-tab',
+      'teachers-tab',
+      'access-monitor-tab',
+      'teacher-tab',
+      'lms-admin-tab'
+    ];
+
+    function getVisibleGuruTabs() {
+      return allGuruTabIds.filter(id => {
+        const btn = document.getElementById(id);
+        if (!btn) return false;
+        const parentLi = btn.closest('li');
+        if (parentLi && (parentLi.classList.contains('d-none') || window.getComputedStyle(parentLi).display === 'none')) return false;
+        return true;
+      });
+    }
+
+    function navigateGuruTabs(direction) {
+      const visible = getVisibleGuruTabs();
+      if (visible.length === 0) return;
+      
+      let currentIndex = 0;
+      visible.forEach((id, idx) => {
+        const btn = document.getElementById(id);
+        if (btn && btn.classList.contains('active')) {
+          currentIndex = idx;
+        }
+      });
+
+      let nextIndex = currentIndex + direction;
+      if (nextIndex < 0) nextIndex = visible.length - 1;
+      if (nextIndex >= visible.length) nextIndex = 0;
+
+      const targetBtn = document.getElementById(visible[nextIndex]);
+      if (targetBtn) {
+        const tabTrigger = new bootstrap.Tab(targetBtn);
+        tabTrigger.show();
+        updateActiveTabLabel();
+      }
+    }
+
+    function updateActiveTabLabel() {
+      const visible = getVisibleGuruTabs();
+      visible.forEach(id => {
+        const btn = document.getElementById(id);
+        if (btn && btn.classList.contains('active')) {
+          const labelSpan = document.getElementById('currentActiveTabLabel');
+          if (labelSpan) {
+            labelSpan.textContent = `Menu Aktif: ${btn.textContent.trim().replace(/^[0-9\s•]+/, '')}`;
+          }
+        }
+      });
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      document.querySelectorAll('#guruTabs button[data-bs-toggle="tab"]').forEach(btn => {
+        btn.addEventListener('shown.bs.tab', () => {
+          updateActiveTabLabel();
+        });
+      });
+      updateActiveTabLabel();
     });
   </script>
 </body>
