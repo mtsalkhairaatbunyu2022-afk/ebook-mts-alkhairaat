@@ -704,6 +704,15 @@
             </button>
           </div>
         </div>
+        <div id="pwaUpdateProgressWrap" class="mt-2 d-none">
+          <div class="d-flex justify-content-between text-white fs-9 mb-1">
+            <span id="pwaUpdateProgressLabel">Mengunduh pembaruan...</span>
+            <span id="pwaUpdateProgressPct">0%</span>
+          </div>
+          <div class="progress" style="height: 6px; background: rgba(255,255,255,0.3);">
+            <div id="pwaUpdateProgressBar" class="progress-bar bg-light" role="progressbar" style="width: 0%; transition: width 0.3s ease;"></div>
+          </div>
+        </div>
       </div>
 
       <!-- Update Completed Success Notification Banner -->
@@ -3934,6 +3943,17 @@
       }, 250);
     }
 
+    function setUpdateProgress(pct, label) {
+      const wrap = document.getElementById('pwaUpdateProgressWrap');
+      const bar = document.getElementById('pwaUpdateProgressBar');
+      const lbl = document.getElementById('pwaUpdateProgressLabel');
+      const val = document.getElementById('pwaUpdateProgressPct');
+      if (wrap) wrap.classList.remove('d-none');
+      if (bar) bar.style.width = pct + '%';
+      if (lbl && label) lbl.textContent = label;
+      if (val) val.textContent = pct + '%';
+    }
+
     async function checkAppUpdate() {
       userTriggeredAppUpdate = true;
       const btn = document.getElementById("btnCheckUpdate");
@@ -3945,6 +3965,7 @@
       btn.disabled = true;
       btnText.innerHTML = `<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span> Memperbarui...`;
       if (bannerBtn) bannerBtn.disabled = true;
+      setUpdateProgress(15, 'Memeriksa pembaruan sistem...');
 
       try {
         let registration = null;
@@ -3952,10 +3973,12 @@
           registration = await navigator.serviceWorker.getRegistration();
           if (registration) {
             swRegistrationRef = registration;
+            setUpdateProgress(35, 'Mengunduh file service worker...');
             await registration.update();
           }
         }
 
+        setUpdateProgress(60, 'Memuat katalog dan data terbaru...');
         const [verRes] = await Promise.all([
           fetch("/version.json?t=" + Date.now(), { cache: "no-store" }),
           loadCatalogData({ suppressUpdateNotice: true }),
@@ -3963,6 +3986,7 @@
         ]);
         if (!verRes.ok) throw new Error(`HTTP ${verRes.status}`);
 
+        setUpdateProgress(85, 'Menerapkan versi terbaru...');
         const versionInfo = await verRes.json();
         const serverVersion = (versionInfo && versionInfo.versionName) ? String(versionInfo.versionName).trim() : APP_LOCAL_VERSION;
         const serverVersionKey = `${(versionInfo && versionInfo.versionCode) || ""}|${serverVersion}`;
@@ -3976,6 +4000,7 @@
           if (statusEl) {
             statusEl.innerText = `Memasang versi v${serverVersion}...`;
           }
+          setUpdateProgress(100, `Pembaruan v${serverVersion} berhasil dipasang!`);
           try {
             localStorage.setItem(LS_UPDATE_COMPLETED_KEY, JSON.stringify({
               versionName: serverVersion,
@@ -3986,6 +4011,7 @@
           return;
         }
 
+        setUpdateProgress(100, `Pembaruan selesai — v${serverVersion} aktif!`);
         if (statusEl) {
           statusEl.innerText = `Status: Pembaruan selesai — Versi v${serverVersion} aktif (Terbaru).`;
         }
@@ -4000,6 +4026,8 @@
           btn.classList.remove("btn-success");
           btn.classList.add("btn-primary");
           btnText.innerText = "Update Aplikasi";
+          const wrap = document.getElementById('pwaUpdateProgressWrap');
+          if (wrap) wrap.classList.add('d-none');
         }, 4000);
       } catch (e) {
         btn.disabled = false;
@@ -4007,6 +4035,8 @@
         btn.classList.remove("btn-success", "btn-warning", "text-dark");
         btn.classList.add("btn-primary");
         btnText.innerText = "Update Aplikasi";
+        const wrap = document.getElementById('pwaUpdateProgressWrap');
+        if (wrap) wrap.classList.add('d-none');
         alert("Gagal memeriksa update. Pastikan koneksi internet aktif.");
       }
     }

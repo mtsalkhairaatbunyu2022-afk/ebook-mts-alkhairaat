@@ -641,6 +641,15 @@
           </button>
         </div>
       </div>
+      <div id="pwaUpdateProgressWrapAdmin" class="mt-2 d-none">
+        <div class="d-flex justify-content-between text-white fs-9 mb-1">
+          <span id="pwaUpdateProgressLabelAdmin">Mengunduh pembaruan admin...</span>
+          <span id="pwaUpdateProgressPctAdmin">0%</span>
+        </div>
+        <div class="progress" style="height: 6px; background: rgba(255,255,255,0.3);">
+          <div id="pwaUpdateProgressBarAdmin" class="progress-bar bg-light" role="progressbar" style="width: 0%; transition: width 0.3s ease;"></div>
+        </div>
+      </div>
     </div>
 
     <!-- Banner Konfirmasi Update Selesai di Management View -->
@@ -2191,14 +2200,27 @@
       } catch (_) {}
     }
 
+    function setAdminUpdateProgress(pct, label) {
+      const wrap = document.getElementById('pwaUpdateProgressWrapAdmin');
+      const bar = document.getElementById('pwaUpdateProgressBarAdmin');
+      const lbl = document.getElementById('pwaUpdateProgressLabelAdmin');
+      const val = document.getElementById('pwaUpdateProgressPctAdmin');
+      if (wrap) wrap.classList.remove('d-none');
+      if (bar) bar.style.width = pct + '%';
+      if (lbl && label) lbl.textContent = label;
+      if (val) val.textContent = pct + '%';
+    }
+
     window.checkAdminAppUpdate = async function() {
       userTriggeredAdminUpdate = true;
       const btn = document.getElementById('pwaUpdateBannerBtnAdmin');
       const btnLanding = document.getElementById('pwaUpdateBannerBtnAdminLanding');
       if (btn) btn.disabled = true;
       if (btnLanding) btnLanding.disabled = true;
+      setAdminUpdateProgress(20, 'Memeriksa versi sistem admin...');
       let updatedVerName = '';
       try {
+        setAdminUpdateProgress(40, 'Memeriksa pembaruan manifest & versi...');
         const res = await fetch('/version.json?t=' + Date.now(), { cache: 'no-store' }).catch(() => null);
         if (res && res.ok) {
           const data = await res.json();
@@ -2208,6 +2230,7 @@
             try { localStorage.setItem(LS_ADMIN_ACKED_VER, serverVersionKey); } catch (_) {}
           }
         }
+        setAdminUpdateProgress(70, 'Memperbarui file service worker...');
         hideAdminUpdateBanner();
         try {
           localStorage.setItem(LS_ADMIN_UPDATE_COMPLETED, JSON.stringify({
@@ -2222,11 +2245,13 @@
             await reg.update();
             const waiting = adminNewWorker || reg.waiting;
             if (waiting) {
+              setAdminUpdateProgress(100, 'Pembaruan dipasang, memuat ulang...');
               waiting.postMessage('skipWaiting');
               return;
             }
           }
         }
+        setAdminUpdateProgress(100, 'Pembaruan selesai, memuat ulang...');
         window.location.reload();
       } catch (_) {
         hideAdminUpdateBanner();
