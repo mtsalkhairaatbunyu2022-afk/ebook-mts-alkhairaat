@@ -7505,9 +7505,11 @@ M DARMA, IX, 2025, kelas9.mtsalkhairaat@gmail.com`;
       observeMyAccessSession,
       observeAllAccessSessionsForAdmin,
       revokeAccessSession,
-      deleteAccessSession
+      deleteAccessSession,
+      observeSyncState
     } from '/firebase-lms.js';
 
+    const SHARED_TEACHER_GOOGLE_EMAIL = 'mtsalkhairaatbunyu2022@gmail.com';
     const btnLogin = document.getElementById('btnCloudGoogleLogin');
     const btnLogout = document.getElementById('btnCloudGoogleLogout');
     const statusText = document.getElementById('cloudAdminStatusText');
@@ -7541,9 +7543,13 @@ M DARMA, IX, 2025, kelas9.mtsalkhairaat@gmail.com`;
     window.__activePortalTeacher = null;
     const PORTAL_TEACHER_SESSION_KEY = 'mts_portal_active_teacher_card';
 
+    function isUsingSharedTeacherGoogle(user = auth.currentUser) {
+      return String(user?.email || '').trim().toLowerCase() === SHARED_TEACHER_GOOGLE_EMAIL;
+    }
+
     function getTeacherContextPayload() {
       const t = window.__activePortalTeacher;
-      if (!t || !t.username) return null;
+      if (!t || !t.username || t.isPersonalGoogle) return null;
       return {
         username: t.username,
         nama: t.nama || t.username,
@@ -7638,7 +7644,7 @@ M DARMA, IX, 2025, kelas9.mtsalkhairaat@gmail.com`;
         teacherCardGatePanel?.classList.add('d-none');
         guruTabsEl?.classList.remove('d-none');
         guruTabsContentEl?.classList.remove('d-none');
-        btnSwitchTeacherCard?.classList.remove('d-none');
+        btnSwitchTeacherCard?.classList.toggle('d-none', !isUsingSharedTeacherGoogle());
 
         // Teachers see Kelola Katalog, Kelola Video, Ruang Baca Guru, and Kelola LMS & Tugas only (no student/class/monitor forms)
         navCatalog?.classList.remove('d-none');
@@ -9012,24 +9018,37 @@ M DARMA, IX, 2025, kelas9.mtsalkhairaat@gmail.com`;
         console.warn('Teacher access session tracking warning:', sessErr);
       }
 
-      // Live guard: if Admin deletes or removes this teacher's username from school_accounts, lock them out immediately!
-      const cleanTchUser = String(teacherCard.username || '').trim().toLowerCase();
-      let seenAccountsList = false;
-      unsubActiveAccountsWatch = observeActiveSchoolAccounts(
-        (accounts) => {
-          if (!Array.isArray(accounts)) return;
-          if (accounts.length > 0) seenAccountsList = true;
-          if (!seenAccountsList && !currentSyncState?.accountsAuthoritative) return;
-          const stillRegistered = accounts.some(a =>
-            String(a.role || '').toUpperCase() === 'TEACHER' &&
-            String(a.username || a.nama || '').trim().toLowerCase() === cleanTchUser
-          );
-          if (!stillRegistered) {
-            handleForcedSessionRemoval(`⛔ Akun Guru "${teacherCard.nama}" (${teacherCard.username}) telah dihapus oleh Admin dari sistem.`);
-          }
-        },
-        (err) => console.warn('Active teacher roster watch warning:', err)
-      );
+      if (teacherCard.isPersonalGoogle) {
+        // Live guard for personal Gmail teachers: if Admin removes their Gmail from Multi-Guru, lock them out immediately!
+        unsubActiveAccountsWatch = observeSyncState(
+          (liveState) => {
+            currentSyncState = liveState || currentSyncState;
+            if (!isVerifiedTeacher(user, currentSyncState)) {
+              handleForcedSessionRemoval(`⛔ Akses Multi-Guru untuk email pribadi (${user.email}) telah dicabut oleh Admin Utama.`);
+            }
+          },
+          (err) => console.warn('Personal teacher sync_state watch warning:', err)
+        );
+      } else {
+        // Live guard for shared Google account teachers: if Admin deletes their username from school_accounts, lock them out immediately!
+        const cleanTchUser = String(teacherCard.username || '').trim().toLowerCase();
+        let seenAccountsList = false;
+        unsubActiveAccountsWatch = observeActiveSchoolAccounts(
+          (accounts) => {
+            if (!Array.isArray(accounts)) return;
+            if (accounts.length > 0) seenAccountsList = true;
+            if (!seenAccountsList && !currentSyncState?.accountsAuthoritative) return;
+            const stillRegistered = accounts.some(a =>
+              String(a.role || '').toUpperCase() === 'TEACHER' &&
+              String(a.username || a.nama || '').trim().toLowerCase() === cleanTchUser
+            );
+            if (!stillRegistered) {
+              handleForcedSessionRemoval(`⛔ Akun Guru "${teacherCard.nama}" (${teacherCard.username}) telah dihapus oleh Admin dari sistem.`);
+            }
+          },
+          (err) => console.warn('Active teacher roster watch warning:', err)
+        );
+      }
 
       try {
         const snapshot = await fetchCloudAdminSnapshot(syncState, getTeacherContextPayload());
@@ -9324,9 +9343,28 @@ M DARMA, IX, 2025, kelas9.mtsalkhairaat@gmail.com`;
         return;
       }
 
-      // TEACHER MODE: Require Username & Password Verification Gate (isolates teachers sharing school Google account)
+      // TEACHER MODE:
+      // 1) Personal teacher Google account (registered in Multi-Guru allowedTeacherEmails) -> enters directly with UID isolation
+      // 2) Shared school Google account (mtsalkhairaatbunyu2022@gmail.com) -> requires Username & Password Verification Gate
+      if (!isUsingSharedTeacherGoogle(user)) {
+        const profileLabel = getTeacherProfileLabel(user.email, syncState) || user.displayName || user.email || 'Guru Pengelola';
+        const labelParts = String(profileLabel).split('—').map(s => s.trim());
+        const teacherNama = labelParts[0] || profileLabel;
+        const teacherSubj = labelParts.slice(1).join(' — ') || 'Semua Mapel';
+        const emailSlug = String(user.email || 'guru').split('@')[0].replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 60) || 'guru';
+        await activateVerifiedTeacherWorkspace(user, syncState, {
+          id: `google_${user.uid}`,
+          nama: teacherNama,
+          username: emailSlug,
+          subject: teacherSubj,
+          kelas: teacherSubj,
+          isPersonalGoogle: true
+        });
+        return;
+      }
+
       const savedCard = getSavedTeacherCardSession(user.uid);
-      if (savedCard) {
+      if (savedCard && !savedCard.isPersonalGoogle) {
         await activateVerifiedTeacherWorkspace(user, syncState, savedCard);
         return;
       }
