@@ -5015,6 +5015,15 @@
       return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
     }
 
+    function formatTextWithImages(rawText) {
+      if (!rawText) return '';
+      const safe = String(rawText);
+      if (safe.includes('<img')) return safe;
+      const urlRegex = /(https?:\/\/[^\s]+?\.(?:png|jpg|jpeg|webp|gif)(?:\?[^\s]*)?)/gi;
+      let html = safe.replace(urlRegex, '<div class="my-2 text-center"><img src="$1" alt="Gambar Soal" class="img-fluid rounded border shadow-sm" style="max-height: 220px; object-fit: contain;"></div>');
+      return html.replace(/\n/g, '<br>');
+    }
+
     function renderActiveQuizQuestion() {
       const total = activeQuizQuestions.length;
       const q = activeQuizQuestions[activeQuizIndex];
@@ -5026,7 +5035,7 @@
       document.getElementById('lmsQuizProgressLabel').textContent = `Soal ${activeQuizIndex + 1} dari ${total}`;
       document.getElementById('lmsQuizAnsweredLabel').textContent = `${answeredCount} dari ${total} terjawab`;
       document.getElementById('lmsQuizProgressBar').style.width = `${pct}%`;
-      document.getElementById('lmsQuizQuestionText').textContent = `${activeQuizIndex + 1}. ${q.question}`;
+      document.getElementById('lmsQuizQuestionText').innerHTML = `<strong>${activeQuizIndex + 1}.</strong> ${formatTextWithImages(q.question)}`;
 
       const pillsEl = document.getElementById('lmsQuizNumberPills');
       pillsEl.innerHTML = activeQuizQuestions.map((_, idx) => {
@@ -5047,10 +5056,11 @@
       const selectedIdx = activeQuizAnswers[activeQuizIndex];
       optsEl.innerHTML = q.options.map((optText, idx) => {
         const isSelected = selectedIdx === idx;
+        const formattedOpt = formatTextWithImages(optText);
         return `
           <button type="button" class="btn text-start p-3 border rounded-3 d-flex align-items-center gap-2 btn-select-quiz-opt ${isSelected ? 'btn-success text-white fw-bold border-success' : 'btn-white bg-white text-dark'}" data-opt="${idx}">
-            <span class="badge ${isSelected ? 'bg-white text-success' : 'bg-secondary-subtle text-dark'} fs-7">${letters[idx]}</span>
-            <span>${esc(optText)}</span>
+            <span class="badge ${isSelected ? 'bg-white text-success' : 'bg-secondary-subtle text-dark'} fs-7 flex-shrink-0">${letters[idx]}</span>
+            <div class="flex-grow-1">${formattedOpt}</div>
           </button>
         `;
       }).join('');
@@ -5107,7 +5117,7 @@
           const keyText = `${letters[q.correctIndex]}. ${q.options[q.correctIndex]}`;
           return `
             <div class="border rounded-2 p-2 ${isOk ? 'bg-success-subtle border-success-subtle' : 'bg-danger-subtle border-danger-subtle'}">
-              <div class="fw-bold small text-dark">${idx + 1}. ${esc(q.question)}</div>
+              <div class="fw-bold small text-dark">${idx + 1}. ${formatTextWithImages(q.question)}</div>
               <div class="small ${isOk ? 'text-success' : 'text-danger'}">Jawaban Anda: <strong>${esc(chosenText)}</strong> ${isOk ? '✓' : '✗'}</div>
               ${!isOk ? `<div class="small text-success">Kunci Jawaban: <strong>${esc(keyText)}</strong></div>` : ''}
             </div>
