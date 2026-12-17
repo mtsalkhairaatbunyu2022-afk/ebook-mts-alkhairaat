@@ -1676,8 +1676,8 @@
                     </button>
                   </div>
                   <div id="lmsQuizBulkPasteBox" class="p-2 bg-white border rounded-2 mb-2 d-none">
-                    <label class="form-label fs-9 fw-bold text-primary mb-1">Format per baris: Pertanyaan | Opsi A | Opsi B | Opsi C | Opsi D | Kunci (A/B/C/D)</label>
-                    <textarea id="lmsQuizBulkInput" rows="3" class="form-control form-control-sm mb-2" placeholder="Rukun Islam pertama adalah? | Syahadat | Sholat | Puasa | Zakat | A"></textarea>
+                    <label class="form-label fs-9 fw-bold text-primary mb-1">Format Standar (Nomor, Opsi a/b/c/d, Kunci) atau Pemisah (|):</label>
+                    <textarea id="lmsQuizBulkInput" rows="5" class="form-control form-control-sm mb-2" placeholder="1. Apa ibukota Indonesia?&#10;a. Jakarta&#10;b. Bandung&#10;c. Surabaya&#10;d. Medan&#10;Kunci: A&#10;&#10;Atau format baris: Pertanyaan | A | B | C | D | A"></textarea>
                     <button id="btnParseQuizBulk" type="button" class="btn btn-primary btn-sm fw-bold w-100">Masukkan ke Daftar Soal</button>
                   </div>
                   <div id="lmsQuizQuestionsContainer" class="d-flex flex-column gap-2" style="max-height: 320px; overflow-y: auto;"></div>
@@ -8223,22 +8223,84 @@ M DARMA, IX, 2025, kelas9.mtsalkhairaat@gmail.com`;
       const lines = raw.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
       const parsed = [];
       const keyMap = { A: 0, B: 1, C: 2, D: 3, '1': 0, '2': 1, '3': 2, '4': 3 };
+
+      // 1. Try pipe format first (e.g. Question | A | B | C | D | A)
+      let pipeParsed = [];
       lines.forEach(line => {
         const parts = line.split('|').map(p => p.trim());
-        if (parts.length >= 6) {
-          const keyChar = parts[5].toUpperCase().slice(0, 1);
+        if (parts.length >= 5) {
+          const keyChar = parts[5] ? parts[5].toUpperCase().slice(0, 1) : 'A';
           const correctIndex = keyMap[keyChar] !== undefined ? keyMap[keyChar] : 0;
-          parsed.push({
-            question: parts[0],
-            options: [parts[1], parts[2], parts[3], parts[4]],
+          pipeParsed.push({
+            question: parts[0].replace(/^[0-9]+[\.\)]\s*/, '').trim(),
+            options: [parts[1], parts[2], parts[3], parts[4] || '-'],
             correctIndex
           });
         }
       });
+
+      if (pipeParsed.length > 0) {
+        parsed.push(...pipeParsed);
+      } else {
+        // 2. Parse standard multi-line question format
+        // e.g. 1. Badan soal \n a. Pilihan A \n b. Pilihan B \n c. Pilihan C \n d. Pilihan D \n Kunci: A
+        let currentQ = '';
+        let currentOpts = ['', '', '', ''];
+        let correctIndex = 0;
+        let optCount = 0;
+
+        lines.forEach(line => {
+          const optMatch = line.match(/^([a-dA-D])[\.\)]\s*(.*)$/);
+          const keyMatch = line.match(/^(?:kunci|jawaban)\s*[:=]\s*([a-dA-D1-4])/i);
+          const qMatch = line.match(/^[0-9]+[\.\)]\s*(.*)$/);
+
+          if (keyMatch) {
+            const kChar = keyMatch[1].toUpperCase();
+            correctIndex = keyMap[kChar] !== undefined ? keyMap[kChar] : 0;
+          } else if (optMatch) {
+            const optLetter = optMatch[1].toUpperCase();
+            const optText = optMatch[2].trim();
+            const idx = keyMap[optLetter];
+            if (idx !== undefined && idx >= 0 && idx < 4) {
+              currentOpts[idx] = optText;
+              optCount++;
+            }
+          } else {
+            if (currentQ && optCount >= 2) {
+              parsed.push({
+                question: currentQ,
+                options: [currentOpts[0] || '-', currentOpts[1] || '-', currentOpts[2] || '-', currentOpts[3] || '-'],
+                correctIndex
+              });
+              currentQ = '';
+              currentOpts = ['', '', '', ''];
+              correctIndex = 0;
+              optCount = 0;
+            }
+            if (qMatch) {
+              currentQ = qMatch[1].trim();
+            } else if (!currentQ) {
+              currentQ = line;
+            } else {
+              currentQ += ' ' + line;
+            }
+          }
+        });
+
+        if (currentQ && optCount >= 2) {
+          parsed.push({
+            question: currentQ,
+            options: [currentOpts[0] || '-', currentOpts[1] || '-', currentOpts[2] || '-', currentOpts[3] || '-'],
+            correctIndex
+          });
+        }
+      }
+
       if (parsed.length === 0) {
-        alert('Format tidak dikenali. Gunakan pemisah "|" contoh:\nApa ibukota Indonesia? | Jakarta | Bandung | Surabaya | Medan | A');
+        alert('Format tidak dikenali. Gunakan format standar:\n1. Pertanyaan soal...\na. Pilihan A\nb. Pilihan B\nc. Pilihan C\nd. Pilihan D\nKunci: A\n\n(Jika kunci tidak diisi, sistem otomatis memberikan pilihan A sebagai kunci benar).');
         return;
       }
+
       syncQuizInputsFromDom();
       const nonEmptyExisting = quizBuilderQuestions.filter(q => q.question.trim().length > 0);
       quizBuilderQuestions = [...nonEmptyExisting, ...parsed].slice(0, 50);
