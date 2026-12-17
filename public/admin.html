@@ -608,6 +608,10 @@
           <i class="bi bi-house-door-fill"></i>
           <span>Ke Halaman Awal</span>
         </button>
+        <button id="btnSwitchTeacherCard" type="button" class="btn btn-sm btn-outline-warning d-flex align-items-center gap-1 px-3 fw-bold d-none" title="Ganti akun guru (keluar kartu guru tanpa memutuskan Google bersama)">
+          <i class="bi bi-person-lines-fill"></i>
+          <span>Ganti Guru</span>
+        </button>
         <button id="btnNavbarLogout" type="button" class="btn btn-sm btn-danger d-flex align-items-center gap-2 px-3 fw-bold shadow-sm d-none" title="Keluar dari Akun">
           <i class="bi bi-box-arrow-right"></i>
           <span>Keluar Akun</span>
@@ -669,7 +673,46 @@
       </div>
     </div>
 
-    <!-- Top Navigation Tabs: 1. Kelola Katalog Buku, 2. Kelola Video, 3. Impor Massal Siswa, 4. Impor Massal Guru, 5. Ruang Baca Guru -->
+    <!-- Verifikasi Kartu Akun Guru (Username & Kata Sandi) di Atas Akun Bersama -->
+    <div id="teacherCardGatePanel" class="card card-custom p-4 bg-white border-start border-4 border-warning shadow-sm mb-4 d-none">
+      <div class="row align-items-center g-4">
+        <div class="col-lg-6">
+          <span class="badge bg-warning text-dark fw-bold mb-2">
+            <i class="bi bi-shield-lock-fill me-1"></i> Verifikasi Identitas Guru Wajib
+          </span>
+          <h4 class="fw-bold text-dark mb-2">Masuk Menggunakan Username &amp; Kata Sandi Guru</h4>
+          <p class="text-secondary small mb-2">
+            Akun Google bersama sekolah sudah terhubung (<strong id="teacherGateGoogleEmail">-</strong>). Untuk memisahkan data buku, video, tugas LMS, dan nilai Anda dari guru lain, masukkan <strong>Username &amp; Kata Sandi</strong> dari Kartu Akses Guru yang didaftarkan oleh Admin.
+          </p>
+          <div class="alert alert-light border small text-muted mb-0 py-2">
+            <i class="bi bi-info-circle-fill text-primary me-1"></i> Setiap guru hanya dapat melihat dan mengelola materi serta tugas miliknya sendiri. Jika nama Anda belum terdaftar atau sudah dihapus Admin, akses tidak dapat dibuka.
+          </div>
+        </div>
+        <div class="col-lg-6">
+          <form id="portalTeacherGateForm" class="border rounded-3 p-3 bg-light" autocomplete="off">
+            <div class="mb-2">
+              <label class="form-label fw-bold small mb-1">Username Guru *</label>
+              <input id="portalTeacherUsernameInput" type="text" class="form-control" placeholder="Cth: ahmad_fauzi" required>
+            </div>
+            <div class="mb-3">
+              <label class="form-label fw-bold small mb-1">Kata Sandi Guru *</label>
+              <input id="portalTeacherPasswordInput" type="password" class="form-control" placeholder="Masukkan kata sandi kartu guru" required>
+            </div>
+            <div id="portalTeacherGateError" class="alert alert-danger py-2 small d-none mb-2"></div>
+            <div class="d-flex flex-wrap gap-2">
+              <button id="btnPortalTeacherGateSubmit" type="submit" class="btn btn-primary fw-bold flex-grow-1">
+                <i class="bi bi-box-arrow-in-right me-1"></i> Masuk Ruang Kerja Guru
+              </button>
+              <button id="btnPortalTeacherGateLogoutGoogle" type="button" class="btn btn-outline-danger fw-bold">
+                <i class="bi bi-box-arrow-left me-1"></i> Keluar Google
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <!-- Top Navigation Tabs: 1. Kelola Katalog Buku, 2. Kelola Video, 3. Impor Massal Siswa, 4. Impor Massal Guru, 5. Ruang Baca Guru, 6. Pantau Akses (Admin) -->
     <ul class="nav nav-tabs mb-4 bg-white p-2 rounded-3 shadow-sm" id="guruTabs" role="tablist">
       <li class="nav-item" role="presentation" id="navItemCatalog">
         <button class="nav-link active fs-6" id="catalog-tab" data-bs-toggle="tab" data-bs-target="#catalogSection" type="button" role="tab">
@@ -689,6 +732,12 @@
       <li class="nav-item" role="presentation" id="navItemTeachersImport">
         <button class="nav-link fs-6" id="teachers-tab" data-bs-toggle="tab" data-bs-target="#teachersImportSection" type="button" role="tab">
           <i class="bi bi-person-badge-fill text-info me-2 fs-5"></i>Impor Massal Guru (Excel)
+        </button>
+      </li>
+      <li class="nav-item d-none" role="presentation" id="navItemAccessMonitor">
+        <button class="nav-link fs-6" id="access-monitor-tab" data-bs-toggle="tab" data-bs-target="#accessMonitorSection" type="button" role="tab">
+          <i class="bi bi-shield-check text-danger me-2 fs-5"></i>Pantau Akses Aktif
+          <span id="accessMonitorNavBadge" class="badge bg-danger ms-1 d-none">0</span>
         </button>
       </li>
       <li class="nav-item" role="presentation" id="navItemTeacherReader">
@@ -1672,6 +1721,74 @@
                 <div class="text-center text-muted py-4 small">Belum ada kiriman tugas dari siswa.</div>
               </div>
             </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ========================================== -->
+      <!-- TAB 6: PANTAU AKSES & KENDALI ADMIN        -->
+      <!-- ========================================== -->
+      <div class="tab-pane fade" id="accessMonitorSection" role="tabpanel">
+        <div class="card card-custom p-4 bg-white border-start border-4 border-danger mb-4">
+          <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-3">
+            <div>
+              <h5 class="fw-bold text-dark mb-1">
+                <i class="bi bi-shield-lock-fill text-danger me-2"></i>Pemantauan Pengguna &amp; Kendali Penuh Admin
+              </h5>
+              <p class="text-secondary small mb-0">
+                Pantau secara real-time siapa yang sedang mengakses Portal maupun Aplikasi (termasuk akun bersama). Jika ada yang masuk namun <strong>bukan guru/siswa terdaftar di Admin</strong>, Admin dapat langsung mengeluarkan atau menghapus akunnya dari sistem.
+              </p>
+            </div>
+            <div class="d-flex flex-wrap gap-2">
+              <button id="btnCleanRevokedSessions" type="button" class="btn btn-outline-secondary btn-sm fw-bold">
+                <i class="bi bi-eraser me-1"></i> Bersihkan Riwayat Keluar
+              </button>
+            </div>
+          </div>
+
+          <div class="row g-2 mb-3">
+            <div class="col-6 col-md-3">
+              <div class="p-2 px-3 rounded-3 bg-success-subtle border border-success-subtle">
+                <div class="fs-9 text-success-emphasis fw-bold">Sesi Aktif</div>
+                <div id="monitorCountActive" class="fs-4 fw-black text-success">0</div>
+              </div>
+            </div>
+            <div class="col-6 col-md-3">
+              <div class="p-2 px-3 rounded-3 bg-primary-subtle border border-primary-subtle">
+                <div class="fs-9 text-primary-emphasis fw-bold">Guru Terdaftar</div>
+                <div id="monitorCountTeachers" class="fs-4 fw-black text-primary">0</div>
+              </div>
+            </div>
+            <div class="col-6 col-md-3">
+              <div class="p-2 px-3 rounded-3 bg-info-subtle border border-info-subtle">
+                <div class="fs-9 text-info-emphasis fw-bold">Siswa Terdaftar</div>
+                <div id="monitorCountStudents" class="fs-4 fw-black text-info-emphasis">0</div>
+              </div>
+            </div>
+            <div class="col-6 col-md-3">
+              <div class="p-2 px-3 rounded-3 bg-danger-subtle border border-danger-subtle">
+                <div class="fs-9 text-danger-emphasis fw-bold">Tidak Terdaftar / Diblokir</div>
+                <div id="monitorCountUnverified" class="fs-4 fw-black text-danger">0</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="table-responsive" style="max-height: 460px; overflow-y: auto;">
+            <table class="table table-hover align-middle small mb-0">
+              <thead class="table-dark">
+                <tr>
+                  <th>Pengguna &amp; Username</th>
+                  <th>Area &amp; Peran</th>
+                  <th>Email Google &amp; Perangkat</th>
+                  <th>Status Daftar Admin</th>
+                  <th>Aktivitas Terakhir</th>
+                  <th class="text-end">Kendali Admin</th>
+                </tr>
+              </thead>
+              <tbody id="accessSessionsTableBody">
+                <tr><td colspan="6" class="text-center text-muted py-4">Belum ada aktivitas sesi tercatat.</td></tr>
+              </tbody>
+            </table>
           </div>
         </div>
       </div>
@@ -4478,7 +4595,8 @@ informatika kelas VIII\tinformatika\tVIII\tMTs Alkhairaat Bunyu\thttps://drive.g
         author: cleanAuthor || 'MTs Alkhairaat Bunyu',
         subject: cleanSubject,
         gradeClass: gradeClass,
-        teacherOwner: "Guru MTs Al-Khairaat Bunyu",
+        teacherOwner: (window.__activePortalTeacher && window.__activePortalTeacher.nama) ? window.__activePortalTeacher.nama : "Guru MTs Al-Khairaat Bunyu",
+        teacherUsername: (window.__activePortalTeacher && window.__activePortalTeacher.username) ? window.__activePortalTeacher.username : "",
         year: "2026",
         fileUrl: cleanUrl,
         localBlobUrl: "",
@@ -4916,7 +5034,8 @@ informatika kelas VIII\tinformatika\tVIII\tMTs Alkhairaat Bunyu\thttps://drive.g
         author: cleanAuthor || 'Guru MTs Al-Khairaat Bunyu',
         subject: cleanSubject,
         gradeClass: gradeClass,
-        teacherOwner: 'Guru MTs Al-Khairaat Bunyu',
+        teacherOwner: (window.__activePortalTeacher && window.__activePortalTeacher.nama) ? window.__activePortalTeacher.nama : 'Guru MTs Al-Khairaat Bunyu',
+        teacherUsername: (window.__activePortalTeacher && window.__activePortalTeacher.username) ? window.__activePortalTeacher.username : '',
         year: '2026',
         fileUrl: cleanUrl,
         localBlobUrl: '',
@@ -7379,7 +7498,14 @@ M DARMA, IX, 2025, kelas9.mtsalkhairaat@gmail.com`;
       deleteClassAccountFromCloud,
       observeClassAccounts,
       syncSharedAccountPolicy,
-      saveMultiTeacherRoster
+      saveMultiTeacherRoster,
+      verifyTeacherCardCredentials,
+      observeActiveSchoolAccounts,
+      upsertAccessSession,
+      observeMyAccessSession,
+      observeAllAccessSessionsForAdmin,
+      revokeAccessSession,
+      deleteAccessSession
     } from '/firebase-lms.js';
 
     const btnLogin = document.getElementById('btnCloudGoogleLogin');
@@ -7396,13 +7522,62 @@ M DARMA, IX, 2025, kelas9.mtsalkhairaat@gmail.com`;
     const multiTeacherAdminCard = document.getElementById('multiTeacherAdminCard');
     const btnSyncAccountsCloud = document.getElementById('btnSyncAccountsCloud');
     const fetchLiveCatalogBtn = document.getElementById('fetchLiveCatalogBtn');
+    const teacherCardGatePanel = document.getElementById('teacherCardGatePanel');
+    const btnSwitchTeacherCard = document.getElementById('btnSwitchTeacherCard');
+    const guruTabsEl = document.getElementById('guruTabs');
+    const guruTabsContentEl = document.getElementById('guruTabsContent');
 
     let unsubTasks = null;
     let unsubSubs = null;
     let unsubClassAccs = null;
+    let unsubMySession = null;
+    let unsubActiveAccountsWatch = null;
+    let unsubAccessSessions = null;
     let latestClassAccountsList = [];
+    let latestPortalAssignmentsList = [];
+    let latestAccessSessionsList = [];
     let currentSyncState = null;
-    let currentPortalRole = 'NONE'; // 'SUPER_ADMIN' | 'TEACHER' | 'NONE'
+    let currentPortalRole = 'NONE'; // 'SUPER_ADMIN' | 'TEACHER_GATE' | 'TEACHER' | 'NONE'
+    window.__activePortalTeacher = null;
+    const PORTAL_TEACHER_SESSION_KEY = 'mts_portal_active_teacher_card';
+
+    function getTeacherContextPayload() {
+      const t = window.__activePortalTeacher;
+      if (!t || !t.username) return null;
+      return {
+        username: t.username,
+        nama: t.nama || t.username,
+        getAssignmentIds: () => new Set((latestPortalAssignmentsList || []).map(a => a.id))
+      };
+    }
+
+    function getSavedTeacherCardSession(expectedUid) {
+      try {
+        const raw = sessionStorage.getItem(PORTAL_TEACHER_SESSION_KEY);
+        if (!raw) return null;
+        const parsed = JSON.parse(raw);
+        if (!parsed || !parsed.username) return null;
+        if (expectedUid && parsed.googleUid && parsed.googleUid !== expectedUid) return null;
+        return parsed;
+      } catch (_) {
+        return null;
+      }
+    }
+
+    function saveTeacherCardSession(teacherCard, googleUid) {
+      try {
+        sessionStorage.setItem(PORTAL_TEACHER_SESSION_KEY, JSON.stringify({
+          ...teacherCard,
+          googleUid: googleUid || ''
+        }));
+      } catch (_) {}
+    }
+
+    function clearTeacherCardSession() {
+      try {
+        sessionStorage.removeItem(PORTAL_TEACHER_SESSION_KEY);
+      } catch (_) {}
+    }
 
     function showCloudAdminError(msg) {
       if (!errBox) return;
@@ -7424,24 +7599,53 @@ M DARMA, IX, 2025, kelas9.mtsalkhairaat@gmail.com`;
         .replace(/"/g, '&quot;');
     }
 
+    function resetIsolatedTeacherMemory() {
+      catalog = [];
+      videoCatalog = [];
+      latestPortalAssignmentsList = [];
+      latestAdminSubmissionsList = [];
+      try { updateView({ skipAutoSync: true }); } catch (_) {}
+      try { updateVideoView({ skipAutoSync: true }); } catch (_) {}
+      renderPublishedTasks([]);
+      renderAdminSubmissions([]);
+    }
+
     function applyPortalRoleVisibility(role) {
       const isSuper = role === 'SUPER_ADMIN';
       const isTeacher = role === 'TEACHER';
-      window.__isTeacherIsolatedCloudMode = isTeacher;
+      const isTeacherGate = role === 'TEACHER_GATE';
+      window.__isTeacherIsolatedCloudMode = isTeacher || isTeacherGate;
 
       const navCatalog = document.getElementById('navItemCatalog');
       const navVideos = document.getElementById('navItemVideos');
       const navStudents = document.getElementById('navItemStudents');
       const navTeachersImport = document.getElementById('navItemTeachersImport');
+      const navAccessMonitor = document.getElementById('navItemAccessMonitor');
       const navTeacherReader = document.getElementById('navItemTeacherReader');
       const navLmsAdmin = document.getElementById('navItemLmsAdmin');
 
-      if (isTeacher) {
-        // Teachers see Kelola Katalog, Kelola Video, Ruang Baca Guru, and Kelola LMS & Tugas only (no student/class account forms)
+      if (isTeacherGate) {
+        teacherCardGatePanel?.classList.remove('d-none');
+        guruTabsEl?.classList.add('d-none');
+        guruTabsContentEl?.classList.add('d-none');
+        btnSwitchTeacherCard?.classList.add('d-none');
+        navAccessMonitor?.classList.add('d-none');
+        classAccountsAdminCard?.classList.add('d-none');
+        multiTeacherAdminCard?.classList.add('d-none');
+        btnSyncAccountsCloud?.classList.add('d-none');
+        resetIsolatedTeacherMemory();
+      } else if (isTeacher) {
+        teacherCardGatePanel?.classList.add('d-none');
+        guruTabsEl?.classList.remove('d-none');
+        guruTabsContentEl?.classList.remove('d-none');
+        btnSwitchTeacherCard?.classList.remove('d-none');
+
+        // Teachers see Kelola Katalog, Kelola Video, Ruang Baca Guru, and Kelola LMS & Tugas only (no student/class/monitor forms)
         navCatalog?.classList.remove('d-none');
         navVideos?.classList.remove('d-none');
         navStudents?.classList.add('d-none');
         navTeachersImport?.classList.add('d-none');
+        navAccessMonitor?.classList.add('d-none');
         navTeacherReader?.classList.remove('d-none');
         navLmsAdmin?.classList.remove('d-none');
 
@@ -7451,17 +7655,23 @@ M DARMA, IX, 2025, kelas9.mtsalkhairaat@gmail.com`;
         fetchLiveCatalogBtn?.classList.remove('d-none');
 
         const activeTab = document.querySelector('#guruTabs .nav-link.active');
-        if (!activeTab || activeTab.classList.contains('d-none')) {
+        if (!activeTab || activeTab.classList.contains('d-none') || activeTab.id === 'students-tab' || activeTab.id === 'teachers-tab' || activeTab.id === 'access-monitor-tab') {
           document.getElementById('catalog-tab')?.click();
         }
       } else if (isSuper) {
-        // Admin sees Student/Teacher roster imports, Class Accounts (VII, VIII, IX), and Multi-Teacher management (hiding catalog, videos, reader, and LMS admin tabs)
+        teacherCardGatePanel?.classList.add('d-none');
+        guruTabsEl?.classList.remove('d-none');
+        guruTabsContentEl?.classList.remove('d-none');
+        btnSwitchTeacherCard?.classList.add('d-none');
+
+        // Admin sees Student/Teacher roster imports, Class Accounts, Multi-Teacher management, and Live Access Monitor
         navCatalog?.classList.add('d-none');
         navVideos?.classList.add('d-none');
         navTeacherReader?.classList.add('d-none');
         navLmsAdmin?.classList.add('d-none');
         navStudents?.classList.remove('d-none');
         navTeachersImport?.classList.remove('d-none');
+        navAccessMonitor?.classList.remove('d-none');
 
         classAccountsAdminCard?.classList.remove('d-none');
         multiTeacherAdminCard?.classList.remove('d-none');
@@ -7473,6 +7683,11 @@ M DARMA, IX, 2025, kelas9.mtsalkhairaat@gmail.com`;
           document.getElementById('students-tab')?.click();
         }
       } else {
+        teacherCardGatePanel?.classList.add('d-none');
+        guruTabsEl?.classList.remove('d-none');
+        guruTabsContentEl?.classList.remove('d-none');
+        btnSwitchTeacherCard?.classList.add('d-none');
+        navAccessMonitor?.classList.add('d-none');
         classAccountsAdminCard?.classList.add('d-none');
         multiTeacherAdminCard?.classList.add('d-none');
       }
@@ -7549,6 +7764,9 @@ M DARMA, IX, 2025, kelas9.mtsalkhairaat@gmail.com`;
       if (unsubTasks) { unsubTasks(); unsubTasks = null; }
       if (unsubSubs) { unsubSubs(); unsubSubs = null; }
       if (unsubClassAccs) { unsubClassAccs(); unsubClassAccs = null; }
+      if (unsubMySession) { unsubMySession(); unsubMySession = null; }
+      if (unsubActiveAccountsWatch) { unsubActiveAccountsWatch(); unsubActiveAccountsWatch = null; }
+      if (unsubAccessSessions) { unsubAccessSessions(); unsubAccessSessions = null; }
     }
 
     function renderClassAccounts(list) {
@@ -7835,7 +8053,11 @@ M DARMA, IX, 2025, kelas9.mtsalkhairaat@gmail.com`;
           ...(Array.isArray(window.catalog) ? window.catalog : (typeof catalog !== 'undefined' ? catalog : [])),
           ...(Array.isArray(window.videoCatalog) ? window.videoCatalog : (typeof videoCatalog !== 'undefined' ? videoCatalog : []))
         ];
-        const count = await syncCatalogBatchToCloud(merged, { replaceAll: true, syncState: currentSyncState });
+        const count = await syncCatalogBatchToCloud(merged, {
+          replaceAll: true,
+          syncState: currentSyncState,
+          teacherContext: getTeacherContextPayload()
+        });
         if (syncFeedback) syncFeedback.textContent = `✅ ${count} buku & video berhasil disinkronkan ke Firebase!`;
       } catch (e) {
         if (syncFeedback) syncFeedback.textContent = '';
@@ -8006,7 +8228,8 @@ M DARMA, IX, 2025, kelas9.mtsalkhairaat@gmail.com`;
           title: document.getElementById('lmsTaskTitle').value,
           subject: document.getElementById('lmsTaskSubject').value,
           gradeClass: document.getElementById('lmsTaskGrade').value,
-          teacherName: document.getElementById('lmsTaskTeacher').value,
+          teacherName: document.getElementById('lmsTaskTeacher').value || (window.__activePortalTeacher?.nama || ''),
+          teacherUsername: window.__activePortalTeacher?.username || '',
           dueDateText: document.getElementById('lmsTaskDueDate').value,
           description: document.getElementById('lmsTaskDesc').value,
           assignmentType: taskType,
@@ -8144,7 +8367,7 @@ M DARMA, IX, 2025, kelas9.mtsalkhairaat@gmail.com`;
       setGlobalSyncProgress('⏳ Memeriksa data terbaru di Firebase Cloud...');
 
       try {
-        const snapshot = await fetchCloudAdminSnapshot(syncState);
+        const snapshot = await fetchCloudAdminSnapshot(syncState, getTeacherContextPayload());
         currentSyncState = snapshot.syncState || syncState;
         const isTeacherMode = snapshot.role === 'TEACHER';
         const cloudCatalog = Array.isArray(snapshot.catalogItems) ? snapshot.catalogItems : [];
@@ -8183,7 +8406,7 @@ M DARMA, IX, 2025, kelas9.mtsalkhairaat@gmail.com`;
           if (isTeacherMode) {
             alert(
               `✅ VERIFIKASI CLOUD GURU BERHASIL!\n\n` +
-              `Semua materi milik akun Anda sudah tersimpan aman di Firebase Cloud:\n` +
+              `Semua materi milik akun Anda (${window.__activePortalTeacher?.nama || '-'}) sudah tersimpan aman di Firebase Cloud:\n` +
               `• Buku / Modul Anda : ${cloudBooksCount} (Lokal: ${localBooksCount})\n` +
               `• Video Belajar Anda: ${cloudVideosCount} (Lokal: ${localVideosCount})\n` +
               `• Tugas LMS Anda    : ${snapshot.assignmentsCount || 0}`
@@ -8213,7 +8436,11 @@ M DARMA, IX, 2025, kelas9.mtsalkhairaat@gmail.com`;
               ...(Array.isArray(catalog) ? catalog : []),
               ...(Array.isArray(videoCatalog) ? videoCatalog : [])
             ];
-            await syncCatalogBatchToCloud(mergedCat, { replaceAll: true, syncState: currentSyncState });
+            await syncCatalogBatchToCloud(mergedCat, {
+              replaceAll: true,
+              syncState: currentSyncState,
+              teacherContext: getTeacherContextPayload()
+            });
             if (!isTeacherMode) {
               await syncSchoolAccountsToCloud([...(importedStudents || []), ...(importedTeachers || [])], { replaceAll: true });
             }
@@ -8234,6 +8461,7 @@ M DARMA, IX, 2025, kelas9.mtsalkhairaat@gmail.com`;
                 subject: item.subject || 'Mata Pelajaran',
                 gradeClass: item.gradeClass || 'Kelas VII',
                 teacherOwner: item.teacherOwner || 'Guru Sekolah',
+                teacherUsername: item.teacherUsername || '',
                 year: item.year || '2026',
                 fileUrl: item.fileUrl || '',
                 localBlobUrl: '',
@@ -8330,6 +8558,9 @@ M DARMA, IX, 2025, kelas9.mtsalkhairaat@gmail.com`;
         setGlobalSyncProgress('⚠️ Tersimpan di browser ini saja — klik Hubungkan Google (Admin / Guru) agar tersimpan di Cloud.');
         return;
       }
+      if (currentPortalRole === 'TEACHER_GATE') {
+        return;
+      }
       clearTimeout(catalogAutoSyncTimer);
       setGlobalSyncProgress('⏳ Menyinkronkan perubahan buku/video ke Cloud...');
       catalogAutoSyncTimer = setTimeout(async () => {
@@ -8338,7 +8569,11 @@ M DARMA, IX, 2025, kelas9.mtsalkhairaat@gmail.com`;
             ...(Array.isArray(window.catalog) ? window.catalog : (typeof catalog !== 'undefined' ? catalog : [])),
             ...(Array.isArray(window.videoCatalog) ? window.videoCatalog : (typeof videoCatalog !== 'undefined' ? videoCatalog : []))
           ];
-          const count = await syncCatalogBatchToCloud(merged, { replaceAll: true, syncState: currentSyncState });
+          const count = await syncCatalogBatchToCloud(merged, {
+            replaceAll: true,
+            syncState: currentSyncState,
+            teacherContext: getTeacherContextPayload()
+          });
           setGlobalSyncProgress(`✅ ${count} materi tersinkron otomatis ke Cloud`);
           if (syncFeedback) syncFeedback.textContent = `✅ ${count} buku & video tersinkron otomatis ke Firebase Cloud!`;
         } catch (e) {
@@ -8357,7 +8592,7 @@ M DARMA, IX, 2025, kelas9.mtsalkhairaat@gmail.com`;
       if (!itemId && !fallbackTitle) return;
       try {
         setGlobalSyncProgress('⏳ Menghapus materi dari Firebase Cloud...');
-        await deleteCatalogItemFromCloud(itemId, fallbackTitle, currentSyncState);
+        await deleteCatalogItemFromCloud(itemId, fallbackTitle, currentSyncState, getTeacherContextPayload());
         setGlobalSyncProgress('🗑️ Materi berhasil dihapus dari Firebase Cloud.');
       } catch (e) {
         console.warn('Cloud delete catalog item error:', e);
@@ -8528,15 +8763,384 @@ M DARMA, IX, 2025, kelas9.mtsalkhairaat@gmail.com`;
       return '';
     }
 
+    function formatAccessAreaLabel(area) {
+      if (area === 'PORTAL_ADMIN') return '<span class="badge bg-dark">Portal Admin</span>';
+      if (area === 'PORTAL_GURU') return '<span class="badge bg-primary">Portal Guru</span>';
+      if (area === 'APLIKASI_ANDROID') return '<span class="badge bg-success">Aplikasi Android</span>';
+      return '<span class="badge bg-info text-dark">Aplikasi Web</span>';
+    }
+
+    function formatAccessRoleLabel(role) {
+      if (role === 'ADMIN') return '<span class="badge bg-warning text-dark">Admin Utama</span>';
+      if (role === 'TEACHER') return '<span class="badge bg-primary-subtle text-primary border border-primary-subtle">Guru</span>';
+      if (role === 'STUDENT') return '<span class="badge bg-info-subtle text-info-emphasis border border-info-subtle">Siswa</span>';
+      return '<span class="badge bg-danger">Belum Terverifikasi</span>';
+    }
+
+    function formatFirestoreTime(ts) {
+      if (!ts) return 'Baru saja';
+      try {
+        const d = typeof ts.toDate === 'function' ? ts.toDate() : new Date(ts);
+        return d.toLocaleString('id-ID', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
+      } catch (_) {
+        return '-';
+      }
+    }
+
+    function renderAccessMonitor(sessions) {
+      latestAccessSessionsList = Array.isArray(sessions) ? sessions : [];
+      const tbody = document.getElementById('accessSessionsTableBody');
+      const badge = document.getElementById('accessMonitorNavBadge');
+      const cActive = document.getElementById('monitorCountActive');
+      const cTeachers = document.getElementById('monitorCountTeachers');
+      const cStudents = document.getElementById('monitorCountStudents');
+      const cUnverified = document.getElementById('monitorCountUnverified');
+
+      const activeSessions = latestAccessSessionsList.filter(s => s.status !== 'REVOKED');
+      const teacherCount = activeSessions.filter(s => s.roleLabel === 'TEACHER' && s.registeredInAdmin).length;
+      const studentCount = activeSessions.filter(s => s.roleLabel === 'STUDENT' && s.registeredInAdmin).length;
+      const alertCount = latestAccessSessionsList.filter(s => s.status === 'REVOKED' || !s.registeredInAdmin).length;
+      const unverifiedActiveCount = activeSessions.filter(s => !s.registeredInAdmin).length;
+
+      if (cActive) cActive.textContent = String(activeSessions.length);
+      if (cTeachers) cTeachers.textContent = String(teacherCount);
+      if (cStudents) cStudents.textContent = String(studentCount);
+      if (cUnverified) cUnverified.textContent = String(alertCount);
+
+      if (badge) {
+        if (unverifiedActiveCount > 0) {
+          badge.textContent = `${unverifiedActiveCount} Asing`;
+          badge.className = 'badge bg-danger ms-1';
+        } else if (activeSessions.length > 0) {
+          badge.textContent = String(activeSessions.length);
+          badge.className = 'badge bg-success ms-1';
+        } else {
+          badge.className = 'badge bg-danger ms-1 d-none';
+        }
+      }
+
+      if (!tbody) return;
+      if (latestAccessSessionsList.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="6" class="text-center text-muted py-4">Belum ada aktivitas akses tercatat.</td></tr>`;
+        return;
+      }
+
+      const myEmail = String(auth.currentUser?.email || '').trim().toLowerCase();
+      tbody.innerHTML = latestAccessSessionsList.map(s => {
+        const isRevoked = s.status === 'REVOKED';
+        const isSelfAdmin = s.portalArea === 'PORTAL_ADMIN' && String(s.googleEmail || '').trim().toLowerCase() === myEmail;
+        const canDeleteAccount = !isSelfAdmin && s.registeredInAdmin && (s.roleLabel === 'TEACHER' || s.roleLabel === 'STUDENT') && s.username && s.username !== '-';
+        const statusBadge = isRevoked
+          ? `<span class="badge bg-secondary"><i class="bi bi-slash-circle me-1"></i>Dikeluarkan &amp; Diblokir</span>`
+          : (s.registeredInAdmin
+            ? `<span class="badge bg-success-subtle text-success border border-success-subtle"><i class="bi bi-patch-check-fill me-1"></i>Terdaftar Resmi</span>`
+            : `<span class="badge bg-danger"><i class="bi bi-exclamation-octagon-fill me-1"></i>TIDAK TERDAFTAR</span>`);
+
+        return `
+          <tr class="${isRevoked ? 'table-secondary opacity-75' : (!s.registeredInAdmin ? 'table-danger' : '')}">
+            <td>
+              <div class="fw-bold text-dark">${esc(s.identityName || '-')}</div>
+              <div class="text-muted" style="font-size: 11px;">
+                Username: <code>${esc(s.username || '-')}</code>
+                ${s.gradeOrSubject ? ` • ${esc(s.gradeOrSubject)}` : ''}
+              </div>
+            </td>
+            <td>
+              <div class="mb-1">${formatAccessAreaLabel(s.portalArea)}</div>
+              <div>${formatAccessRoleLabel(s.roleLabel)}</div>
+            </td>
+            <td>
+              <div class="fw-semibold" style="font-size: 11px;"><code>${esc(s.googleEmail || '-')}</code></div>
+              <div class="text-muted" style="font-size: 11px;"><i class="bi bi-laptop me-1"></i>${esc(s.deviceInfo || 'Perangkat')}</div>
+            </td>
+            <td>${statusBadge}</td>
+            <td class="text-muted" style="font-size: 11px;">${esc(formatFirestoreTime(s.updatedAt || s.createdAt))}</td>
+            <td class="text-end text-nowrap">
+              ${isSelfAdmin ? `<span class="badge bg-light text-muted border">Sesi Admin Ini</span>` : `
+                ${!isRevoked ? `
+                  <button type="button" class="btn btn-warning btn-sm fw-bold py-0 px-2 me-1 btn-revoke-session" data-id="${esc(s.id)}" data-name="${esc(s.identityName || s.username)}" title="Paksa keluar pengguna ini sekarang">
+                    <i class="bi bi-person-x-fill me-1"></i>Keluarkan
+                  </button>
+                ` : ''}
+                ${canDeleteAccount ? `
+                  <button type="button" class="btn btn-danger btn-sm fw-bold py-0 px-2 me-1 btn-delete-account-session" data-id="${esc(s.id)}" data-username="${esc(s.username)}" data-role="${esc(s.roleLabel)}" data-name="${esc(s.identityName || s.username)}" title="Hapus akun dari sistem Admin dan keluarkan paksa">
+                    <i class="bi bi-trash-fill me-1"></i>Hapus Akun
+                  </button>
+                ` : ''}
+                <button type="button" class="btn btn-outline-secondary btn-sm py-0 px-2 btn-delete-session-log" data-id="${esc(s.id)}" title="Hapus catatan sesi ini">
+                  <i class="bi bi-x-lg"></i>
+                </button>
+              `}
+            </td>
+          </tr>
+        `;
+      }).join('');
+
+      tbody.querySelectorAll('.btn-revoke-session').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          const sid = btn.getAttribute('data-id');
+          const uname = btn.getAttribute('data-name') || 'pengguna ini';
+          if (!sid || !confirm(`Keluarkan & blokir sesi "${uname}" dari sistem sekarang?`)) return;
+          try {
+            await revokeAccessSession(sid);
+            if (syncFeedback) syncFeedback.textContent = `🚫 Sesi "${uname}" telah dikeluarkan dari sistem.`;
+          } catch (err) {
+            showCloudAdminError(err.message || 'Gagal mengeluarkan pengguna.');
+          }
+        });
+      });
+
+      tbody.querySelectorAll('.btn-delete-account-session').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          const sid = btn.getAttribute('data-id');
+          const targetUser = String(btn.getAttribute('data-username') || '').trim().toLowerCase();
+          const targetRole = String(btn.getAttribute('data-role') || '').toUpperCase();
+          const displayName = btn.getAttribute('data-name') || targetUser;
+          if (!sid || !targetUser) return;
+          if (!confirm(`PERINGATAN: Hapus permanen akun "${displayName}" (${targetUser}) dari sistem Admin DAN keluarkan langsung dari perangkat yang sedang login?`)) return;
+          try {
+            if (targetRole === 'TEACHER' && Array.isArray(importedTeachers)) {
+              const found = importedTeachers.find(t => String(t.username || '').trim().toLowerCase() === targetUser || String(t.nama || '').trim().toLowerCase() === targetUser);
+              const accId = found?.id || `teacher_${targetUser.replace(/[^a-zA-Z0-9_-]/g, '_')}`;
+              await deleteSchoolAccountFromCloud(accId);
+              if (found) {
+                importedTeachers = importedTeachers.filter(t => t !== found);
+                sortAndRenumberTeachers();
+                renderTeacherTable();
+                saveTeachersToStorage({ skipAutoSync: true });
+              }
+            } else if (targetRole === 'STUDENT' && Array.isArray(importedStudents)) {
+              const found = importedStudents.find(st => String(st.username || '').trim().toLowerCase() === targetUser || String(st.nama || '').trim().toLowerCase() === targetUser);
+              const accId = found?.id || `student_${targetUser.replace(/[^a-zA-Z0-9_-]/g, '_')}`;
+              await deleteSchoolAccountFromCloud(accId);
+              if (found) {
+                importedStudents = importedStudents.filter(st => st !== found);
+                sortAndRenumberStudents();
+                renderStudentTable();
+                saveStudentsToStorage({ skipAutoSync: true });
+              }
+            }
+            await revokeAccessSession(sid);
+            if (syncFeedback) syncFeedback.textContent = `🗑️ Akun "${displayName}" dihapus dari sistem & langsung dikeluarkan.`;
+          } catch (err) {
+            showCloudAdminError(err.message || 'Gagal menghapus akun dan mengeluarkan sesi.');
+          }
+        });
+      });
+
+      tbody.querySelectorAll('.btn-delete-session-log').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          const sid = btn.getAttribute('data-id');
+          if (!sid) return;
+          try {
+            await deleteAccessSession(sid);
+          } catch (err) {
+            showCloudAdminError(err.message || 'Gagal menghapus riwayat sesi.');
+          }
+        });
+      });
+    }
+
+    document.getElementById('btnCleanRevokedSessions')?.addEventListener('click', async () => {
+      const revoked = (latestAccessSessionsList || []).filter(s => s.status === 'REVOKED');
+      if (revoked.length === 0) {
+        alert('Tidak ada riwayat sesi keluar yang perlu dibersihkan.');
+        return;
+      }
+      if (!confirm(`Hapus ${revoked.length} catatan sesi yang sudah dikeluarkan?`)) return;
+      for (const s of revoked) {
+        try {
+          await deleteAccessSession(s.id);
+        } catch (_) {}
+      }
+    });
+
+    async function handleForcedSessionRemoval(reasonText) {
+      stopListeners();
+      clearTeacherCardSession();
+      window.__activePortalTeacher = null;
+      resetIsolatedTeacherMemory();
+      showCloudAdminError(reasonText);
+      alert(reasonText);
+      try {
+        await signOutGoogle();
+      } catch (_) {}
+    }
+
+    async function activateVerifiedTeacherWorkspace(user, syncState, teacherCard) {
+      if (!user || !teacherCard || !teacherCard.username) return;
+      if (unsubTasks) { unsubTasks(); unsubTasks = null; }
+      if (unsubSubs) { unsubSubs(); unsubSubs = null; }
+      if (unsubMySession) { unsubMySession(); unsubMySession = null; }
+      if (unsubActiveAccountsWatch) { unsubActiveAccountsWatch(); unsubActiveAccountsWatch = null; }
+
+      window.__activePortalTeacher = teacherCard;
+      saveTeacherCardSession(teacherCard, user.uid);
+      currentPortalRole = 'TEACHER';
+      applyPortalRoleVisibility('TEACHER');
+
+      const subjectLabel = teacherCard.subject || teacherCard.kelas || 'Semua Mapel';
+      if (globalBannerText) {
+        globalBannerText.innerHTML = `<i class="bi bi-person-workspace me-1"></i> <strong>Guru Aktif: ${esc(teacherCard.nama)}</strong> (<code>${esc(teacherCard.username)}</code> • ${esc(subjectLabel)}) — Data buku, video, tugas LMS &amp; nilai <strong>terisolasi khusus milik Anda</strong>.`;
+      }
+      if (statusText) {
+        statusText.innerHTML = `<span class="text-primary fw-bold">Masuk sebagai Guru:</span> ${esc(teacherCard.nama)} (<code>${esc(teacherCard.username)}</code>) • Akun Google: <code>${esc(user.email)}</code>`;
+      }
+
+      const taskTeacherInput = document.getElementById('lmsTaskTeacher');
+      if (taskTeacherInput) {
+        taskTeacherInput.value = teacherCard.nama;
+      }
+
+      try {
+        const sessRes = await upsertAccessSession({
+          portalArea: 'PORTAL_GURU',
+          roleLabel: 'TEACHER',
+          identityName: teacherCard.nama,
+          username: teacherCard.username,
+          gradeOrSubject: subjectLabel,
+          registeredInAdmin: true
+        });
+        if (sessRes.revoked) {
+          await handleForcedSessionRemoval('⛔ Akses perangkat Anda telah dikeluarkan dan diblokir oleh Admin Utama.');
+          return;
+        }
+        unsubMySession = observeMyAccessSession(sessRes.sessionId, () => {
+          handleForcedSessionRemoval('⛔ Sesi Anda baru saja dikeluarkan atau dihapus oleh Admin Utama.');
+        });
+      } catch (sessErr) {
+        console.warn('Teacher access session tracking warning:', sessErr);
+      }
+
+      // Live guard: if Admin deletes or removes this teacher's username from school_accounts, lock them out immediately!
+      const cleanTchUser = String(teacherCard.username || '').trim().toLowerCase();
+      let seenAccountsList = false;
+      unsubActiveAccountsWatch = observeActiveSchoolAccounts(
+        (accounts) => {
+          if (!Array.isArray(accounts)) return;
+          if (accounts.length > 0) seenAccountsList = true;
+          if (!seenAccountsList && !currentSyncState?.accountsAuthoritative) return;
+          const stillRegistered = accounts.some(a =>
+            String(a.role || '').toUpperCase() === 'TEACHER' &&
+            String(a.username || a.nama || '').trim().toLowerCase() === cleanTchUser
+          );
+          if (!stillRegistered) {
+            handleForcedSessionRemoval(`⛔ Akun Guru "${teacherCard.nama}" (${teacherCard.username}) telah dihapus oleh Admin dari sistem.`);
+          }
+        },
+        (err) => console.warn('Active teacher roster watch warning:', err)
+      );
+
+      try {
+        const snapshot = await fetchCloudAdminSnapshot(syncState, getTeacherContextPayload());
+        currentSyncState = snapshot.syncState || syncState;
+        const cloudBooks = [];
+        const cloudVideos = [];
+        (snapshot.catalogItems || []).forEach(item => {
+          const mapped = {
+            id: item.id,
+            title: item.title || 'Materi Sekolah',
+            author: item.author || 'MTs Al-Khairaat Bunyu',
+            subject: item.subject || 'Mata Pelajaran',
+            gradeClass: item.gradeClass || 'Kelas VII',
+            teacherOwner: item.teacherOwner || teacherCard.nama,
+            teacherUsername: item.teacherUsername || teacherCard.username,
+            year: item.year || '2026',
+            fileUrl: item.fileUrl || '',
+            localBlobUrl: '',
+            isDownloaded: false,
+            fileSize: isVideoCatalogItem(item) ? 15000000 : 2500000,
+            pageCount: item.pageCount || (isVideoCatalogItem(item) ? 1 : 100),
+            category: item.category === 'Buku' ? 'mp' : (item.category || 'mp'),
+            description: item.description || ''
+          };
+          if (isVideoCatalogItem(mapped)) cloudVideos.push(mapped);
+          else cloudBooks.push(mapped);
+        });
+        catalog = cloudBooks;
+        videoCatalog = cloudVideos;
+        updateView({ skipAutoSync: true });
+        updateVideoView({ skipAutoSync: true });
+        setGlobalSyncProgress(`☁️ Data pribadi ${teacherCard.nama} dimuat (${catalog.length} buku, ${videoCatalog.length} video)`);
+      } catch (snapErr) {
+        console.warn('Cloud teacher snapshot warning:', snapErr);
+      }
+
+      unsubTasks = observePortalAssignments(
+        (list) => {
+          latestPortalAssignmentsList = Array.isArray(list) ? list : [];
+          renderPublishedTasks(latestPortalAssignmentsList);
+        },
+        (err) => showCloudAdminError(err.message),
+        currentSyncState,
+        getTeacherContextPayload()
+      );
+      unsubSubs = observeAllSubmissionsForAdmin(
+        renderAdminSubmissions,
+        (err) => showCloudAdminError(err.message),
+        currentSyncState,
+        getTeacherContextPayload()
+      );
+    }
+
+    document.getElementById('portalTeacherGateForm')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const errGate = document.getElementById('portalTeacherGateError');
+      const btnSubmit = document.getElementById('btnPortalTeacherGateSubmit');
+      const uEl = document.getElementById('portalTeacherUsernameInput');
+      const pEl = document.getElementById('portalTeacherPasswordInput');
+      errGate?.classList.add('d-none');
+      if (btnSubmit) btnSubmit.disabled = true;
+      try {
+        const teacherCard = await verifyTeacherCardCredentials(uEl?.value || '', pEl?.value || '');
+        if (pEl) pEl.value = '';
+        await activateVerifiedTeacherWorkspace(auth.currentUser, currentSyncState, teacherCard);
+      } catch (err) {
+        if (errGate) {
+          errGate.textContent = err.message || 'Username atau kata sandi guru tidak valid.';
+          errGate.classList.remove('d-none');
+        }
+      } finally {
+        if (btnSubmit) btnSubmit.disabled = false;
+      }
+    });
+
+    btnSwitchTeacherCard?.addEventListener('click', () => {
+      if (!confirm('Beralih ke akun Guru lain? Data Anda di layar akan dibersihkan dan Anda dapat masuk dengan Username & Kata Sandi guru berikutnya.')) return;
+      if (unsubTasks) { unsubTasks(); unsubTasks = null; }
+      if (unsubSubs) { unsubSubs(); unsubSubs = null; }
+      if (unsubMySession) { unsubMySession(); unsubMySession = null; }
+      if (unsubActiveAccountsWatch) { unsubActiveAccountsWatch(); unsubActiveAccountsWatch = null; }
+      clearTeacherCardSession();
+      window.__activePortalTeacher = null;
+      currentPortalRole = 'TEACHER_GATE';
+      applyPortalRoleVisibility('TEACHER_GATE');
+      const gateEmailEl = document.getElementById('teacherGateGoogleEmail');
+      if (gateEmailEl) gateEmailEl.textContent = auth.currentUser?.email || '-';
+      if (globalBannerText) {
+        globalBannerText.innerHTML = `<i class="bi bi-shield-lock-fill me-1"></i> <strong>Verifikasi Guru Diperlukan:</strong> Masukkan Username &amp; Kata Sandi Guru dari Kartu Akses Admin untuk membuka data pribadi Anda.`;
+      }
+      document.getElementById('portalTeacherUsernameInput')?.focus();
+    });
+
+    document.getElementById('btnPortalTeacherGateLogoutGoogle')?.addEventListener('click', async () => {
+      stopListeners();
+      clearTeacherCardSession();
+      window.__activePortalTeacher = null;
+      await signOutGoogle();
+    });
+
     watchAuth(async (user) => {
       stopListeners();
       clearCloudAdminError();
       setGlobalSyncProgress('');
       currentSyncState = null;
       currentPortalRole = 'NONE';
+      window.__activePortalTeacher = null;
       applyPortalRoleVisibility('NONE');
 
       if (!user) {
+        clearTeacherCardSession();
         btnLogin?.classList.remove('d-none');
         btnLogout?.classList.add('d-none');
         document.getElementById('btnNavbarLogout')?.classList.add('d-none');
@@ -8549,7 +9153,7 @@ M DARMA, IX, 2025, kelas9.mtsalkhairaat@gmail.com`;
           globalBannerText.innerHTML = `<i class="bi bi-cloud-slash-fill me-1"></i> Mode Lokal: Klik <strong>Hubungkan Google (Admin / Guru)</strong> agar materi &amp; tugas Anda tersinkron ke Cloud.`;
         }
         if (statusText) {
-          statusText.innerHTML = `Silakan masuk dengan akun Admin (<code>${ADMIN_EMAIL}</code>) atau akun Google Guru yang sudah didaftarkan oleh Admin.`;
+          statusText.innerHTML = `Silakan masuk dengan akun Admin (<code>${ADMIN_EMAIL}</code>) atau akun Google Guru / bersama (<code>mtsalkhairaatbunyu2022@gmail.com</code>).`;
         }
         return;
       }
@@ -8564,6 +9168,16 @@ M DARMA, IX, 2025, kelas9.mtsalkhairaat@gmail.com`;
       const isTeacher = !isSuper && isVerifiedTeacher(user, syncState);
 
       if (!isSuper && !isTeacher) {
+        try {
+          await upsertAccessSession({
+            portalArea: 'PORTAL_GURU',
+            roleLabel: 'UNVERIFIED',
+            identityName: user.displayName || user.email || 'Pengguna Tidak Dikenal',
+            username: '-',
+            gradeOrSubject: 'Akses Ditolak Portal',
+            registeredInAdmin: false
+          });
+        } catch (_) {}
         syncBar?.classList.add('d-none');
         workspace?.classList.add('d-none');
         globalBanner?.classList.remove('alert-success', 'border-success', 'alert-warning', 'border-warning');
@@ -8575,155 +9189,176 @@ M DARMA, IX, 2025, kelas9.mtsalkhairaat@gmail.com`;
         if (statusText) {
           statusText.innerHTML = `Masuk sebagai <strong>${esc(user.email)}</strong> (Belum Diotorisasi).`;
         }
-        showCloudAdminError(`Akun ${user.email} belum terdaftar sebagai Guru Pengelola ataupun Admin (${ADMIN_EMAIL}). Minta Admin utama mendaftarkan email ini di tab Kelola LMS -> Multi-Guru.`);
+        showCloudAdminError(`Akun ${user.email} belum terdaftar sebagai Guru Pengelola ataupun Admin (${ADMIN_EMAIL}). Minta Admin utama mendaftarkan akun ini terlebih dahulu.`);
         return;
       }
-
-      currentPortalRole = isSuper ? 'SUPER_ADMIN' : 'TEACHER';
-      applyPortalRoleVisibility(currentPortalRole);
-
-      globalBanner?.classList.remove('alert-warning', 'border-warning', 'alert-danger', 'border-danger');
-      globalBanner?.classList.add('alert-success', 'border-success');
-      btnGlobalLogin?.classList.add('d-none');
-
-      if (isSuper) {
-        if (globalBannerText) {
-          globalBannerText.innerHTML = `<i class="bi bi-cloud-check-fill me-1"></i> <strong>Mode Admin Utama Aktif (${esc(user.email)}):</strong> Anda memiliki kendali penuh katalog, siswa, guru, LMS, dan akses Multi-Guru.`;
-        }
-        if (statusText) {
-          statusText.innerHTML = `<span class="text-success fw-bold">Terhubung sebagai Admin Utama:</span> ${esc(user.email)}`;
-        }
-      } else {
-        const teacherLabel = getTeacherProfileLabel(user.email, syncState) || user.displayName || user.email;
-        if (globalBannerText) {
-          globalBannerText.innerHTML = `<i class="bi bi-person-workspace me-1"></i> <strong>Mode Guru Pengelola (${esc(teacherLabel)}):</strong> Data buku, video, tugas, &amp; nilai Anda <strong>terisolasi otomatis</strong> per akun dan tidak bercampur dengan guru lain.`;
-        }
-        if (statusText) {
-          statusText.innerHTML = `<span class="text-primary fw-bold">Terhubung sebagai Guru Pengelola:</span> ${esc(teacherLabel)} (<code>${esc(user.email)}</code>)`;
-        }
-        const taskTeacherInput = document.getElementById('lmsTaskTeacher');
-        if (taskTeacherInput && !taskTeacherInput.value) {
-          taskTeacherInput.value = teacherLabel;
-        }
-      }
-
-      syncBar?.classList.remove('d-none');
-      workspace?.classList.remove('d-none');
 
       // Wait for local boot init() to finish first so Cloud reconciliation always wins cleanly
       try {
         if (window.__adminBootPromise) await window.__adminBootPromise;
       } catch (_) {}
 
-      // Reconcile catalog/accounts with live Firestore Cloud
-      try {
-        const snapshot = await fetchCloudAdminSnapshot(syncState);
-        currentSyncState = snapshot.syncState || syncState;
+      syncBar?.classList.remove('d-none');
+      workspace?.classList.remove('d-none');
+      globalBanner?.classList.remove('alert-warning', 'border-warning', 'alert-danger', 'border-danger');
+      globalBanner?.classList.add('alert-success', 'border-success');
+      btnGlobalLogin?.classList.add('d-none');
 
-        if (isSuper) {
+      if (isSuper) {
+        currentPortalRole = 'SUPER_ADMIN';
+        applyPortalRoleVisibility('SUPER_ADMIN');
+        if (globalBannerText) {
+          globalBannerText.innerHTML = `<i class="bi bi-cloud-check-fill me-1"></i> <strong>Mode Admin Utama Aktif (${esc(user.email)}):</strong> Anda memiliki kendali penuh akun siswa, guru, akses pengguna aktif, &amp; sistem.`;
+        }
+        if (statusText) {
+          statusText.innerHTML = `<span class="text-success fw-bold">Terhubung sebagai Admin Utama:</span> ${esc(user.email)}`;
+        }
+
+        try {
+          await upsertAccessSession({
+            portalArea: 'PORTAL_ADMIN',
+            roleLabel: 'ADMIN',
+            identityName: user.displayName || 'Admin MTs Al-Khairaat',
+            username: 'admin_utama',
+            gradeOrSubject: 'Kendali Penuh Sistem',
+            registeredInAdmin: true
+          });
+        } catch (sessErr) {
+          console.warn('Admin session tracking warning:', sessErr);
+        }
+
+        try {
+          const snapshot = await fetchCloudAdminSnapshot(syncState);
+          currentSyncState = snapshot.syncState || syncState;
           if (toggleLockShared) {
             toggleLockShared.checked = snapshot?.syncState?.lockSharedAccountsOnly !== false;
           }
           renderMultiTeachers(snapshot.syncState || {});
-        }
 
-        if (isTeacher || snapshot?.syncState?.catalogAuthoritative) {
-          if (isSuper && window.__adminCatalogTouched) {
-            window.cloudAdminAutoSyncCatalog();
-          } else {
-            const cloudBooks = [];
-            const cloudVideos = [];
-            (snapshot.catalogItems || []).forEach(item => {
-              const mapped = {
-                id: item.id,
-                title: item.title || 'Materi Sekolah',
-                author: item.author || 'MTs Al-Khairaat Bunyu',
-                subject: item.subject || 'Mata Pelajaran',
-                gradeClass: item.gradeClass || 'Kelas VII',
-                teacherOwner: item.teacherOwner || 'Guru Sekolah',
-                year: item.year || '2026',
-                fileUrl: item.fileUrl || '',
-                localBlobUrl: '',
-                isDownloaded: false,
-                fileSize: isVideoCatalogItem(item) ? 15000000 : 2500000,
-                pageCount: item.pageCount || (isVideoCatalogItem(item) ? 1 : 100),
-                category: item.category === 'Buku' ? 'mp' : (item.category || 'mp'),
-                description: item.description || ''
-              };
-              if (isVideoCatalogItem(mapped)) {
-                cloudVideos.push(mapped);
-              } else {
-                cloudBooks.push(mapped);
-              }
-            });
-            catalog = cloudBooks;
-            videoCatalog = cloudVideos;
-            updateView({ skipAutoSync: true });
-            updateVideoView({ skipAutoSync: true });
-            setGlobalSyncProgress(
-              isTeacher
-                ? `☁️ Materi milik akun Anda dimuat (${catalog.length} buku, ${videoCatalog.length} video)`
-                : `☁️ Data Cloud aktif dimuat (${catalog.length} buku, ${videoCatalog.length} video)`
-            );
+          if (snapshot?.syncState?.catalogAuthoritative) {
+            if (window.__adminCatalogTouched) {
+              window.cloudAdminAutoSyncCatalog();
+            } else {
+              const cloudBooks = [];
+              const cloudVideos = [];
+              (snapshot.catalogItems || []).forEach(item => {
+                const mapped = {
+                  id: item.id,
+                  title: item.title || 'Materi Sekolah',
+                  author: item.author || 'MTs Al-Khairaat Bunyu',
+                  subject: item.subject || 'Mata Pelajaran',
+                  gradeClass: item.gradeClass || 'Kelas VII',
+                  teacherOwner: item.teacherOwner || 'Guru Sekolah',
+                  teacherUsername: item.teacherUsername || '',
+                  year: item.year || '2026',
+                  fileUrl: item.fileUrl || '',
+                  localBlobUrl: '',
+                  isDownloaded: false,
+                  fileSize: isVideoCatalogItem(item) ? 15000000 : 2500000,
+                  pageCount: item.pageCount || (isVideoCatalogItem(item) ? 1 : 100),
+                  category: item.category === 'Buku' ? 'mp' : (item.category || 'mp'),
+                  description: item.description || ''
+                };
+                if (isVideoCatalogItem(mapped)) cloudVideos.push(mapped);
+                else cloudBooks.push(mapped);
+              });
+              catalog = cloudBooks;
+              videoCatalog = cloudVideos;
+              updateView({ skipAutoSync: true });
+              updateVideoView({ skipAutoSync: true });
+              setGlobalSyncProgress(`☁️ Data Cloud aktif dimuat (${catalog.length} buku, ${videoCatalog.length} video)`);
+            }
           }
-        }
 
-        if (isSuper && snapshot?.syncState?.accountsAuthoritative) {
-          if (window.__adminAccountsTouched) {
-            window.cloudAdminAutoSyncAccounts();
-          } else {
-            const prevMap = new Map(
-              [...(Array.isArray(importedStudents) ? importedStudents : []), ...(Array.isArray(importedTeachers) ? importedTeachers : [])]
-                .map(u => [u.id || u.username, u])
-            );
-            const cloudStudents = [];
-            const cloudTeachers = [];
-            (snapshot.schoolAccounts || []).forEach((acc) => {
-              const prev = prevMap.get(acc.id) || prevMap.get(acc.username);
-              const mappedAcc = {
-                id: acc.id,
-                nama: acc.nama || '',
-                username: acc.username || acc.nama || '',
-                kelas: acc.kelas || 'Kelas VII',
-                role: String(acc.role || '').toUpperCase() === 'TEACHER' ? 'TEACHER' : 'STUDENT',
-                subject: acc.subject || '',
-                rekapUrl: acc.rekapUrl || '',
-                email: prev?.email || (String(acc.role || '').toUpperCase() === 'TEACHER' ? findTeacherEmailByName(acc.nama, snapshot?.syncState?.teacherProfiles) : ''),
-                password: prev?.password || '',
-                passwordHash: acc.passwordHash || ''
-              };
-              if (mappedAcc.role === 'TEACHER') {
-                cloudTeachers.push({ ...mappedAcc, no: cloudTeachers.length + 1 });
-              } else {
-                cloudStudents.push({ ...mappedAcc, no: cloudStudents.length + 1 });
-              }
-            });
-            importedStudents = cloudStudents;
-            importedTeachers = cloudTeachers;
-            sortAndRenumberStudents();
-            renderStudentTable();
-            renderTeacherTable();
-            saveStudentsToStorage({ skipAutoSync: true });
-            saveTeachersToStorage({ skipAutoSync: true });
+          if (snapshot?.syncState?.accountsAuthoritative) {
+            if (window.__adminAccountsTouched) {
+              window.cloudAdminAutoSyncAccounts();
+            } else {
+              const prevMap = new Map(
+                [...(Array.isArray(importedStudents) ? importedStudents : []), ...(Array.isArray(importedTeachers) ? importedTeachers : [])]
+                  .map(u => [u.id || u.username, u])
+              );
+              const cloudStudents = [];
+              const cloudTeachers = [];
+              (snapshot.schoolAccounts || []).forEach((acc) => {
+                const prev = prevMap.get(acc.id) || prevMap.get(acc.username);
+                const mappedAcc = {
+                  id: acc.id,
+                  nama: acc.nama || '',
+                  username: acc.username || acc.nama || '',
+                  kelas: acc.kelas || 'Kelas VII',
+                  role: String(acc.role || '').toUpperCase() === 'TEACHER' ? 'TEACHER' : 'STUDENT',
+                  subject: acc.subject || '',
+                  rekapUrl: acc.rekapUrl || '',
+                  email: prev?.email || (String(acc.role || '').toUpperCase() === 'TEACHER' ? findTeacherEmailByName(acc.nama, snapshot?.syncState?.teacherProfiles) : ''),
+                  password: prev?.password || '',
+                  passwordHash: acc.passwordHash || ''
+                };
+                if (mappedAcc.role === 'TEACHER') cloudTeachers.push({ ...mappedAcc, no: cloudTeachers.length + 1 });
+                else cloudStudents.push({ ...mappedAcc, no: cloudStudents.length + 1 });
+              });
+              importedStudents = cloudStudents;
+              importedTeachers = cloudTeachers;
+              sortAndRenumberStudents();
+              renderStudentTable();
+              renderTeacherTable();
+              saveStudentsToStorage({ skipAutoSync: true });
+              saveTeachersToStorage({ skipAutoSync: true });
+            }
           }
-        }
 
-        if (isSuper) {
           if (Array.isArray(window.__pendingExtractedClassAccounts) && window.__pendingExtractedClassAccounts.length > 0) {
             await window.cloudAdminSyncExtractedClassAccounts(window.__pendingExtractedClassAccounts);
           }
           if (Array.isArray(window.__pendingImportedMultiTeachers) && window.__pendingImportedMultiTeachers.length > 0) {
             await window.cloudAdminSyncImportedMultiTeachers(window.__pendingImportedMultiTeachers);
           }
+        } catch (snapErr) {
+          console.warn('Cloud admin initial sync warning:', snapErr);
         }
-      } catch (snapErr) {
-        console.warn('Cloud admin initial sync warning:', snapErr);
+
+        unsubTasks = observePortalAssignments(renderPublishedTasks, (err) => showCloudAdminError(err.message), currentSyncState);
+        unsubSubs = observeAllSubmissionsForAdmin(renderAdminSubmissions, (err) => showCloudAdminError(err.message), currentSyncState);
+        unsubClassAccs = observeClassAccounts(renderClassAccounts, (err) => showCloudAdminError(err.message));
+        unsubAccessSessions = observeAllAccessSessionsForAdmin(renderAccessMonitor, (err) => console.warn('Monitor akses warning:', err));
+        return;
       }
 
-      unsubTasks = observePortalAssignments(renderPublishedTasks, (err) => showCloudAdminError(err.message), currentSyncState);
-      unsubSubs = observeAllSubmissionsForAdmin(renderAdminSubmissions, (err) => showCloudAdminError(err.message), currentSyncState);
-      if (isSuper) {
-        unsubClassAccs = observeClassAccounts(renderClassAccounts, (err) => showCloudAdminError(err.message));
+      // TEACHER MODE: Require Username & Password Verification Gate (isolates teachers sharing school Google account)
+      const savedCard = getSavedTeacherCardSession(user.uid);
+      if (savedCard) {
+        await activateVerifiedTeacherWorkspace(user, syncState, savedCard);
+        return;
+      }
+
+      currentPortalRole = 'TEACHER_GATE';
+      applyPortalRoleVisibility('TEACHER_GATE');
+      const gateEmailEl = document.getElementById('teacherGateGoogleEmail');
+      if (gateEmailEl) gateEmailEl.textContent = user.email || '-';
+      if (globalBannerText) {
+        globalBannerText.innerHTML = `<i class="bi bi-shield-lock-fill me-1"></i> <strong>Akun Google Bersama Terhubung (${esc(user.email)}):</strong> Masukkan <strong>Username &amp; Kata Sandi Guru</strong> Anda untuk membuka ruang kerja terpisah.`;
+      }
+      if (statusText) {
+        statusText.innerHTML = `<span class="text-warning fw-bold">Menunggu Verifikasi Kartu Guru:</span> <code>${esc(user.email)}</code>`;
+      }
+      try {
+        const gateSess = await upsertAccessSession({
+          portalArea: 'PORTAL_GURU',
+          roleLabel: 'UNVERIFIED',
+          identityName: user.displayName || 'Belum Verifikasi Kartu Guru',
+          username: 'menunggu_login_guru',
+          gradeOrSubject: 'Menunggu Username/Sandi',
+          registeredInAdmin: false
+        });
+        if (gateSess.revoked) {
+          await handleForcedSessionRemoval('⛔ Akses perangkat Anda telah dikeluarkan dan diblokir oleh Admin Utama.');
+          return;
+        }
+        unsubMySession = observeMyAccessSession(gateSess.sessionId, () => {
+          handleForcedSessionRemoval('⛔ Sesi Anda telah dikeluarkan oleh Admin Utama.');
+        });
+      } catch (e) {
+        console.warn('Gate session monitor warning:', e);
       }
     });
   </script>

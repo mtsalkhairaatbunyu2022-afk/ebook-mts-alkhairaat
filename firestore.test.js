@@ -627,4 +627,123 @@ test("Interactive Quiz: teacher creates quiz, student auto-grades on QUIZ only, 
   await assertFails(aliceDb.collection("lms_submissions").doc("sub_quiz_1").delete());
 });
 
+test("Shared Google teacher account (mtsalkhairaatbunyu2022@gmail.com) & access_sessions monitoring/revocation", async () => {
+  const adminDb = adminCtx().firestore();
+  const sharedTeacherUid = "shared_teacher_uid";
+  const sharedEmail = "mtsalkhairaatbunyu2022@gmail.com";
+  const sharedDb = testEnv.authenticatedContext(sharedTeacherUid, { email: sharedEmail, email_verified: true }).firestore();
+  const aliceDb = testEnv.authenticatedContext(ALICE_UID, { email: "kelas7.mtsalkhairaat@gmail.com", email_verified: true }).firestore();
+  const now = new Date(Date.now() - 5000);
+
+  // Shared teacher creates catalog item and assignment with teacherUsername tag
+  await assertSucceeds(
+    sharedDb.collection("catalog").doc("cat_guru_a_ipa").set({
+      userId: sharedTeacherUid,
+      title: "IPA Terpadu Guru A",
+      subject: "IPA",
+      gradeClass: "Kelas VII",
+      teacherOwner: "Ust. Ahmad",
+      teacherUsername: "ahmad_fauzi",
+      fileUrl: "https://example.com/ipa.pdf",
+      category: "Buku",
+      published: true,
+      createdAt: now,
+      updatedAt: now,
+    })
+  );
+
+  await assertSucceeds(
+    sharedDb.collection("lms_assignments").doc("tgs_guru_a").set({
+      userId: sharedTeacherUid,
+      title: "Tugas IPA Bab 1",
+      subject: "IPA",
+      gradeClass: "Kelas VII",
+      description: "Kerjakan latihan halaman 5",
+      teacherName: "Ust. Ahmad",
+      teacherUsername: "ahmad_fauzi",
+      published: true,
+      createdAt: now,
+      updatedAt: now,
+    })
+  );
+
+  // Student submits with teacherUsername carried from assignment
+  await assertSucceeds(
+    aliceDb.collection("lms_submissions").doc("sub_guru_a").set({
+      userId: ALICE_UID,
+      assignmentId: "tgs_guru_a",
+      teacherUid: sharedTeacherUid,
+      teacherUsername: "ahmad_fauzi",
+      assignmentTitle: "Tugas IPA Bab 1",
+      studentName: "Ahmad",
+      gradeClass: "Kelas VII",
+      submissionType: "LINK",
+      attachmentUrl: "https://example.com/jawaban",
+      status: "SUBMITTED",
+      createdAt: now,
+      updatedAt: now,
+    })
+  );
+
+  // Access sessions: signed-in user creates ACTIVE session; cannot list all sessions; Admin lists & revokes
+  await assertSucceeds(
+    sharedDb.collection("access_sessions").doc("sess_shared_dev1").set({
+      userId: sharedTeacherUid,
+      googleEmail: sharedEmail,
+      identityName: "Ust. Ahmad",
+      username: "ahmad_fauzi",
+      portalArea: "PORTAL_GURU",
+      roleLabel: "TEACHER",
+      gradeOrSubject: "IPA",
+      registeredInAdmin: true,
+      deviceInfo: "Chrome Desktop",
+      status: "ACTIVE",
+      createdAt: now,
+      updatedAt: now,
+    })
+  );
+
+  // Non-admin cannot enumerate other users' access sessions
+  await assertFails(sharedDb.collection("access_sessions").get());
+  await assertFails(aliceDb.collection("access_sessions").doc("sess_shared_dev1").get());
+
+  // User cannot forge REVOKED status on create or update own status
+  await assertFails(
+    aliceDb.collection("access_sessions").doc("sess_forged").set({
+      userId: ALICE_UID,
+      googleEmail: "kelas7.mtsalkhairaat@gmail.com",
+      identityName: "Rogue",
+      username: "rogue",
+      portalArea: "APLIKASI_WEB",
+      roleLabel: "UNVERIFIED",
+      registeredInAdmin: false,
+      status: "REVOKED",
+      createdAt: now,
+      updatedAt: now,
+    })
+  );
+
+  // Admin can list all active sessions and revoke/kick out a user
+  await assertSucceeds(adminDb.collection("access_sessions").get());
+  await assertSucceeds(
+    adminDb.collection("access_sessions").doc("sess_shared_dev1").update({
+      status: "REVOKED",
+      registeredInAdmin: false,
+      updatedAt: new Date(Date.now() - 2000),
+    })
+  );
+
+  // Once REVOKED by Admin, user cannot reactivate their own revoked session
+  await assertFails(
+    sharedDb.collection("access_sessions").doc("sess_shared_dev1").update({
+      status: "ACTIVE",
+      updatedAt: new Date(Date.now() - 1000),
+    })
+  );
+
+  // Admin can permanently delete session record
+  await assertSucceeds(adminDb.collection("access_sessions").doc("sess_shared_dev1").delete());
+});
+
+
 

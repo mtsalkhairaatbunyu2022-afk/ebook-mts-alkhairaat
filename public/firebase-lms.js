@@ -362,7 +362,7 @@ export async function fetchPublishedCatalogAndSyncStateOnce() {
   return { syncState, items };
 }
 
-export async function fetchCloudAdminSnapshot(syncStateOverride = null) {
+export async function fetchCloudAdminSnapshot(syncStateOverride = null, teacherContext = null) {
   const user = auth.currentUser;
   if (!user) throw new Error("Silakan masuk dengan Google terlebih dahulu.");
   const syncState = syncStateOverride || await fetchSyncStateOnce();
@@ -384,13 +384,30 @@ export async function fetchCloudAdminSnapshot(syncStateOverride = null) {
       getDocs(query(collection(db, "catalog"), where("userId", "==", user.uid))),
       getDocs(query(collection(db, "lms_assignments"), where("userId", "==", user.uid)))
     ]);
-    const catalogItems = catalogSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
-    return { role: "TEACHER", syncState, catalogItems, schoolAccounts: [], classAccounts: [], assignmentsCount: assignmentsSnap.size };
+    const cleanTchUser = String(teacherContext?.username || "").trim().toLowerCase();
+    const cleanTchName = String(teacherContext?.nama || "").trim().toLowerCase();
+    let catalogItems = catalogSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
+    let assignmentDocs = assignmentsSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
+    if (cleanTchUser) {
+      catalogItems = catalogItems.filter((item) => {
+        const itemUser = String(item.teacherUsername || "").trim().toLowerCase();
+        if (itemUser) return itemUser === cleanTchUser;
+        const itemOwner = String(item.teacherOwner || "").trim().toLowerCase();
+        return cleanTchName && itemOwner === cleanTchName;
+      });
+      assignmentDocs = assignmentDocs.filter((a) => {
+        const aUser = String(a.teacherUsername || "").trim().toLowerCase();
+        if (aUser) return aUser === cleanTchUser;
+        const aName = String(a.teacherName || "").trim().toLowerCase();
+        return cleanTchName && aName === cleanTchName;
+      });
+    }
+    return { role: "TEACHER", syncState, catalogItems, schoolAccounts: [], classAccounts: [], assignmentsCount: assignmentDocs.length };
   }
   throw new Error(`Akun ${user.email || ""} belum terdaftar sebagai Guru Pengelola ataupun Admin (${ADMIN_EMAIL}).`);
 }
 
-export async function syncCatalogBatchToCloud(items = [], { replaceAll = true, syncState = null } = {}) {
+export async function syncCatalogBatchToCloud(items = [], { replaceAll = true, syncState = null, teacherContext = null } = {}) {
   const user = auth.currentUser;
   const resolvedState = syncState || await fetchSyncStateOnce();
   const isSuper = isVerifiedAdmin(user);
@@ -399,9 +416,14 @@ export async function syncCatalogBatchToCloud(items = [], { replaceAll = true, s
     throw new Error(`Akun ${user?.email || ""} tidak memiliki izin mengelola materi Cloud.`);
   }
 
+  const cleanTchUser = String(teacherContext?.username || "").trim();
+  const cleanTchUserLower = cleanTchUser.toLowerCase();
+  const cleanTchName = String(teacherContext?.nama || "").trim();
+  const cleanTchNameLower = cleanTchName.toLowerCase();
+
   const prepared = [];
   const activeIds = new Set();
-  const uidPrefix = sanitizeDocId(user.uid, "u").slice(0, 8);
+  const uidPrefix = sanitizeDocId(cleanTchUser || user.uid, "u").slice(0, 14);
 
   for (const item of (Array.isArray(items) ? items : [])) {
     if (!item || typeof item !== "object") continue;
@@ -417,12 +439,17 @@ export async function syncCatalogBatchToCloud(items = [], { replaceAll = true, s
     const parsedPages = parseInt(item.pageCount, 10);
     const safePages = Number.isFinite(parsedPages) && parsedPages >= 0 && parsedPages <= 5000 ? parsedPages : undefined;
 
+    const resolvedTeacherUsername = !isSuper && cleanTchUser
+      ? cleanTchUser.slice(0, 120)
+      : (String(item.teacherUsername || "").trim().slice(0, 120) || undefined);
+
     const payloadBase = stripUndefined({
       title,
       author: String(item.author || "MTs Al-Khairaat Bunyu").trim().slice(0, 120) || undefined,
       subject: String(item.subject || "Mata Pelajaran").trim().slice(0, 100) || "Mata Pelajaran",
       gradeClass: String(item.gradeClass || "Kelas VII").trim().slice(0, 60) || "Kelas VII",
-      teacherOwner: String(item.teacherOwner || user.displayName || "Guru Sekolah").trim().slice(0, 120) || undefined,
+      teacherOwner: (!isSuper && cleanTchName ? cleanTchName : String(item.teacherOwner || user.displayName || "Guru Sekolah")).trim().slice(0, 120) || undefined,
+      teacherUsername: resolvedTeacherUsername,
       year: String(item.year || "2026").trim().slice(0, 20) || undefined,
       pageCount: safePages,
       fileUrl,
@@ -434,13 +461,20 @@ export async function syncCatalogBatchToCloud(items = [], { replaceAll = true, s
     prepared.push({ id, title, payloadBase });
   }
 
-  // Delete removed docs FIRST so deleted books are always purged immediately
-  // For Teachers, ONLY delete documents owned by their own user.uid!
+  // Delete removed docs FIRST so deleted books are always purged immediately.
+  // For Teachers sharing a school Google account, ONLY delete docs owned by their teacherUsername!
   if (replaceAll) {
     const existingSnap = isSuper
       ? await getDocs(collection(db, "catalog"))
       : await getDocs(query(collection(db, "catalog"), where("userId", "==", user.uid)));
     for (const d of existingSnap.docs) {
+      if (!isSuper && cleanTchUserLower) {
+        const dData = d.data() || {};
+        const dUser = String(dData.teacherUsername || "").trim().toLowerCase();
+        const dOwner = String(dData.teacherOwner || "").trim().toLowerCase();
+        const belongsToThisTeacher = dUser ? (dUser === cleanTchUserLower) : (cleanTchNameLower && dOwner === cleanTchNameLower);
+        if (!belongsToThisTeacher) continue;
+      }
       if (!activeIds.has(d.id)) {
         await deleteDoc(doc(db, "catalog", d.id));
       }
@@ -456,8 +490,12 @@ export async function syncCatalogBatchToCloud(items = [], { replaceAll = true, s
       let snap = await getDoc(ref);
       if (snap.exists()) {
         const existingData = snap.data() || {};
-        if (!isSuper && existingData.userId && existingData.userId !== user.uid) {
-          // Never touch another teacher's doc ID; allocate a scoped ID for this teacher
+        const existingTchUser = String(existingData.teacherUsername || "").trim().toLowerCase();
+        const differentTeacher = !isSuper && (
+          (existingData.userId && existingData.userId !== user.uid) ||
+          (cleanTchUserLower && existingTchUser && existingTchUser !== cleanTchUserLower)
+        );
+        if (differentTeacher) {
           targetId = sanitizeDocId(`cat_${uidPrefix}_${entry.id}`, "cat");
           ref = doc(db, "catalog", targetId);
           snap = await getDoc(ref);
@@ -497,13 +535,15 @@ export async function syncCatalogBatchToCloud(items = [], { replaceAll = true, s
   return synced;
 }
 
-export async function deleteCatalogItemFromCloud(itemId, fallbackTitle = "", syncState = null) {
+export async function deleteCatalogItemFromCloud(itemId, fallbackTitle = "", syncState = null, teacherContext = null) {
   const user = auth.currentUser;
   const resolvedState = syncState || await fetchSyncStateOnce();
   const isSuper = isVerifiedAdmin(user);
   const isTeacher = isVerifiedTeacher(user, resolvedState);
   if (!isSuper && !isTeacher) throw new Error("Anda tidak memiliki izin menghapus item katalog Cloud.");
 
+  const cleanTchUser = String(teacherContext?.username || "").trim();
+  const cleanTchUserLower = cleanTchUser.toLowerCase();
   const candidateIds = new Set();
   if (itemId) {
     candidateIds.add(sanitizeDocId(itemId, "cat"));
@@ -511,14 +551,22 @@ export async function deleteCatalogItemFromCloud(itemId, fallbackTitle = "", syn
     if (/^[a-zA-Z0-9_-]{1,128}$/.test(raw)) candidateIds.add(raw);
   }
   if (fallbackTitle) {
-    const uidPrefix = sanitizeDocId(user.uid, "u").slice(0, 8);
+    const uidPrefix = sanitizeDocId(cleanTchUser || user.uid, "u").slice(0, 14);
     if (isSuper) candidateIds.add(sanitizeDocId(`cat_${String(fallbackTitle).trim()}`, "cat"));
     candidateIds.add(sanitizeDocId(`cat_${uidPrefix}_${String(fallbackTitle).trim()}`, "cat"));
   }
 
   for (const cid of candidateIds) {
     try {
-      await deleteDoc(doc(db, "catalog", cid));
+      const ref = doc(db, "catalog", cid);
+      if (!isSuper && cleanTchUserLower) {
+        const snap = await getDoc(ref);
+        if (snap.exists()) {
+          const existingTchUser = String(snap.data()?.teacherUsername || "").trim().toLowerCase();
+          if (existingTchUser && existingTchUser !== cleanTchUserLower) continue;
+        }
+      }
+      await deleteDoc(ref);
     } catch (e) {
       console.warn(`Cloud delete attempt failed for ${cid}:`, e);
     }
@@ -684,6 +732,7 @@ export async function saveLmsAssignment({
   gradeClass,
   description,
   teacherName,
+  teacherUsername = "",
   assignmentType = "TASK",
   durationMinutes = 0,
   quizQuestions = [],
@@ -703,6 +752,7 @@ export async function saveLmsAssignment({
   const cleanGrade = String(gradeClass || "Semua Kelas").trim().slice(0, 60) || "Semua Kelas";
   const cleanDesc = String(description || "").trim().slice(0, 2500);
   const cleanTeacher = String(teacherName || user.displayName || "Guru MTs Al-Khairaat").trim().slice(0, 120) || "Guru";
+  const cleanTeacherUsername = String(teacherUsername || "").trim().slice(0, 120) || undefined;
   const safeType = String(assignmentType || "TASK").toUpperCase() === "QUIZ" ? "QUIZ" : "TASK";
   const safeDuration = Math.max(0, Math.min(180, parseInt(durationMinutes, 10) || 0));
   const normalizedQuestions = safeType === "QUIZ" ? normalizeQuizQuestions(quizQuestions) : [];
@@ -730,6 +780,7 @@ export async function saveLmsAssignment({
     youtubeUrl: String(youtubeUrl || "").trim().slice(0, 1000) || undefined,
     dueDateText: String(dueDateText || "").trim().slice(0, 80) || undefined,
     teacherName: cleanTeacher,
+    teacherUsername: cleanTeacherUsername,
     published: true,
     updatedAt: serverTimestamp()
   });
@@ -770,20 +821,29 @@ export function observePublishedAssignments(onData, onError) {
   );
 }
 
-export function observePortalAssignments(onData, onError, syncState = null) {
+export function observePortalAssignments(onData, onError, syncState = null, teacherContext = null) {
   const user = auth.currentUser;
   if (!user) return () => {};
   if (isVerifiedAdmin(user)) {
     return observePublishedAssignments(onData, onError);
   }
   if (!isVerifiedTeacher(user, syncState)) return () => {};
+  const cleanTchUser = String(teacherContext?.username || "").trim().toLowerCase();
+  const cleanTchName = String(teacherContext?.nama || "").trim().toLowerCase();
   const q = query(collection(db, "lms_assignments"), where("userId", "==", user.uid));
   return onSnapshot(
     q,
     (snapshot) => {
-      const list = snapshot.docs
-        .map((d) => ({ id: d.id, ...d.data() }))
-        .sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
+      let list = snapshot.docs.map((d) => ({ id: d.id, ...d.data() }));
+      if (cleanTchUser) {
+        list = list.filter((a) => {
+          const aUser = String(a.teacherUsername || "").trim().toLowerCase();
+          if (aUser) return aUser === cleanTchUser;
+          const aName = String(a.teacherName || "").trim().toLowerCase();
+          return cleanTchName && aName === cleanTchName;
+        });
+      }
+      list.sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
       onData(list);
     },
     (err) => {
@@ -810,7 +870,7 @@ export function observeMySubmissions(onData, onError) {
   );
 }
 
-export function observeAllSubmissionsForAdmin(onData, onError, syncState = null) {
+export function observeAllSubmissionsForAdmin(onData, onError, syncState = null, teacherContext = null) {
   const user = auth.currentUser;
   if (!user) return () => {};
   if (isVerifiedAdmin(user)) {
@@ -828,13 +888,21 @@ export function observeAllSubmissionsForAdmin(onData, onError, syncState = null)
     );
   }
   if (!isVerifiedTeacher(user, syncState)) return () => {};
+  const cleanTchUser = String(teacherContext?.username || "").trim().toLowerCase();
   const q = query(collection(db, "lms_submissions"), where("teacherUid", "==", user.uid));
   return onSnapshot(
     q,
     (snapshot) => {
-      const list = snapshot.docs
-        .map((d) => ({ id: d.id, ...d.data() }))
-        .sort((a, b) => (b.updatedAt?.seconds || b.createdAt?.seconds || 0) - (a.updatedAt?.seconds || a.createdAt?.seconds || 0));
+      let list = snapshot.docs.map((d) => ({ id: d.id, ...d.data() }));
+      if (cleanTchUser) {
+        const allowedIds = teacherContext?.getAssignmentIds ? teacherContext.getAssignmentIds() : null;
+        list = list.filter((s) => {
+          const sUser = String(s.teacherUsername || "").trim().toLowerCase();
+          if (sUser) return sUser === cleanTchUser;
+          return allowedIds instanceof Set && allowedIds.has(s.assignmentId);
+        });
+      }
+      list.sort((a, b) => (b.updatedAt?.seconds || b.createdAt?.seconds || 0) - (a.updatedAt?.seconds || a.createdAt?.seconds || 0));
       onData(list);
     },
     (err) => {
@@ -843,7 +911,7 @@ export function observeAllSubmissionsForAdmin(onData, onError, syncState = null)
   );
 }
 
-export async function fetchSubmissionsForPortalExcel(syncState = null) {
+export async function fetchSubmissionsForPortalExcel(syncState = null, teacherContext = null) {
   const user = auth.currentUser;
   if (!user) {
     throw new Error("Silakan hubungkan akun Google Guru Anda di tab Cloud LMS terlebih dahulu untuk mengunduh rekap nilai.");
@@ -857,15 +925,41 @@ export async function fetchSubmissionsForPortalExcel(syncState = null) {
   if (!isVerifiedTeacher(user, syncState)) {
     throw new Error(`Akun Google (${user.email || "-"}) belum terdaftar sebagai Guru Pengelola Multi-Guru.`);
   }
-  const snap = await getDocs(query(collection(db, "lms_submissions"), where("teacherUid", "==", user.uid)));
-  return snap.docs
-    .map((d) => ({ id: d.id, ...d.data() }))
-    .sort((a, b) => (b.updatedAt?.seconds || b.createdAt?.seconds || 0) - (a.updatedAt?.seconds || a.createdAt?.seconds || 0));
+  const cleanTchUser = String(teacherContext?.username || "").trim().toLowerCase();
+  const cleanTchName = String(teacherContext?.nama || "").trim().toLowerCase();
+  const [subSnap, taskSnap] = await Promise.all([
+    getDocs(query(collection(db, "lms_submissions"), where("teacherUid", "==", user.uid))),
+    cleanTchUser ? getDocs(query(collection(db, "lms_assignments"), where("userId", "==", user.uid))) : Promise.resolve(null)
+  ]);
+  let allowedTaskIds = null;
+  if (cleanTchUser && taskSnap) {
+    allowedTaskIds = new Set(
+      taskSnap.docs
+        .map((d) => ({ id: d.id, ...d.data() }))
+        .filter((a) => {
+          const aUser = String(a.teacherUsername || "").trim().toLowerCase();
+          if (aUser) return aUser === cleanTchUser;
+          const aName = String(a.teacherName || "").trim().toLowerCase();
+          return cleanTchName && aName === cleanTchName;
+        })
+        .map((a) => a.id)
+    );
+  }
+  let list = subSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
+  if (cleanTchUser) {
+    list = list.filter((s) => {
+      const sUser = String(s.teacherUsername || "").trim().toLowerCase();
+      if (sUser) return sUser === cleanTchUser;
+      return allowedTaskIds && allowedTaskIds.has(s.assignmentId);
+    });
+  }
+  return list.sort((a, b) => (b.updatedAt?.seconds || b.createdAt?.seconds || 0) - (a.updatedAt?.seconds || a.createdAt?.seconds || 0));
 }
 
 export async function submitStudentAssignment({
   assignmentId,
   teacherUid = "",
+  teacherUsername = "",
   assignmentTitle,
   studentName,
   gradeClass,
@@ -878,6 +972,7 @@ export async function submitStudentAssignment({
 
   const cleanAssignmentId = sanitizeDocId(assignmentId, "task");
   const cleanTeacherUid = String(teacherUid || "").trim().slice(0, 128) || undefined;
+  const cleanTeacherUsername = String(teacherUsername || "").trim().slice(0, 120) || undefined;
   const cleanUrl = String(attachmentUrl || "").trim().slice(0, 2000);
   if (!cleanUrl) throw new Error("Tautan file/foto/YouTube jawaban wajib diisi.");
 
@@ -908,6 +1003,7 @@ export async function submitStudentAssignment({
       userId: user.uid,
       assignmentId: cleanAssignmentId,
       teacherUid: cleanTeacherUid,
+      teacherUsername: cleanTeacherUsername,
       assignmentTitle: String(assignmentTitle || "Tugas LMS").trim().slice(0, 200),
       studentName: cleanStudentName.slice(0, 120),
       gradeClass: String(gradeClass || "Kelas VII").trim().slice(0, 60),
@@ -939,6 +1035,7 @@ export async function submitStudentQuizAttempt({
 
   const cleanAssignmentId = sanitizeDocId(assignment.id, "task");
   const cleanTeacherUid = String(assignment.userId || "").trim().slice(0, 128) || undefined;
+  const cleanTeacherUsername = String(assignment.teacherUsername || "").trim().slice(0, 120) || undefined;
   const cleanStudentName = String(studentName || user.displayName || "Siswa").trim();
   const studentSlug = sanitizeDocId(cleanStudentName, "std").slice(0, 40);
   const subId = sanitizeDocId(`${user.uid}_${studentSlug}_${cleanAssignmentId}`, "sub").slice(0, 128);
@@ -971,6 +1068,7 @@ export async function submitStudentQuizAttempt({
     userId: user.uid,
     assignmentId: cleanAssignmentId,
     teacherUid: cleanTeacherUid,
+    teacherUsername: cleanTeacherUsername,
     assignmentTitle: String(assignment.title || "Kuis Interaktif").trim().slice(0, 200),
     studentName: cleanStudentName.slice(0, 120),
     gradeClass: String(gradeClass || "Kelas VII").trim().slice(0, 60),
@@ -1039,3 +1137,187 @@ export function observeClassAccounts(onData, onError) {
     }
   );
 }
+
+// ==========================================
+// TEACHER CREDENTIAL VERIFICATION & ACTIVE ACCESS MONITORING
+// ==========================================
+
+export async function verifyTeacherCardCredentials(usernameInput, passwordInput) {
+  const user = auth.currentUser;
+  if (!user) throw new Error("Hubungkan akun Google bersama terlebih dahulu.");
+
+  const cleanInput = String(usernameInput || "").trim().toLowerCase();
+  const cleanPass = String(passwordInput || "").trim();
+  if (!cleanInput || !cleanPass) {
+    throw new Error("Username dan kata sandi guru wajib diisi.");
+  }
+
+  const snap = await getDocs(query(collection(db, "school_accounts"), where("active", "==", true)));
+  const teachers = snap.docs
+    .map((d) => ({ id: d.id, ...d.data() }))
+    .filter((acc) => String(acc.role || "").toUpperCase() === "TEACHER");
+
+  const matched =
+    teachers.find((t) => String(t.username || "").trim().toLowerCase() === cleanInput) ||
+    teachers.find((t) => String(t.nama || "").trim().toLowerCase() === cleanInput);
+
+  if (!matched) {
+    throw new Error("Username guru tidak terdaftar di daftar Admin atau sudah dihapus.");
+  }
+
+  const expectedHash = String(matched.passwordHash || "").trim().toLowerCase();
+  if (expectedHash && /^[a-f0-9]{64}$/.test(expectedHash)) {
+    const computed = await hashAccountPassword(matched.username || matched.nama, cleanPass);
+    if (computed !== expectedHash) {
+      throw new Error("Kata sandi guru salah. Periksa kembali kartu akses guru Anda.");
+    }
+  } else if (cleanPass !== "guru2026") {
+    throw new Error("Kata sandi guru salah. Periksa kembali kartu akses guru Anda.");
+  }
+
+  return {
+    id: matched.id,
+    nama: String(matched.nama || matched.username || "Guru").trim(),
+    username: String(matched.username || matched.nama || "").trim(),
+    subject: String(matched.subject || matched.kelas || "Semua Mapel").trim(),
+    kelas: String(matched.kelas || "Semua Mapel").trim()
+  };
+}
+
+export function getOrCreateDeviceSessionKey() {
+  const storageKey = "mts_device_session_key";
+  try {
+    let existing = localStorage.getItem(storageKey);
+    if (existing && /^[a-zA-Z0-9]{6,24}$/.test(existing)) return existing;
+    const generated = (Math.random().toString(36).slice(2) + Date.now().toString(36)).replace(/[^a-zA-Z0-9]/g, "").slice(0, 12) || "dev01";
+    localStorage.setItem(storageKey, generated);
+    return generated;
+  } catch (_) {
+    return "browserdev";
+  }
+}
+
+export function buildAccessSessionId(uid, portalArea = "APLIKASI_WEB") {
+  const uidPart = sanitizeDocId(String(uid || "usr").slice(0, 12), "u");
+  const devPart = sanitizeDocId(getOrCreateDeviceSessionKey(), "dev").slice(0, 12);
+  const areaPart = sanitizeDocId(String(portalArea || "app").toLowerCase(), "app").slice(0, 18);
+  return sanitizeDocId(`sess_${uidPart}_${devPart}_${areaPart}`, "sess").slice(0, 120);
+}
+
+export function getClientDeviceLabel() {
+  const ua = typeof navigator !== "undefined" ? String(navigator.userAgent || "") : "";
+  if (/Android/i.test(ua)) return "Android Browser";
+  if (/iPhone|iPad|iPod/i.test(ua)) return "iOS Safari/Browser";
+  if (/Windows/i.test(ua)) return "Windows Browser";
+  if (/Mac/i.test(ua)) return "Mac Browser";
+  if (/Linux/i.test(ua)) return "Linux Browser";
+  return "Web Browser";
+}
+
+export async function upsertAccessSession({
+  portalArea = "APLIKASI_WEB",
+  roleLabel = "UNVERIFIED",
+  identityName = "Pengguna",
+  username = "-",
+  gradeOrSubject = "",
+  registeredInAdmin = false,
+  deviceInfo = ""
+} = {}) {
+  const user = auth.currentUser;
+  if (!user) return { sessionId: "", revoked: false };
+
+  const sessionId = buildAccessSessionId(user.uid, portalArea);
+  const ref = doc(db, "access_sessions", sessionId);
+  const snap = await getDoc(ref);
+
+  if (snap.exists() && snap.data()?.status === "REVOKED") {
+    return { sessionId, revoked: true };
+  }
+
+  const safeArea = ["PORTAL_GURU", "PORTAL_ADMIN", "APLIKASI_WEB", "APLIKASI_ANDROID"].includes(portalArea)
+    ? portalArea
+    : "APLIKASI_WEB";
+  const safeRole = ["ADMIN", "TEACHER", "STUDENT", "UNVERIFIED"].includes(roleLabel)
+    ? roleLabel
+    : "UNVERIFIED";
+
+  const payload = stripUndefined({
+    googleEmail: String(user.email || "unknown@gmail.com").trim().slice(0, 150),
+    identityName: String(identityName || user.displayName || "Pengguna").trim().slice(0, 120) || "Pengguna",
+    username: String(username || "-").trim().slice(0, 120) || "-",
+    portalArea: safeArea,
+    roleLabel: safeRole,
+    gradeOrSubject: String(gradeOrSubject || "").trim().slice(0, 120) || undefined,
+    registeredInAdmin: Boolean(registeredInAdmin),
+    deviceInfo: String(deviceInfo || getClientDeviceLabel()).trim().slice(0, 150) || undefined,
+    updatedAt: serverTimestamp()
+  });
+
+  if (snap.exists()) {
+    await updateDoc(ref, payload);
+  } else {
+    await setDoc(ref, {
+      userId: user.uid,
+      ...payload,
+      status: "ACTIVE",
+      createdAt: serverTimestamp()
+    });
+  }
+  return { sessionId, revoked: false };
+}
+
+export function observeMyAccessSession(sessionId, onRevoked) {
+  if (!auth.currentUser || !sessionId) return () => {};
+  let seenActive = false;
+  return onSnapshot(
+    doc(db, "access_sessions", sessionId),
+    (snap) => {
+      if (snap.exists()) {
+        seenActive = true;
+        if (snap.data()?.status === "REVOKED") {
+          onRevoked("REVOKED");
+        }
+      } else if (seenActive) {
+        onRevoked("DELETED");
+      }
+    },
+    (err) => {
+      console.warn("observeMyAccessSession warning:", err);
+    }
+  );
+}
+
+export function observeAllAccessSessionsForAdmin(onData, onError) {
+  const user = auth.currentUser;
+  if (!isVerifiedAdmin(user)) return () => {};
+  return onSnapshot(
+    collection(db, "access_sessions"),
+    (snapshot) => {
+      const list = snapshot.docs
+        .map((d) => ({ id: d.id, ...d.data() }))
+        .sort((a, b) => (b.updatedAt?.seconds || b.createdAt?.seconds || 0) - (a.updatedAt?.seconds || a.createdAt?.seconds || 0));
+      onData(list);
+    },
+    (err) => {
+      if (onError) onError(err);
+    }
+  );
+}
+
+export async function revokeAccessSession(sessionId) {
+  const user = auth.currentUser;
+  if (!isVerifiedAdmin(user)) throw new Error("Hanya Admin yang dapat mengeluarkan pengguna dari sistem.");
+  const ref = doc(db, "access_sessions", sanitizeDocId(sessionId, "sess"));
+  await updateDoc(ref, {
+    status: "REVOKED",
+    registeredInAdmin: false,
+    updatedAt: serverTimestamp()
+  });
+}
+
+export async function deleteAccessSession(sessionId) {
+  const user = auth.currentUser;
+  if (!isVerifiedAdmin(user)) throw new Error("Hanya Admin yang dapat menghapus log akses.");
+  await deleteDoc(doc(db, "access_sessions", sanitizeDocId(sessionId, "sess")));
+}
+

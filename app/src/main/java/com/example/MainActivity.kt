@@ -79,8 +79,11 @@ class MainActivity : ComponentActivity() {
             }
 
             val activeCloudUid = topLevelFirebaseUser?.uid
+            val activeCardUser by viewModel.loggedInUser.collectAsState()
             var cloudAuthLockError by remember { mutableStateOf<String?>(null) }
             var activeSyncState by remember { mutableStateOf(com.example.data.CloudSyncState()) }
+            var activeAccessSessionId by remember(activeCloudUid) { mutableStateOf<String?>(null) }
+            var schoolAccountsAuthoritativeLoaded by remember(activeCloudUid) { mutableStateOf(false) }
 
             LaunchedEffect(activeCloudUid) {
                 if (activeCloudUid != null) {
@@ -115,10 +118,76 @@ class MainActivity : ComponentActivity() {
                             signOutGoogle(credentialManager, scope)
                             return@collect
                         }
+                        if (syncState.accountsAuthoritative || schoolAccounts.isNotEmpty()) {
+                            schoolAccountsAuthoritativeLoaded = true
+                        }
                         viewModel.applyCloudCatalog(catalogItems, syncState.catalogAuthoritative)
                         viewModel.applyCloudAccounts(schoolAccounts, syncState.accountsAuthoritative)
                     }
                 }
+            }
+
+            LaunchedEffect(
+                activeCloudUid,
+                activeCardUser?.id,
+                activeCardUser?.name,
+                activeCardUser?.role,
+                activeCardUser?.gradeClass,
+                schoolAccountsAuthoritativeLoaded
+            ) {
+                val uid = activeCloudUid ?: return@LaunchedEffect
+                val fbUser = topLevelFirebaseUser ?: return@LaunchedEffect
+                if (!CloudRepository.isEmailAllowedForStudentApp(fbUser.email, activeSyncState)) return@LaunchedEffect
+
+                val cloudRepo = CloudRepository(context)
+                val cardUser = activeCardUser
+                val roleLabel = when {
+                    cloudRepo.isVerifiedAdmin() -> "ADMIN"
+                    cardUser?.role.equals("TEACHER", ignoreCase = true) -> "TEACHER"
+                    cardUser?.role.equals("STUDENT", ignoreCase = true) -> "STUDENT"
+                    else -> "UNVERIFIED"
+                }
+                val identityName = cardUser?.name?.takeIf { it.isNotBlank() }
+                    ?: fbUser.displayName?.takeIf { it.isNotBlank() }
+                    ?: fbUser.email
+                    ?: "Pengguna Android"
+                val cardUsername = cardUser?.email?.takeIf { it.isNotBlank() && !it.contains("@") }
+                    ?: cardUser?.name?.takeIf { it.isNotBlank() }
+                    ?: "-"
+                val gradeOrSubject = cardUser?.gradeClass?.takeIf { it.isNotBlank() } ?: "Menunggu Login Kartu"
+                val registeredInAdmin = cardUser != null
+
+                cloudRepo.upsertAndroidAccessSession(
+                    context = context,
+                    roleLabel = roleLabel,
+                    identityName = identityName,
+                    username = cardUsername,
+                    gradeOrSubject = gradeOrSubject,
+                    registeredInAdmin = registeredInAdmin
+                ).onSuccess { (sessionId, revoked) ->
+                    if (revoked) {
+                        cloudAuthLockError = "Akses perangkat Anda telah dikeluarkan dan diblokir oleh Admin Utama."
+                        viewModel.performLogout()
+                        signOutGoogle(credentialManager, scope)
+                    } else {
+                        activeAccessSessionId = sessionId
+                    }
+                }
+            }
+
+            LaunchedEffect(activeCloudUid, activeAccessSessionId) {
+                val uid = activeCloudUid ?: return@LaunchedEffect
+                val sid = activeAccessSessionId ?: return@LaunchedEffect
+                val cloudRepo = CloudRepository(context)
+                cloudRepo.observeMyAccessSessionRevoked(uid, sid)
+                    .catch { emit(false) }
+                    .collect { revoked ->
+                        if (revoked) {
+                            cloudAuthLockError = "Sesi Anda baru saja dikeluarkan atau dihapus dari sistem oleh Admin Utama."
+                            viewModel.performLogout()
+                            signOutGoogle(credentialManager, scope)
+                        }
+                    }
             }
 
             // Bind system theme & VM dark mode states

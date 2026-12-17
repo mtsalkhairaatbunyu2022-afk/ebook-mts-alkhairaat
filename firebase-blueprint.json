@@ -42,6 +42,7 @@
         "subject": { "type": "string" },
         "gradeClass": { "type": "string" },
         "teacherOwner": { "type": "string" },
+        "teacherUsername": { "type": "string" },
         "year": { "type": "string" },
         "pageCount": { "type": "integer" },
         "fileUrl": { "type": "string" },
@@ -124,6 +125,7 @@
         "youtubeUrl": { "type": "string" },
         "dueDateText": { "type": "string" },
         "teacherName": { "type": "string" },
+        "teacherUsername": { "type": "string" },
         "published": { "type": "boolean" },
         "createdAt": { "type": "string", "format": "date-time" },
         "updatedAt": { "type": "string", "format": "date-time" }
@@ -138,6 +140,7 @@
         "userId": { "type": "string" },
         "assignmentId": { "type": "string" },
         "teacherUid": { "type": "string" },
+        "teacherUsername": { "type": "string" },
         "assignmentTitle": { "type": "string" },
         "studentName": { "type": "string" },
         "gradeClass": { "type": "string" },
@@ -151,6 +154,26 @@
         "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["userId", "assignmentId", "assignmentTitle", "studentName", "gradeClass", "submissionType", "attachmentUrl", "status", "createdAt", "updatedAt"]
+    },
+    "AccessSession": {
+      "title": "AccessSession",
+      "description": "Active application/portal access session tracked in /access_sessions/{sessionId} for Admin monitoring and remote access revocation.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "googleEmail": { "type": "string" },
+        "identityName": { "type": "string" },
+        "username": { "type": "string" },
+        "portalArea": { "type": "string", "enum": ["PORTAL_GURU", "PORTAL_ADMIN", "APLIKASI_WEB", "APLIKASI_ANDROID"] },
+        "roleLabel": { "type": "string", "enum": ["ADMIN", "TEACHER", "STUDENT", "UNVERIFIED"] },
+        "gradeOrSubject": { "type": "string" },
+        "registeredInAdmin": { "type": "boolean" },
+        "deviceInfo": { "type": "string" },
+        "status": { "type": "string", "enum": ["ACTIVE", "REVOKED"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "googleEmail", "identityName", "username", "portalArea", "roleLabel", "registeredInAdmin", "status", "createdAt", "updatedAt"]
     }
   },
   "firestore": {
@@ -185,6 +208,10 @@
     "/app_config/{configId}": {
       "schema": { "$ref": "#/entities/SyncState" },
       "description": "Cloud authority flags controlled by admin."
+    },
+    "/access_sessions/{sessionId}": {
+      "schema": { "$ref": "#/entities/AccessSession" },
+      "description": "Active access monitoring sessions managed and revocable by Admin."
     }
   }
 }

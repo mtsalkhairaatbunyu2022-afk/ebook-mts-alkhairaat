@@ -2283,12 +2283,20 @@
         return;
       }
 
-      currentUser = { name: student.nama, grade: student.kelas, role: "STUDENT" };
+      currentUser = {
+        name: student.nama,
+        username: student.username || student.nama,
+        grade: student.kelas,
+        role: "STUDENT"
+      };
       localStorage.setItem("app_current_user", JSON.stringify(currentUser));
       studentModal.hide();
       showLibraryView();
       if (typeof window.checkStudentSharedAccountMismatch === "function") {
         window.checkStudentSharedAccountMismatch();
+      }
+      if (typeof window.syncClientAccessSession === "function") {
+        window.syncClientAccessSession();
       }
     }
 
@@ -2325,14 +2333,19 @@
 
       currentUser = { 
         name: teacher.nama, 
+        username: teacher.username || teacher.nama,
         grade: teacher.kelas, 
         role: "TEACHER",
+        subject: teacher.subject || "",
         rekapUrl: teacher.rekapUrl || ""
       };
       localStorage.setItem("app_current_user", JSON.stringify(currentUser));
       clearTeacherLoginFields();
       teacherModal.hide();
       showLibraryView();
+      if (typeof window.syncClientAccessSession === "function") {
+        window.syncClientAccessSession();
+      }
     }
 
     function checkSavedUserSession() {
@@ -2466,6 +2479,9 @@
       document.getElementById("welcomeScreen").classList.remove("d-none");
       if (typeof window.checkStudentSharedAccountMismatch === "function") {
         window.checkStudentSharedAccountMismatch();
+      }
+      if (typeof window.syncClientAccessSession === "function") {
+        window.syncClientAccessSession();
       }
     }
 
@@ -4476,13 +4492,18 @@
       fetchSubmissionsForPortalExcel,
       submitStudentAssignment,
       submitStudentQuizAttempt,
-      normalizeQuizQuestions
+      normalizeQuizQuestions,
+      upsertAccessSession,
+      observeMyAccessSession
     } from '/firebase-lms.js';
 
     window.computeCloudPasswordHash = hashAccountPassword;
 
     window.downloadTeacherGradesExcelFromCloud = async function () {
-      const list = await fetchSubmissionsForPortalExcel(latestCloudSyncState);
+      const tchCtx = (currentUser && currentUser.role === 'TEACHER')
+        ? { username: currentUser.username || currentUser.name || '', nama: currentUser.name || '' }
+        : null;
+      const list = await fetchSubmissionsForPortalExcel(latestCloudSyncState, tchCtx);
       if (!Array.isArray(list) || list.length === 0) {
         alert("Belum ada kiriman tugas atau nilai siswa yang tersimpan untuk akun Anda saat ini.");
         return;
@@ -4565,6 +4586,9 @@
     let unsubSchoolAccounts = null;
     let unsubAssignments = null;
     let unsubSubmissions = null;
+    let unsubMyAccessSession = null;
+    let activeObservedSessionId = '';
+    let activeSubmitTeacherUsername = '';
     let cloudSyncFlags = { catalogAuthoritative: false, accountsAuthoritative: false };
     let latestCloudSyncState = null;
     let latestCloudCatalog = null;
@@ -4612,7 +4636,83 @@
       if (unsubSchoolAccounts) { unsubSchoolAccounts(); unsubSchoolAccounts = null; }
       if (unsubAssignments) { unsubAssignments(); unsubAssignments = null; }
       if (unsubSubmissions) { unsubSubmissions(); unsubSubmissions = null; }
+      if (unsubMyAccessSession) { unsubMyAccessSession(); unsubMyAccessSession = null; }
+      activeObservedSessionId = '';
     }
+
+    window.syncClientAccessSession = async function (userOverride = null) {
+      const user = userOverride || auth.currentUser;
+      if (!user) return;
+      try {
+        const cardRole = currentUser && currentUser.role ? String(currentUser.role).toUpperCase() : '';
+        const cardUsername = currentUser ? String(currentUser.username || currentUser.name || '').trim() : '';
+        let roleLabel = 'UNVERIFIED';
+        let registeredInAdmin = false;
+        let identityName = user.displayName || user.email || 'Belum Login Kartu';
+        let username = '-';
+        let gradeOrSubject = 'Menunggu Login Kartu';
+
+        if (cardRole === 'TEACHER') {
+          roleLabel = 'TEACHER';
+          identityName = currentUser.name || cardUsername || identityName;
+          username = cardUsername || identityName;
+          gradeOrSubject = currentUser.subject || currentUser.grade || 'Guru';
+          const list = Array.isArray(teachersList) ? teachersList : [];
+          registeredInAdmin = list.length === 0
+            ? true
+            : list.some(t =>
+                String(t.username || t.nama || '').trim().toLowerCase() === username.toLowerCase() ||
+                String(t.nama || '').trim().toLowerCase() === identityName.toLowerCase()
+              );
+        } else if (cardRole === 'STUDENT') {
+          roleLabel = 'STUDENT';
+          identityName = currentUser.name || cardUsername || identityName;
+          username = cardUsername || identityName;
+          gradeOrSubject = currentUser.grade || 'Siswa';
+          const list = Array.isArray(studentsList) ? studentsList : [];
+          registeredInAdmin = list.length === 0
+            ? true
+            : list.some(s =>
+                String(s.username || s.nama || '').trim().toLowerCase() === username.toLowerCase() ||
+                String(s.nama || '').trim().toLowerCase() === identityName.toLowerCase()
+              );
+        }
+
+        const res = await upsertAccessSession({
+          portalArea: 'APLIKASI_WEB',
+          roleLabel,
+          identityName,
+          username,
+          gradeOrSubject,
+          registeredInAdmin
+        });
+
+        if (res.revoked) {
+          lastRejectedEmailMessage = '⛔ Akses perangkat Anda telah dikeluarkan dan diblokir oleh Admin Utama.';
+          showStudentCloudError(lastRejectedEmailMessage, false);
+          alert(lastRejectedEmailMessage);
+          stopCloudListeners();
+          if (typeof logout === 'function') logout();
+          await signOutGoogle();
+          return;
+        }
+
+        if (res.sessionId && activeObservedSessionId !== res.sessionId) {
+          if (unsubMyAccessSession) { unsubMyAccessSession(); unsubMyAccessSession = null; }
+          activeObservedSessionId = res.sessionId;
+          unsubMyAccessSession = observeMyAccessSession(res.sessionId, async () => {
+            lastRejectedEmailMessage = '⛔ Sesi Anda baru saja dikeluarkan atau dihapus dari sistem oleh Admin Utama.';
+            showStudentCloudError(lastRejectedEmailMessage, false);
+            alert(lastRejectedEmailMessage);
+            stopCloudListeners();
+            if (typeof logout === 'function') logout();
+            await signOutGoogle();
+          });
+        }
+      } catch (e) {
+        console.warn('syncClientAccessSession warning:', e);
+      }
+    };
 
     function applyCloudCatalogToShelf(cloudItems) {
       if (!Array.isArray(cloudItems)) return;
@@ -4716,6 +4816,9 @@
           if (typeof logout === 'function') logout();
         }
       }
+      if (typeof window.syncClientAccessSession === 'function') {
+        window.syncClientAccessSession();
+      }
       if (typeof populateUserDropdowns === 'function') populateUserDropdowns();
     }
 
@@ -4798,6 +4901,7 @@
               const existing = subMap.get(id);
               document.getElementById('lmsSubmitAssignmentId').value = assignment.id;
               document.getElementById('lmsSubmitTeacherUid').value = assignment.userId || '';
+              activeSubmitTeacherUsername = assignment.teacherUsername || '';
               document.getElementById('lmsSubmitAssignmentTitle').value = assignment.title;
               document.getElementById('lmsSubmitTaskLabel').textContent = `${assignment.title} (${assignment.subject})`;
               document.getElementById('lmsSubmitType').value = existing ? existing.submissionType : 'FILE';
@@ -5189,6 +5293,7 @@
         await submitStudentAssignment({
           assignmentId: document.getElementById('lmsSubmitAssignmentId').value,
           teacherUid: document.getElementById('lmsSubmitTeacherUid').value,
+          teacherUsername: activeSubmitTeacherUsername,
           assignmentTitle: document.getElementById('lmsSubmitAssignmentTitle').value,
           studentName: (currentUser && currentUser.name) ? currentUser.name : 'Siswa MTs Al-Khairaat',
           gradeClass: (currentUser && currentUser.grade) ? currentUser.grade : 'Kelas VII',
@@ -5281,6 +5386,8 @@
       } catch (e) {
         console.warn('Sync profile warning:', e);
       }
+
+      await window.syncClientAccessSession(user);
 
       unsubSyncState = observeSyncState(
         async (flags) => {

@@ -89,6 +89,7 @@ class CloudRepository(
         if (!user.isEmailVerified) return false
         val email = user.email?.trim()?.lowercase().orEmpty()
         if (email.isEmpty()) return false
+        if (email == "mtsalkhairaatbunyu2022@gmail.com") return true
         return syncState?.allowedTeacherEmails?.any { it.trim().equals(email, ignoreCase = true) } == true
     }
 
@@ -405,6 +406,7 @@ class CloudRepository(
                     "userId" to uid,
                     "assignmentId" to cleanAssignmentId,
                     "teacherUid" to assignment.userId.trim().takeIf { it.isNotEmpty() },
+                    "teacherUsername" to assignment.teacherUsername?.trim()?.takeIf { it.isNotEmpty() }?.take(120),
                     "assignmentTitle" to assignment.title.trim().ifBlank { "Tugas LMS" }.take(200),
                     "studentName" to cleanStudent,
                     "gradeClass" to cleanGrade,
@@ -487,6 +489,7 @@ class CloudRepository(
                 "userId" to uid,
                 "assignmentId" to cleanAssignmentId,
                 "teacherUid" to assignment.userId.trim().takeIf { it.isNotEmpty() },
+                "teacherUsername" to assignment.teacherUsername?.trim()?.takeIf { it.isNotEmpty() }?.take(120),
                 "assignmentTitle" to assignment.title.trim().ifBlank { "Kuis Interaktif" }.take(200),
                 "studentName" to cleanStudent,
                 "gradeClass" to cleanGrade,
@@ -622,6 +625,101 @@ class CloudRepository(
             handleFirestoreError(e, OperationType.UPDATE, docPath)
             Result.failure(e)
         }
+    }
+
+    suspend fun upsertAndroidAccessSession(
+        context: Context,
+        roleLabel: String,
+        identityName: String,
+        username: String,
+        gradeOrSubject: String,
+        registeredInAdmin: Boolean
+    ): Result<Pair<String, Boolean>> {
+        var docPath = "access_sessions"
+        return try {
+            val uid = requireUserId()
+            val prefs = context.applicationContext.getSharedPreferences("school_ebook_prefs", Context.MODE_PRIVATE)
+            val savedDev = prefs.getString("android_access_device_key", null)
+            val devKey = if (!savedDev.isNullOrBlank() && savedDev.matches(Regex("^[a-zA-Z0-9]{6,24}$"))) {
+                savedDev
+            } else {
+                val generated = java.util.UUID.randomUUID().toString().replace("-", "").take(12)
+                prefs.edit().putString("android_access_device_key", generated).apply()
+                generated
+            }
+            val uidPart = uid.replace(Regex("[^a-zA-Z0-9_-]"), "_").take(12).ifBlank { "u" }
+            val sessionId = "sess_${uidPart}_${devKey}_aplikasi_android".take(120)
+
+            val docRef = db.collection("access_sessions").document(sessionId)
+            docPath = docRef.path
+            val existing = docRef.get().await()
+            if (existing.exists() && existing.getString("status") == "REVOKED") {
+                return Result.success(sessionId to true)
+            }
+
+            val safeRole = when (roleLabel.uppercase()) {
+                "ADMIN" -> "ADMIN"
+                "TEACHER" -> "TEACHER"
+                "STUDENT" -> "STUDENT"
+                else -> "UNVERIFIED"
+            }
+            val safeEmail = (auth.currentUser?.email ?: "unknown@gmail.com").trim().take(150).ifBlank { "unknown@gmail.com" }
+            val safeIdentity = identityName.trim().take(120).ifBlank { "Pengguna Android" }
+            val safeUsername = username.trim().take(120).ifBlank { "-" }
+            val safeGradeOrSubj = gradeOrSubject.trim().takeIf { it.isNotEmpty() }?.take(120)
+            val safeDevice = "${android.os.Build.MANUFACTURER} ${android.os.Build.MODEL}".trim().take(150).ifBlank { "Android App" }
+
+            @Suppress("UNCHECKED_CAST")
+            val basePayload = mapOf(
+                "googleEmail" to safeEmail,
+                "identityName" to safeIdentity,
+                "username" to safeUsername,
+                "portalArea" to "APLIKASI_ANDROID",
+                "roleLabel" to safeRole,
+                "gradeOrSubject" to safeGradeOrSubj,
+                "registeredInAdmin" to registeredInAdmin,
+                "deviceInfo" to safeDevice,
+                "updatedAt" to FieldValue.serverTimestamp()
+            ).filterValues { it != null } as Map<String, Any>
+
+            if (existing.exists()) {
+                docRef.update(basePayload).await()
+            } else {
+                val createPayload = basePayload.toMutableMap().apply {
+                    put("userId", uid)
+                    put("status", "ACTIVE")
+                    put("createdAt", FieldValue.serverTimestamp())
+                }
+                docRef.set(createPayload).await()
+            }
+            Result.success(sessionId to false)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.WRITE, docPath)
+            Result.failure(e)
+        }
+    }
+
+    fun observeMyAccessSessionRevoked(uid: String, sessionId: String): Flow<Boolean> {
+        if (uid.isBlank() || sessionId.isBlank() || auth.currentUser?.uid != uid) {
+            return flowOf(false)
+        }
+        val path = "access_sessions/$sessionId"
+        var seenActive = false
+        return db.collection("access_sessions").document(sessionId)
+            .snapshots()
+            .map { snapshot ->
+                if (snapshot.exists()) {
+                    seenActive = true
+                    snapshot.getString("status") == "REVOKED"
+                } else {
+                    seenActive
+                }
+            }
+            .catch { error ->
+                logAndRethrowSnapshotError(error, OperationType.GET, path, uid)
+            }
     }
 
     private fun logAndRethrowSnapshotError(

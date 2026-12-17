@@ -43,6 +43,7 @@ data class CloudCatalogItem(
     val subject: String = "",
     val gradeClass: String = "Kelas VII",
     val teacherOwner: String = "Guru Sekolah",
+    val teacherUsername: String? = null,
     val year: String = "2026",
     val pageCount: Int? = null,
     val fileUrl: String = "",
@@ -123,6 +124,7 @@ data class CloudLmsAssignment(
     val youtubeUrl: String? = null,
     val dueDateText: String? = null,
     val teacherName: String = "Guru MTs Al-Khairaat",
+    val teacherUsername: String? = null,
     val published: Boolean = true,
     @ServerTimestamp val createdAt: Timestamp? = null,
     @ServerTimestamp val updatedAt: Timestamp? = null
@@ -161,6 +163,7 @@ data class CloudLmsSubmission(
     val userId: String = "",
     val assignmentId: String = "",
     val teacherUid: String = "",
+    val teacherUsername: String? = null,
     val assignmentTitle: String = "",
     val studentName: String = "",
     val gradeClass: String = "Kelas VII",

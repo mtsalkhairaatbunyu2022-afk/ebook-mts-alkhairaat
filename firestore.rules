@@ -41,11 +41,14 @@ service cloud.firestore {
     function isVerifiedTeacher() {
       return isSignedIn() &&
              request.auth.token.email_verified == true &&
-             request.auth.token.email is string &&
-             exists(/databases/$(database)/documents/app_config/sync_state) &&
-             ('allowedTeacherEmails' in get(/databases/$(database)/documents/app_config/sync_state).data) &&
-             get(/databases/$(database)/documents/app_config/sync_state).data.allowedTeacherEmails is list &&
-             request.auth.token.email.lower() in get(/databases/$(database)/documents/app_config/sync_state).data.allowedTeacherEmails;
+             request.auth.token.email is string && (
+               request.auth.token.email.lower() == 'mtsalkhairaatbunyu2022@gmail.com' || (
+                 exists(/databases/$(database)/documents/app_config/sync_state) &&
+                 ('allowedTeacherEmails' in get(/databases/$(database)/documents/app_config/sync_state).data) &&
+                 get(/databases/$(database)/documents/app_config/sync_state).data.allowedTeacherEmails is list &&
+                 request.auth.token.email.lower() in get(/databases/$(database)/documents/app_config/sync_state).data.allowedTeacherEmails
+               )
+             );
     }
 
     // 3. Entity Validation Blueprints
@@ -77,6 +80,7 @@ service cloud.firestore {
              data.subject is string && data.subject.size() >= 1 && data.subject.size() <= 100 &&
              data.gradeClass is string && data.gradeClass.size() >= 1 && data.gradeClass.size() <= 60 &&
              (!('teacherOwner' in data) || (data.teacherOwner is string && data.teacherOwner.size() <= 120)) &&
+             (!('teacherUsername' in data) || (data.teacherUsername is string && data.teacherUsername.size() <= 120)) &&
              (!('year' in data) || (data.year is string && data.year.size() <= 20)) &&
              (!('pageCount' in data) || (data.pageCount is int && data.pageCount >= 0 && data.pageCount <= 5000)) &&
              data.fileUrl is string && data.fileUrl.size() >= 1 && data.fileUrl.size() <= 1000 &&
@@ -126,6 +130,7 @@ service cloud.firestore {
              (!('youtubeUrl' in data) || (data.youtubeUrl is string && data.youtubeUrl.size() <= 1000)) &&
              (!('dueDateText' in data) || (data.dueDateText is string && data.dueDateText.size() <= 80)) &&
              data.teacherName is string && data.teacherName.size() >= 1 && data.teacherName.size() <= 120 &&
+             (!('teacherUsername' in data) || (data.teacherUsername is string && data.teacherUsername.size() <= 120)) &&
              data.published is bool &&
              data.createdAt is timestamp && data.createdAt <= request.time &&
              data.updatedAt is timestamp && data.updatedAt <= request.time;
@@ -135,6 +140,7 @@ service cloud.firestore {
       return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
              data.assignmentId is string && isValidId(data.assignmentId) &&
              (!('teacherUid' in data) || (data.teacherUid is string && data.teacherUid.size() >= 1 && data.teacherUid.size() <= 128)) &&
+             (!('teacherUsername' in data) || (data.teacherUsername is string && data.teacherUsername.size() <= 120)) &&
              data.assignmentTitle is string && data.assignmentTitle.size() >= 1 && data.assignmentTitle.size() <= 200 &&
              data.studentName is string && data.studentName.size() >= 1 && data.studentName.size() <= 120 &&
              data.gradeClass is string && data.gradeClass.size() >= 1 && data.gradeClass.size() <= 60 &&
@@ -153,6 +159,21 @@ service cloud.firestore {
              data.email is string && data.email.size() >= 3 && data.email.size() <= 150 &&
              data.password is string && data.password.size() >= 1 && data.password.size() <= 100 &&
              (!('notes' in data) || (data.notes is string && data.notes.size() <= 500)) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidAccessSession(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.googleEmail is string && data.googleEmail.size() >= 1 && data.googleEmail.size() <= 150 &&
+             data.identityName is string && data.identityName.size() >= 1 && data.identityName.size() <= 120 &&
+             data.username is string && data.username.size() >= 1 && data.username.size() <= 120 &&
+             data.portalArea in ['PORTAL_GURU', 'PORTAL_ADMIN', 'APLIKASI_WEB', 'APLIKASI_ANDROID'] &&
+             data.roleLabel in ['ADMIN', 'TEACHER', 'STUDENT', 'UNVERIFIED'] &&
+             (!('gradeOrSubject' in data) || (data.gradeOrSubject is string && data.gradeOrSubject.size() <= 120)) &&
+             data.registeredInAdmin is bool &&
+             (!('deviceInfo' in data) || (data.deviceInfo is string && data.deviceInfo.size() <= 150)) &&
+             data.status in ['ACTIVE', 'REVOKED'] &&
              data.createdAt is timestamp && data.createdAt <= request.time &&
              data.updatedAt is timestamp && data.updatedAt <= request.time;
     }
@@ -243,7 +264,7 @@ service cloud.firestore {
                        (isAdmin() || isVerifiedTeacher()) &&
                        incoming().userId == request.auth.uid &&
                        incoming().keys().hasAll(['userId', 'title', 'subject', 'gradeClass', 'fileUrl', 'category', 'published', 'createdAt', 'updatedAt']) &&
-                       incoming().keys().hasOnly(['userId', 'title', 'author', 'subject', 'gradeClass', 'teacherOwner', 'year', 'pageCount', 'fileUrl', 'category', 'description', 'published', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'title', 'author', 'subject', 'gradeClass', 'teacherOwner', 'teacherUsername', 'year', 'pageCount', 'fileUrl', 'category', 'description', 'published', 'createdAt', 'updatedAt']) &&
                        isValidCatalogItem(incoming());
 
       allow update: if isValidId(bookId) &&
@@ -251,7 +272,7 @@ service cloud.firestore {
                        isValidCatalogItem(incoming()) &&
                        incoming().userId == existing().userId &&
                        incoming().createdAt == existing().createdAt &&
-                       incoming().diff(existing()).affectedKeys().hasOnly(['title', 'author', 'subject', 'gradeClass', 'teacherOwner', 'year', 'pageCount', 'fileUrl', 'category', 'description', 'published', 'updatedAt']);
+                       incoming().diff(existing()).affectedKeys().hasOnly(['title', 'author', 'subject', 'gradeClass', 'teacherOwner', 'teacherUsername', 'year', 'pageCount', 'fileUrl', 'category', 'description', 'published', 'updatedAt']);
 
       allow delete: if isValidId(bookId) && (isAdmin() || (isVerifiedTeacher() && existing().userId == request.auth.uid));
     }
@@ -287,7 +308,7 @@ service cloud.firestore {
                        (isAdmin() || isVerifiedTeacher()) &&
                        incoming().userId == request.auth.uid &&
                        incoming().keys().hasAll(['userId', 'title', 'subject', 'gradeClass', 'description', 'teacherName', 'published', 'createdAt', 'updatedAt']) &&
-                       incoming().keys().hasOnly(['userId', 'title', 'subject', 'gradeClass', 'description', 'assignmentType', 'durationMinutes', 'quizQuestions', 'attachmentUrl', 'youtubeUrl', 'dueDateText', 'teacherName', 'published', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'title', 'subject', 'gradeClass', 'description', 'assignmentType', 'durationMinutes', 'quizQuestions', 'attachmentUrl', 'youtubeUrl', 'dueDateText', 'teacherName', 'teacherUsername', 'published', 'createdAt', 'updatedAt']) &&
                        isValidLmsAssignment(incoming());
 
       allow update: if isValidId(assignmentId) &&
@@ -295,7 +316,7 @@ service cloud.firestore {
                        isValidLmsAssignment(incoming()) &&
                        incoming().userId == existing().userId &&
                        incoming().createdAt == existing().createdAt &&
-                       incoming().diff(existing()).affectedKeys().hasOnly(['title', 'subject', 'gradeClass', 'description', 'assignmentType', 'durationMinutes', 'quizQuestions', 'attachmentUrl', 'youtubeUrl', 'dueDateText', 'teacherName', 'published', 'updatedAt']);
+                       incoming().diff(existing()).affectedKeys().hasOnly(['title', 'subject', 'gradeClass', 'description', 'assignmentType', 'durationMinutes', 'quizQuestions', 'attachmentUrl', 'youtubeUrl', 'dueDateText', 'teacherName', 'teacherUsername', 'published', 'updatedAt']);
 
       allow delete: if isValidId(assignmentId) && (isAdmin() || (isVerifiedTeacher() && existing().userId == request.auth.uid));
     }
@@ -326,7 +347,7 @@ service cloud.firestore {
                            !('score' in incoming()) &&
                            !('feedback' in incoming()) &&
                            incoming().keys().hasAll(['userId', 'assignmentId', 'assignmentTitle', 'studentName', 'gradeClass', 'submissionType', 'attachmentUrl', 'status', 'createdAt', 'updatedAt']) &&
-                           incoming().keys().hasOnly(['userId', 'assignmentId', 'teacherUid', 'assignmentTitle', 'studentName', 'gradeClass', 'submissionType', 'attachmentUrl', 'note', 'status', 'createdAt', 'updatedAt'])
+                           incoming().keys().hasOnly(['userId', 'assignmentId', 'teacherUid', 'teacherUsername', 'assignmentTitle', 'studentName', 'gradeClass', 'submissionType', 'attachmentUrl', 'note', 'status', 'createdAt', 'updatedAt'])
                          ) ||
                          (
                            incoming().submissionType == 'QUIZ' &&
@@ -335,7 +356,7 @@ service cloud.firestore {
                            incoming().status == 'GRADED' &&
                            ('score' in incoming()) &&
                            incoming().keys().hasAll(['userId', 'assignmentId', 'assignmentTitle', 'studentName', 'gradeClass', 'submissionType', 'attachmentUrl', 'status', 'score', 'createdAt', 'updatedAt']) &&
-                           incoming().keys().hasOnly(['userId', 'assignmentId', 'teacherUid', 'assignmentTitle', 'studentName', 'gradeClass', 'submissionType', 'attachmentUrl', 'note', 'status', 'score', 'feedback', 'createdAt', 'updatedAt'])
+                           incoming().keys().hasOnly(['userId', 'assignmentId', 'teacherUid', 'teacherUsername', 'assignmentTitle', 'studentName', 'gradeClass', 'submissionType', 'attachmentUrl', 'note', 'status', 'score', 'feedback', 'createdAt', 'updatedAt'])
                          )
                        );
 
@@ -345,7 +366,8 @@ service cloud.firestore {
                        incoming().userId == existing().userId &&
                        incoming().assignmentId == existing().assignmentId &&
                        incoming().createdAt == existing().createdAt &&
-                       (!('teacherUid' in existing()) || incoming().teacherUid == existing().teacherUid) && (
+                       (!('teacherUid' in existing()) || incoming().teacherUid == existing().teacherUid) &&
+                       (!('teacherUsername' in existing()) || incoming().teacherUsername == existing().teacherUsername) && (
                          (isAdmin() || (isVerifiedTeacher() && (('teacherUid' in existing() && existing().teacherUid == request.auth.uid) || get(/databases/$(database)/documents/lms_assignments/$(existing().assignmentId)).data.userId == request.auth.uid))) &&
                          incoming().diff(existing()).affectedKeys().hasOnly(['status', 'score', 'feedback', 'updatedAt']) ||
                          (existing().userId == request.auth.uid &&
@@ -355,6 +377,35 @@ service cloud.firestore {
                        );
 
       allow delete: if isValidId(submissionId) && (isAdmin() || (isSignedIn() && existing().userId == request.auth.uid && existing().status == 'SUBMITTED'));
+    }
+
+    // Active Access Sessions (/access_sessions/{sessionId}) - Admin monitoring & remote access revocation
+    match /access_sessions/{sessionId} {
+      allow get: if isValidId(sessionId) && (isAdmin() || (isSignedIn() && existing().userId == request.auth.uid));
+      allow list: if isVerifiedAdminEmail();
+
+      allow create: if isValidId(sessionId) &&
+                       isSignedIn() &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().status == 'ACTIVE' &&
+                       incoming().keys().hasAll(['userId', 'googleEmail', 'identityName', 'username', 'portalArea', 'roleLabel', 'registeredInAdmin', 'status', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'googleEmail', 'identityName', 'username', 'portalArea', 'roleLabel', 'gradeOrSubject', 'registeredInAdmin', 'deviceInfo', 'status', 'createdAt', 'updatedAt']) &&
+                       isValidAccessSession(incoming());
+
+      allow update: if isValidId(sessionId) &&
+                       isValidAccessSession(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt && (
+                         (isAdmin() &&
+                          incoming().diff(existing()).affectedKeys().hasOnly(['status', 'registeredInAdmin', 'updatedAt'])) ||
+                         (isSignedIn() &&
+                          existing().userId == request.auth.uid &&
+                          existing().status == 'ACTIVE' &&
+                          incoming().status == 'ACTIVE' &&
+                          incoming().diff(existing()).affectedKeys().hasOnly(['googleEmail', 'identityName', 'username', 'portalArea', 'roleLabel', 'gradeOrSubject', 'registeredInAdmin', 'deviceInfo', 'updatedAt']))
+                       );
+
+      allow delete: if isValidId(sessionId) && (isAdmin() || (isSignedIn() && existing().userId == request.auth.uid));
     }
   }
 }
