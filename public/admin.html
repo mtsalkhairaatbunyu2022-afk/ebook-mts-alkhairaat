@@ -509,6 +509,65 @@
   <!-- Landing Page View -->
   <div id="landingPageView">
     <div class="landing-body-wrapper py-1 py-md-2">
+      <!-- Area Atas (Sesuai Tanda Panah): Notifikasi & Progres Persentase Update (0%–100%) -->
+      <div id="landingUpdateTopSlot" class="w-100 d-flex flex-column align-items-center mb-2" style="max-width: 760px;">
+        <!-- Banner Notifikasi Pembaruan Khusus Admin di Landing Page -->
+        <div id="pwaUpdateBannerAdminLanding" class="alert update-alert-persistent mb-2 py-2 px-3 rounded-3 shadow-sm d-none w-100" role="alert">
+          <div class="d-flex align-items-center justify-content-between gap-2 flex-wrap text-start">
+            <div class="d-flex align-items-center gap-2 flex-grow-1">
+              <i class="bi bi-bell-fill fs-5 text-white flex-shrink-0"></i>
+              <div>
+                <div class="fw-bold small text-white" id="pwaUpdateTitleAdminLanding">🔔 Pembaharuan Aplikasi Tersedia!</div>
+                <div class="fs-9 text-white opacity-90" id="pwaUpdateDescAdminLanding">Versi baru telah dirilis. Tekan tombol "Update Aplikasi" untuk memperbarui.</div>
+              </div>
+            </div>
+            <div class="d-flex align-items-center gap-2">
+              <button id="pwaUpdateBannerBtnAdminLanding" type="button" class="btn btn-light btn-sm fw-bold text-warning-emphasis px-3 shadow-sm" onclick="checkAdminAppUpdate()">
+                <i class="bi bi-arrow-repeat me-1"></i> Update Aplikasi
+              </button>
+            </div>
+          </div>
+          <div id="pwaUpdateProgressWrapAdminLanding" class="mt-2 d-none">
+            <div class="d-flex justify-content-between text-white fs-9 mb-1">
+              <span id="pwaUpdateProgressLabelAdminLanding">Mengunduh pembaruan portal...</span>
+              <span id="pwaUpdateProgressPctAdminLanding" class="fw-bold">0%</span>
+            </div>
+            <div class="progress" style="height: 7px; background: rgba(255,255,255,0.3);">
+              <div id="pwaUpdateProgressBarAdminLanding" class="progress-bar bg-light" role="progressbar" style="width: 0%; transition: width 0.25s ease;"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Bar Progres Persentase Langsung di Atas Logo (muncul saat proses update berjalan) -->
+        <div id="landingUpdateLiveBar" class="w-100 rounded-4 px-3 py-2 shadow-sm d-none" style="background: rgba(255, 255, 255, 0.96); border: 1.5px solid rgba(13, 110, 253, 0.35);">
+          <div class="d-flex align-items-center justify-content-between gap-2 mb-1">
+            <div class="d-flex align-items-center gap-2 small fw-bold text-dark text-start">
+              <span id="landingUpdateLiveSpinner" class="spinner-border spinner-border-sm text-primary flex-shrink-0" role="status" aria-hidden="true"></span>
+              <i id="landingUpdateLiveDoneIcon" class="bi bi-check-circle-fill text-success d-none flex-shrink-0"></i>
+              <span id="landingUpdateLiveLabel">Memeriksa pembaruan portal...</span>
+            </div>
+            <span id="landingUpdateLivePct" class="badge bg-primary rounded-pill px-3 py-1 fs-7 fw-bold" style="font-variant-numeric: tabular-nums;">0%</span>
+          </div>
+          <div class="progress rounded-pill" style="height: 10px; background: rgba(13, 110, 253, 0.14);">
+            <div id="landingUpdateLiveProgressBar" class="progress-bar progress-bar-striped progress-bar-animated bg-primary" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" style="width: 0%; transition: width 0.25s ease;"></div>
+          </div>
+        </div>
+
+        <!-- Banner Konfirmasi Update Selesai di Landing Page -->
+        <div id="pwaUpdateSuccessAdminLanding" class="alert alert-success border-success mb-0 py-2 px-3 rounded-3 shadow-sm d-none w-100" role="alert">
+          <div class="d-flex align-items-center justify-content-between gap-2 flex-wrap text-start">
+            <div class="d-flex align-items-center gap-2 flex-grow-1">
+              <i class="bi bi-check-circle-fill fs-5 text-success flex-shrink-0"></i>
+              <div>
+                <div class="fw-bold small text-success-emphasis" id="pwaUpdateSuccessTitleAdminLanding">✅ Update Aplikasi Selesai!</div>
+                <div class="fs-9 text-success-emphasis opacity-90" id="pwaUpdateSuccessDescAdminLanding">Aplikasi telah berhasil diperbarui ke versi terbaru.</div>
+              </div>
+            </div>
+            <button type="button" class="btn btn-outline-success btn-sm fw-bold px-2 py-1" onclick="hideAdminUpdateSuccessBanner()">Tutup</button>
+          </div>
+        </div>
+      </div>
+
       <div class="landing-logos-row mb-1 mb-md-2">
         <img src="/logo_kemenag_3d.png?v=20261216" alt="Logo Kementerian Agama RI" class="landing-partner-logo">
         <img src="/logo_tutwuri_3d.png?v=20261216" alt="Logo Tut Wuri Handayani" class="landing-partner-logo">
@@ -518,47 +577,6 @@
         <span class="running-text-track">
           SISTEM PEMBELAJARAN TERPADU MTs AL-KHAIRAAT BUNYU
         </span>
-      </div>
-
-      <!-- Banner Notifikasi Pembaruan Khusus Admin di Landing Page -->
-      <div id="pwaUpdateBannerAdminLanding" class="alert update-alert-persistent mb-2 py-2 px-3 rounded-3 shadow-sm d-none w-100" style="max-width: 800px;" role="alert">
-        <div class="d-flex align-items-center justify-content-between gap-2 flex-wrap text-start">
-          <div class="d-flex align-items-center gap-2 flex-grow-1">
-            <i class="bi bi-bell-fill fs-5 text-white flex-shrink-0"></i>
-            <div>
-              <div class="fw-bold small text-white" id="pwaUpdateTitleAdminLanding">🔔 Pembaharuan Aplikasi Tersedia!</div>
-              <div class="fs-9 text-white opacity-90" id="pwaUpdateDescAdminLanding">Versi baru telah dirilis. Tekan tombol "Update Aplikasi" untuk memperbarui.</div>
-            </div>
-          </div>
-          <div class="d-flex align-items-center gap-2">
-            <button id="pwaUpdateBannerBtnAdminLanding" type="button" class="btn btn-light btn-sm fw-bold text-warning-emphasis px-3 shadow-sm" onclick="checkAdminAppUpdate()">
-              <i class="bi bi-arrow-repeat me-1"></i> Update Aplikasi
-            </button>
-          </div>
-        </div>
-        <div id="pwaUpdateProgressWrapAdminLanding" class="mt-2 d-none">
-          <div class="d-flex justify-content-between text-white fs-9 mb-1">
-            <span id="pwaUpdateProgressLabelAdminLanding">Mengunduh pembaruan portal...</span>
-            <span id="pwaUpdateProgressPctAdminLanding" class="fw-bold">0%</span>
-          </div>
-          <div class="progress" style="height: 7px; background: rgba(255,255,255,0.3);">
-            <div id="pwaUpdateProgressBarAdminLanding" class="progress-bar bg-light" role="progressbar" style="width: 0%; transition: width 0.25s ease;"></div>
-          </div>
-        </div>
-      </div>
-
-      <!-- Banner Konfirmasi Update Selesai di Landing Page -->
-      <div id="pwaUpdateSuccessAdminLanding" class="alert alert-success border-success mb-2 py-2 px-3 rounded-3 shadow-sm d-none w-100" style="max-width: 800px;" role="alert">
-        <div class="d-flex align-items-center justify-content-between gap-2 flex-wrap text-start">
-          <div class="d-flex align-items-center gap-2 flex-grow-1">
-            <i class="bi bi-check-circle-fill fs-5 text-success flex-shrink-0"></i>
-            <div>
-              <div class="fw-bold small text-success-emphasis" id="pwaUpdateSuccessTitleAdminLanding">✅ Update Aplikasi Selesai!</div>
-              <div class="fs-9 text-success-emphasis opacity-90" id="pwaUpdateSuccessDescAdminLanding">Aplikasi telah berhasil diperbarui ke versi terbaru.</div>
-            </div>
-          </div>
-          <button type="button" class="btn btn-outline-success btn-sm fw-bold px-2 py-1" onclick="hideAdminUpdateSuccessBanner()">Tutup</button>
-        </div>
       </div>
 
       <div class="school-image-container mb-2">
@@ -678,18 +696,33 @@
     </div>
 
     <!-- Global Full-Cloud Auto-Sync Status Banner -->
-    <div id="globalCloudAutoSyncBanner" class="alert alert-warning border-warning d-flex flex-wrap align-items-center justify-content-between gap-2 shadow-sm rounded-3 mb-3 py-2 px-3">
-      <div class="small fw-semibold" id="globalCloudAutoSyncText">
-        <i class="bi bi-cloud-slash-fill me-1"></i> Mode Lokal: Klik <strong>Hubungkan Google Admin</strong> agar setiap tambah/edit/hapus buku, video, siswa, &amp; guru otomatis tersinkron ke aplikasi tanpa GitHub.
+    <div id="globalCloudAutoSyncBanner" class="alert alert-warning border-warning shadow-sm rounded-3 mb-3 py-2 px-3">
+      <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
+        <div class="small fw-semibold" id="globalCloudAutoSyncText">
+          <i class="bi bi-cloud-slash-fill me-1"></i> Mode Lokal: Klik <strong>Hubungkan Google Admin</strong> agar setiap tambah/edit/hapus buku, video, siswa, &amp; guru otomatis tersinkron ke aplikasi tanpa GitHub.
+        </div>
+        <div class="d-flex flex-wrap gap-2 align-items-center">
+          <span id="globalCloudLiveProgress" class="small fw-bold text-primary d-none"></span>
+          <button id="btnDashboardAppUpdate" type="button" class="btn btn-primary btn-sm fw-bold" onclick="checkAdminAppUpdate()" title="Cek & perbarui aplikasi Portal Admin/Guru dengan indikator persentase 0%–100%">
+            <i class="bi bi-arrow-repeat me-1"></i> <span id="btnDashboardAppUpdateText">Update Aplikasi</span>
+          </button>
+          <button id="btnGlobalCloudRefresh" type="button" class="btn btn-outline-primary btn-sm fw-bold" title="Refresh dan cek apakah semua perubahan sudah tersimpan di Firebase Cloud">
+            <i class="bi bi-arrow-clockwise me-1"></i> Refresh &amp; Cek Cloud
+          </button>
+          <button id="btnGlobalCloudLogin" type="button" class="btn btn-success btn-sm fw-bold">
+            <i class="bi bi-google me-1"></i> Hubungkan Google (Admin / Guru)
+          </button>
+        </div>
       </div>
-      <div class="d-flex flex-wrap gap-2 align-items-center">
-        <span id="globalCloudLiveProgress" class="small fw-bold text-primary d-none"></span>
-        <button id="btnGlobalCloudRefresh" type="button" class="btn btn-outline-primary btn-sm fw-bold" title="Refresh dan cek apakah semua perubahan sudah tersimpan di Firebase Cloud">
-          <i class="bi bi-arrow-clockwise me-1"></i> Refresh &amp; Cek Cloud
-        </button>
-        <button id="btnGlobalCloudLogin" type="button" class="btn btn-success btn-sm fw-bold">
-          <i class="bi bi-google me-1"></i> Hubungkan Google (Admin / Guru)
-        </button>
+      <!-- Inline Percentage Progress Bar inside Admin & Guru Dashboard -->
+      <div id="dashboardUpdateInlineProgressWrap" class="mt-2 pt-2 border-top border-primary-subtle d-none">
+        <div class="d-flex justify-content-between align-items-center small fw-semibold mb-1">
+          <span id="dashboardUpdateInlineProgressLabel" class="text-dark">Memproses pembaruan...</span>
+          <span id="dashboardUpdateInlineProgressPct" class="badge bg-primary rounded-pill px-2" style="font-variant-numeric: tabular-nums;">0%</span>
+        </div>
+        <div class="progress rounded-pill" style="height: 10px; background-color: rgba(13, 110, 253, 0.14);">
+          <div id="dashboardUpdateInlineProgressBar" class="progress-bar progress-bar-striped progress-bar-animated bg-primary" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" style="width: 0%; transition: width 0.25s ease;"></div>
+        </div>
       </div>
     </div>
 
@@ -2134,15 +2167,21 @@
     <div class="modal-dialog modal-dialog-centered modal-sm" style="max-width: 420px;">
       <div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden">
         <div class="modal-body p-4 text-center">
-          <div id="adminUpdateModalIconWrap" class="d-inline-flex align-items-center justify-content-center rounded-circle bg-primary-subtle text-primary mb-3" style="width: 60px; height: 60px;">
-            <i id="adminUpdateModalIcon" class="bi bi-arrow-repeat fs-2"></i>
+          <div class="position-relative d-inline-flex align-items-center justify-content-center mb-3" style="width: 118px; height: 118px;">
+            <svg width="118" height="118" viewBox="0 0 120 120" aria-hidden="true" style="transform: rotate(-90deg);">
+              <circle cx="60" cy="60" r="50" fill="none" stroke="#e2e8f0" stroke-width="10"></circle>
+              <circle id="adminUpdateModalRing" cx="60" cy="60" r="50" fill="none" stroke="#0d6efd" stroke-width="10" stroke-linecap="round" stroke-dasharray="314.16" stroke-dashoffset="314.16" style="transition: stroke-dashoffset 0.25s ease, stroke 0.25s ease;"></circle>
+            </svg>
+            <div class="position-absolute top-50 start-50 translate-middle d-flex flex-column align-items-center">
+              <div class="fs-3 fw-bold text-primary lh-1" id="adminUpdateModalPct" style="font-variant-numeric: tabular-nums;">0%</div>
+              <i id="adminUpdateModalIcon" class="bi bi-arrow-repeat text-primary small mt-1"></i>
+            </div>
           </div>
           <h6 class="fw-bold text-dark mb-1" id="adminUpdateModalTitle">Memperbarui Portal Aplikasi...</h6>
           <div class="mb-2">
-            <span id="adminUpdateModalVersionBadge" class="badge bg-primary-subtle text-primary rounded-pill px-3 py-1 d-none">v2.2.17</span>
+            <span id="adminUpdateModalVersionBadge" class="badge bg-primary-subtle text-primary rounded-pill px-3 py-1 d-none">v2.2.19</span>
           </div>
-          <div class="display-6 fw-bold text-primary my-2" id="adminUpdateModalPct" style="font-variant-numeric: tabular-nums;">0%</div>
-          <div class="progress rounded-pill mb-2 shadow-sm" style="height: 14px; background-color: #e2e8f0;">
+          <div class="progress rounded-pill mb-2 shadow-sm" style="height: 12px; background-color: #e2e8f0;">
             <div id="adminUpdateModalBar" class="progress-bar progress-bar-striped progress-bar-animated bg-primary" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" style="width: 0%; transition: width 0.25s ease;"></div>
           </div>
           <div class="small fw-semibold text-dark mb-1" id="adminUpdateModalLabel">Menyiapkan pembaruan sistem...</div>
@@ -2207,6 +2246,7 @@
     let adminNewWorker = null;
     let adminSwReg = null;
     let userTriggeredAdminUpdate = false;
+    const ADMIN_LOCAL_VERSION = "2.2.19";
     const LS_ADMIN_ACKED_VER = "admin_acked_version_key";
     const LS_ADMIN_PENDING_UPDATE = "admin_pending_update_notice";
     const LS_ADMIN_UPDATE_COMPLETED = "admin_update_completed_notice";
@@ -2309,9 +2349,39 @@
       } catch (_) {}
     }
 
+    function setDashboardInlineProgress(pct, label, show = true) {
+      const wrap = document.getElementById('dashboardUpdateInlineProgressWrap');
+      const bar = document.getElementById('dashboardUpdateInlineProgressBar');
+      const lbl = document.getElementById('dashboardUpdateInlineProgressLabel');
+      const val = document.getElementById('dashboardUpdateInlineProgressPct');
+      if (!wrap) return;
+      if (!show) {
+        wrap.classList.add('d-none');
+        return;
+      }
+      const clampedPct = Math.max(0, Math.min(100, Math.round(Number(pct) || 0)));
+      const isComplete = clampedPct >= 100;
+      wrap.classList.remove('d-none');
+      if (bar) {
+        bar.style.width = clampedPct + '%';
+        bar.setAttribute('aria-valuenow', String(clampedPct));
+        bar.classList.toggle('bg-success', isComplete);
+        bar.classList.toggle('bg-primary', !isComplete);
+        bar.classList.toggle('progress-bar-animated', !isComplete);
+      }
+      if (lbl && label) lbl.textContent = label;
+      if (val) {
+        val.textContent = clampedPct + '%';
+        val.classList.toggle('bg-success', isComplete);
+        val.classList.toggle('bg-primary', !isComplete);
+      }
+    }
+    window.setDashboardInlineProgress = setDashboardInlineProgress;
+
     function setAdminUpdateProgress(pct, label, subLabel) {
       const clampedPct = Math.max(0, Math.min(100, Math.round(Number(pct) || 0)));
       const isComplete = clampedPct >= 100;
+      const ringCircumference = 314.16;
 
       // 1. Banner dalam Management View
       const wrap = document.getElementById('pwaUpdateProgressWrapAdmin');
@@ -2326,7 +2396,10 @@
       if (lbl && label) lbl.textContent = label;
       if (val) val.textContent = clampedPct + '%';
 
-      // 2. Banner di Landing Page
+      // 2. Inline Progress Bar di Dashboard Admin & Guru
+      setDashboardInlineProgress(clampedPct, label || 'Memperbarui portal...', true);
+
+      // 3. Banner & Bar Progres Langsung di Atas Logo Landing Page (area tanda panah)
       const wrapLand = document.getElementById('pwaUpdateProgressWrapAdminLanding');
       const barLand = document.getElementById('pwaUpdateProgressBarAdminLanding');
       const lblLand = document.getElementById('pwaUpdateProgressLabelAdminLanding');
@@ -2339,14 +2412,42 @@
       if (lblLand && label) lblLand.textContent = label;
       if (valLand) valLand.textContent = clampedPct + '%';
 
-      // 3. Modal Progres Update Portal Admin/Guru
+      const liveLand = document.getElementById('landingUpdateLiveBar');
+      const liveLandBar = document.getElementById('landingUpdateLiveProgressBar');
+      const liveLandLbl = document.getElementById('landingUpdateLiveLabel');
+      const liveLandPct = document.getElementById('landingUpdateLivePct');
+      const liveLandSpinner = document.getElementById('landingUpdateLiveSpinner');
+      const liveLandDone = document.getElementById('landingUpdateLiveDoneIcon');
+      if (liveLand) liveLand.classList.remove('d-none');
+      if (liveLandBar) {
+        liveLandBar.style.width = clampedPct + '%';
+        liveLandBar.setAttribute('aria-valuenow', String(clampedPct));
+        liveLandBar.classList.toggle('bg-success', isComplete);
+        liveLandBar.classList.toggle('bg-primary', !isComplete);
+        liveLandBar.classList.toggle('progress-bar-animated', !isComplete);
+      }
+      if (liveLandLbl && label) liveLandLbl.textContent = label;
+      if (liveLandPct) {
+        liveLandPct.textContent = clampedPct + '%';
+        liveLandPct.classList.toggle('bg-success', isComplete);
+        liveLandPct.classList.toggle('bg-primary', !isComplete);
+      }
+      if (liveLandSpinner) liveLandSpinner.classList.toggle('d-none', isComplete);
+      if (liveLandDone) liveLandDone.classList.toggle('d-none', !isComplete);
+
+      // 4. Modal Progres Update Portal Admin/Guru (Ring Lingkaran + Bar Linear seperti Aplikasi Android)
+      const modalRing = document.getElementById('adminUpdateModalRing');
       const modalBar = document.getElementById('adminUpdateModalBar');
       const modalPct = document.getElementById('adminUpdateModalPct');
       const modalLbl = document.getElementById('adminUpdateModalLabel');
       const modalSub = document.getElementById('adminUpdateModalSubLabel');
       const modalTitle = document.getElementById('adminUpdateModalTitle');
-      const modalIconWrap = document.getElementById('adminUpdateModalIconWrap');
       const modalIcon = document.getElementById('adminUpdateModalIcon');
+      if (modalRing) {
+        const offset = ringCircumference * (1 - clampedPct / 100);
+        modalRing.setAttribute('stroke-dashoffset', offset.toFixed(2));
+        modalRing.setAttribute('stroke', isComplete ? '#198754' : '#0d6efd');
+      }
       if (modalBar) {
         modalBar.style.width = clampedPct + '%';
         modalBar.setAttribute('aria-valuenow', String(clampedPct));
@@ -2364,12 +2465,10 @@
       if (modalTitle) {
         modalTitle.textContent = isComplete ? 'Pembaruan Portal Selesai!' : 'Memperbarui Portal Aplikasi...';
       }
-      if (modalIconWrap && modalIcon) {
-        modalIconWrap.classList.toggle('bg-success-subtle', isComplete);
-        modalIconWrap.classList.toggle('text-success', isComplete);
-        modalIconWrap.classList.toggle('bg-primary-subtle', !isComplete);
-        modalIconWrap.classList.toggle('text-primary', !isComplete);
-        modalIcon.className = isComplete ? 'bi bi-check-circle-fill fs-2' : 'bi bi-arrow-repeat fs-2';
+      if (modalIcon) {
+        modalIcon.className = isComplete
+          ? 'bi bi-check-circle-fill text-success small mt-1'
+          : 'bi bi-arrow-repeat text-primary small mt-1';
       }
     }
 
@@ -2393,11 +2492,22 @@
       return Boolean(reg.waiting);
     }
 
+    async function openActiveAppCache() {
+      if (!('caches' in window)) return null;
+      try {
+        const names = await caches.keys();
+        const activeName = names.filter(n => n.startsWith('ebook-mts-v')).sort().pop() || 'ebook-mts-v2.69';
+        return await caches.open(activeName);
+      } catch (_) {
+        return null;
+      }
+    }
+
     async function refreshAdminCoreAssetsWithProgress(assetUrls, startPct, endPct) {
       const total = assetUrls.length;
       if (total === 0) return;
       let doneCount = 0;
-      const cache = ('caches' in window) ? await caches.open('ebook-mts-v2.67').catch(() => null) : null;
+      const cache = await openActiveAppCache();
       await Promise.allSettled(assetUrls.map(async (url) => {
         try {
           const reqUrl = `${url}${url.includes('?') ? '&' : '?'}t=${Date.now()}`;
@@ -2424,6 +2534,8 @@
       const btn = document.getElementById('pwaUpdateBannerBtnAdmin');
       const btnLanding = document.getElementById('pwaUpdateBannerBtnAdminLanding');
       const btnRefreshLanding = document.getElementById('btnCheckUpdateAdminLanding');
+      const btnDash = document.getElementById('btnDashboardAppUpdate');
+      const btnDashText = document.getElementById('btnDashboardAppUpdateText');
       const modalEl = document.getElementById('adminUpdateProgressModal');
       const modalErr = document.getElementById('adminUpdateModalError');
       const modalCloseBtn = document.getElementById('btnAdminUpdateModalClose');
@@ -2443,9 +2555,11 @@
       if (btn) btn.disabled = true;
       if (btnLanding) btnLanding.disabled = true;
       if (btnRefreshLanding) btnRefreshLanding.disabled = true;
+      if (btnDash) btnDash.disabled = true;
+      if (btnDashText) btnDashText.textContent = 'Memperbarui...';
 
       setAdminUpdateProgress(5, 'Memulai pemeriksaan pembaruan portal...', 'Menghubungkan ke server aplikasi (5%)');
-      let updatedVerName = '';
+      let updatedVerName = ADMIN_LOCAL_VERSION;
       try {
         await adminWaitMs(150);
         setAdminUpdateProgress(18, 'Memeriksa versi sistem terbaru...', 'Mengambil manifest /version.json dari server...');
@@ -2463,6 +2577,7 @@
         }
 
         let reg = null;
+        let swHasWaiting = false;
         if ('serviceWorker' in navigator) {
           setAdminUpdateProgress(30, 'Memeriksa Service Worker portal...', 'Mencari pembaruan modul aplikasi...');
           reg = await navigator.serviceWorker.getRegistration();
@@ -2473,6 +2588,7 @@
               setAdminUpdateProgress(38, 'Mengunduh pembaruan Service Worker...', 'Menyelesaikan instalasi modul terbaru...');
               await waitForAdminSwInstallingIfAny(reg);
             }
+            swHasWaiting = Boolean(adminNewWorker || reg.waiting);
           }
         }
 
@@ -2483,35 +2599,82 @@
           90
         );
 
-        setAdminUpdateProgress(95, `Menerapkan versi ${updatedVerName ? 'v' + updatedVerName : 'terbaru'}...`, 'Menyimpan status pembaruan portal...');
+        setAdminUpdateProgress(95, `Menerapkan versi v${updatedVerName}...`, 'Menyimpan status pembaruan portal...');
         await adminWaitMs(220);
+
+        const waiting = reg ? (adminNewWorker || reg.waiting) : adminNewWorker;
+        const versionChanged = updatedVerName !== ADMIN_LOCAL_VERSION;
 
         setAdminUpdateProgress(
           100,
-          `Pembaruan selesai — ${updatedVerName ? 'v' + updatedVerName + ' ' : ''}berhasil diterapkan!`,
-          '100% terverifikasi. Memuat ulang portal sekarang...'
+          `Pembaruan selesai — v${updatedVerName} berhasil diterapkan!`,
+          (waiting || swHasWaiting || versionChanged)
+            ? '100% terverifikasi. Memuat ulang portal sekarang...'
+            : '100% terverifikasi. Portal Admin & Guru sudah menggunakan versi terbaru.'
         );
 
-        // Tunggu sebentar agar pengguna melihat jelas progres mencapai 100% sebelum reload
-        await adminWaitMs(850);
+        // Tunggu sebentar agar pengguna melihat jelas progres mencapai 100%
+        await adminWaitMs(900);
         hideAdminUpdateBanner();
-        try {
-          localStorage.setItem(LS_ADMIN_UPDATE_COMPLETED, JSON.stringify({
-            versionName: updatedVerName,
-            completedAt: Date.now()
-          }));
-        } catch (_) {}
 
-        const waiting = reg ? (adminNewWorker || reg.waiting) : adminNewWorker;
         if (waiting) {
+          try {
+            localStorage.setItem(LS_ADMIN_UPDATE_COMPLETED, JSON.stringify({
+              versionName: updatedVerName,
+              completedAt: Date.now()
+            }));
+          } catch (_) {}
           waiting.postMessage('skipWaiting');
           return;
         }
-        window.location.reload();
+
+        if (versionChanged) {
+          try {
+            localStorage.setItem(LS_ADMIN_UPDATE_COMPLETED, JSON.stringify({
+              versionName: updatedVerName,
+              completedAt: Date.now()
+            }));
+          } catch (_) {}
+          window.location.reload();
+          return;
+        }
+
+        showAdminUpdateSuccessBanner(updatedVerName);
+        if (modalCloseBtn) modalCloseBtn.classList.remove('d-none');
+        if (btnDash) {
+          btnDash.classList.remove('btn-primary');
+          btnDash.classList.add('btn-success');
+        }
+        if (btnDashText) btnDashText.textContent = 'Selesai (100%)';
+
+        setTimeout(() => {
+          if (updateModal) updateModal.hide();
+          if (btn) btn.disabled = false;
+          if (btnLanding) btnLanding.disabled = false;
+          if (btnRefreshLanding) btnRefreshLanding.disabled = false;
+          if (btnDash) {
+            btnDash.disabled = false;
+            btnDash.classList.remove('btn-success');
+            btnDash.classList.add('btn-primary');
+          }
+          if (btnDashText) btnDashText.textContent = 'Update Aplikasi';
+          document.getElementById('pwaUpdateProgressWrapAdmin')?.classList.add('d-none');
+          document.getElementById('pwaUpdateProgressWrapAdminLanding')?.classList.add('d-none');
+          document.getElementById('landingUpdateLiveBar')?.classList.add('d-none');
+          setDashboardInlineProgress(0, '', false);
+        }, 1600);
       } catch (_) {
         if (btn) btn.disabled = false;
         if (btnLanding) btnLanding.disabled = false;
         if (btnRefreshLanding) btnRefreshLanding.disabled = false;
+        if (btnDash) {
+          btnDash.disabled = false;
+          btnDash.classList.remove('btn-success');
+          btnDash.classList.add('btn-primary');
+        }
+        if (btnDashText) btnDashText.textContent = 'Update Aplikasi';
+        document.getElementById('landingUpdateLiveBar')?.classList.add('d-none');
+        setDashboardInlineProgress(0, '', false);
         if (modalErr) {
           modalErr.textContent = 'Gagal memeriksa pembaruan. Pastikan koneksi internet aktif lalu coba lagi.';
           modalErr.classList.remove('d-none');
@@ -8703,9 +8866,15 @@
       if (btnGlobalRefresh) btnGlobalRefresh.disabled = true;
       if (btnVerifyCloudSync) btnVerifyCloudSync.disabled = true;
       setGlobalSyncProgress('⏳ Memeriksa data terbaru di Firebase Cloud...');
+      if (typeof window.setDashboardInlineProgress === 'function') {
+        window.setDashboardInlineProgress(15, 'Menghubungkan ke Firebase Cloud...', true);
+      }
 
       try {
         const snapshot = await fetchCloudAdminSnapshot(syncState, getTeacherContextPayload());
+        if (typeof window.setDashboardInlineProgress === 'function') {
+          window.setDashboardInlineProgress(55, 'Membandingkan data lokal & Cloud...', true);
+        }
         currentSyncState = snapshot.syncState || syncState;
         const isTeacherMode = snapshot.role === 'TEACHER';
         const cloudCatalog = Array.isArray(snapshot.catalogItems) ? snapshot.catalogItems : [];
@@ -8727,6 +8896,9 @@
           renderClassAccounts(snapshot.classAccounts || []);
           renderMultiTeachers(snapshot.syncState || {});
         }
+        if (typeof window.setDashboardInlineProgress === 'function') {
+          window.setDashboardInlineProgress(85, 'Memverifikasi sinkronisasi akun & materi...', true);
+        }
 
         const isAllMatched = isTeacherMode
           ? (cloudBooksCount === localBooksCount && cloudVideosCount === localVideosCount)
@@ -8740,6 +8912,10 @@
             ? `✅ Terverifikasi Tersimpan di Cloud (${cloudBooksCount} buku, ${cloudVideosCount} video milik Anda)`
             : `✅ Terverifikasi Tersimpan di Cloud (${cloudBooksCount} buku, ${cloudVideosCount} video, ${cloudStudentsCount} siswa, ${cloudTeachersCount} guru)`;
           setGlobalSyncProgress(msg);
+          if (typeof window.setDashboardInlineProgress === 'function') {
+            window.setDashboardInlineProgress(100, 'Verifikasi Cloud selesai (100% tersinkron)!', true);
+            setTimeout(() => window.setDashboardInlineProgress(0, '', false), 2200);
+          }
           if (syncFeedback) syncFeedback.textContent = msg;
           if (isTeacherMode) {
             alert(
@@ -8849,10 +9025,17 @@
               saveTeachersToStorage({ skipAutoSync: true });
             }
             setGlobalSyncProgress(`☁️ Data terbaru dari Cloud dimuat (${catalog.length} buku, ${videoCatalog.length} video)`);
+            if (typeof window.setDashboardInlineProgress === 'function') {
+              window.setDashboardInlineProgress(100, 'Sinkronisasi Cloud selesai (100%)!', true);
+              setTimeout(() => window.setDashboardInlineProgress(0, '', false), 2200);
+            }
           }
         }
       } catch (e) {
         setGlobalSyncProgress('');
+        if (typeof window.setDashboardInlineProgress === 'function') {
+          window.setDashboardInlineProgress(0, '', false);
+        }
         showCloudAdminError(e.message || 'Gagal memeriksa status Cloud.');
         alert('❌ Gagal memeriksa Cloud: ' + (e.message || e));
       } finally {

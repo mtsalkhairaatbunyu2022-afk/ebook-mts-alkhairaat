@@ -1693,15 +1693,21 @@
     <div class="modal-dialog modal-dialog-centered modal-sm" style="max-width: 420px;">
       <div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden">
         <div class="modal-body p-4 text-center">
-          <div id="appUpdateModalIconWrap" class="d-inline-flex align-items-center justify-content-center rounded-circle bg-primary-subtle text-primary mb-3" style="width: 60px; height: 60px;">
-            <i id="appUpdateModalIcon" class="bi bi-arrow-repeat fs-2"></i>
+          <div class="position-relative d-inline-flex align-items-center justify-content-center mb-3" style="width: 118px; height: 118px;">
+            <svg width="118" height="118" viewBox="0 0 120 120" aria-hidden="true" style="transform: rotate(-90deg);">
+              <circle cx="60" cy="60" r="50" fill="none" stroke="#e2e8f0" stroke-width="10"></circle>
+              <circle id="appUpdateModalRing" cx="60" cy="60" r="50" fill="none" stroke="#0d6efd" stroke-width="10" stroke-linecap="round" stroke-dasharray="314.16" stroke-dashoffset="314.16" style="transition: stroke-dashoffset 0.25s ease, stroke 0.25s ease;"></circle>
+            </svg>
+            <div class="position-absolute top-50 start-50 translate-middle d-flex flex-column align-items-center">
+              <div class="fs-3 fw-bold text-primary lh-1" id="appUpdateModalPct" style="font-variant-numeric: tabular-nums;">0%</div>
+              <i id="appUpdateModalIcon" class="bi bi-arrow-repeat text-primary small mt-1"></i>
+            </div>
           </div>
           <h6 class="fw-bold text-dark mb-1" id="appUpdateModalTitle">Memperbarui Aplikasi...</h6>
           <div class="mb-2">
-            <span id="appUpdateModalVersionBadge" class="badge bg-primary-subtle text-primary rounded-pill px-3 py-1 d-none">v2.2.17</span>
+            <span id="appUpdateModalVersionBadge" class="badge bg-primary-subtle text-primary rounded-pill px-3 py-1 d-none">v2.2.19</span>
           </div>
-          <div class="display-6 fw-bold text-primary my-2" id="appUpdateModalPct" style="font-variant-numeric: tabular-nums;">0%</div>
-          <div class="progress rounded-pill mb-2 shadow-sm" style="height: 14px; background-color: #e2e8f0;">
+          <div class="progress rounded-pill mb-2 shadow-sm" style="height: 12px; background-color: #e2e8f0;">
             <div id="appUpdateModalBar" class="progress-bar progress-bar-striped progress-bar-animated bg-primary" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" style="width: 0%; transition: width 0.25s ease;"></div>
           </div>
           <div class="small fw-semibold text-dark mb-1" id="appUpdateModalLabel">Menyiapkan pembaruan sistem...</div>
@@ -1731,7 +1737,7 @@
     const LS_UPDATE_COMPLETED_KEY = "app_update_completed_notice";
     const LS_ACKED_VERSION_KEY = "app_acked_version_key";
     const LS_ACKED_CONTENT_SIG_KEY = "app_acked_content_sig";
-    const APP_LOCAL_VERSION = "2.2.18";
+    const APP_LOCAL_VERSION = "2.2.19";
     let userTriggeredAppUpdate = false;
 
     function showAppUpdateSuccessBanner(versionName) {
@@ -4057,14 +4063,19 @@
         cardVal.classList.toggle('text-primary', !isComplete);
       }
 
-      // 3. Dedicated Update Progress Modal
+      // 3. Dedicated Update Progress Modal (Circular Ring + Linear Bar)
+      const modalRing = document.getElementById('appUpdateModalRing');
       const modalBar = document.getElementById('appUpdateModalBar');
       const modalPct = document.getElementById('appUpdateModalPct');
       const modalLbl = document.getElementById('appUpdateModalLabel');
       const modalSub = document.getElementById('appUpdateModalSubLabel');
       const modalTitle = document.getElementById('appUpdateModalTitle');
-      const modalIconWrap = document.getElementById('appUpdateModalIconWrap');
       const modalIcon = document.getElementById('appUpdateModalIcon');
+      if (modalRing) {
+        const offset = 314.16 * (1 - clampedPct / 100);
+        modalRing.setAttribute('stroke-dashoffset', offset.toFixed(2));
+        modalRing.setAttribute('stroke', isComplete ? '#198754' : '#0d6efd');
+      }
       if (modalBar) {
         modalBar.style.width = clampedPct + '%';
         modalBar.setAttribute('aria-valuenow', String(clampedPct));
@@ -4082,12 +4093,10 @@
       if (modalTitle) {
         modalTitle.textContent = isComplete ? 'Pembaruan Aplikasi Selesai!' : 'Memperbarui Aplikasi...';
       }
-      if (modalIconWrap && modalIcon) {
-        modalIconWrap.classList.toggle('bg-success-subtle', isComplete);
-        modalIconWrap.classList.toggle('text-success', isComplete);
-        modalIconWrap.classList.toggle('bg-primary-subtle', !isComplete);
-        modalIconWrap.classList.toggle('text-primary', !isComplete);
-        modalIcon.className = isComplete ? 'bi bi-check-circle-fill fs-2' : 'bi bi-arrow-repeat fs-2';
+      if (modalIcon) {
+        modalIcon.className = isComplete
+          ? 'bi bi-check-circle-fill text-success small mt-1'
+          : 'bi bi-arrow-repeat text-primary small mt-1';
       }
     }
 
@@ -4115,7 +4124,16 @@
       const total = assetUrls.length;
       if (total === 0) return;
       let doneCount = 0;
-      const cache = ('caches' in window) ? await caches.open('ebook-mts-v2.67').catch(() => null) : null;
+      let cache = null;
+      if ('caches' in window) {
+        try {
+          const names = await caches.keys();
+          const activeName = names.filter(n => n.startsWith('ebook-mts-v')).sort().pop() || 'ebook-mts-v2.69';
+          cache = await caches.open(activeName);
+        } catch (_) {
+          cache = null;
+        }
+      }
       await Promise.allSettled(assetUrls.map(async (url) => {
         try {
           const reqUrl = `${url}${url.includes('?') ? '&' : '?'}t=${Date.now()}`;

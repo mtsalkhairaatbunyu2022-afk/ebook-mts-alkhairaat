@@ -1,5 +1,5 @@
 {
-  "versionCode": 19,
-  "versionName": "2.2.18",
-  "releaseNotes": "Pembaruan sistem: Pengumpulan foto tugas siswa dengan kompresi otomatis (tanpa Google Drive) dan fitur periksa foto lembar jawaban di Portal Guru."
+  "versionCode": 20,
+  "versionName": "2.2.19",
+  "releaseNotes": "Pembaruan sistem: Tombol Update Aplikasi langsung di Dashboard Admin & Guru dengan indikator persentase lingkaran & bar (0%–100%) seragam dengan tampilan Android."
 }
