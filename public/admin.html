@@ -776,43 +776,7 @@
       <div class="tab-pane fade show active" id="catalogSection" role="tabpanel">
         <div class="row g-4">
 
-          <!-- Left Column: Daftar Bahan Ajar / Buku Tersimpan -->
-          <div class="col-lg-7" id="bookTablePanel">
-            <div class="card card-custom p-4 bg-white">
-              <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
-                <div>
-                  <h5 class="fw-bold mb-0 text-dark"><i class="bi bi-journal-text text-success me-2"></i>Daftar Bahan Ajar &amp; Buku Tersimpan</h5>
-                  <p class="text-muted small mb-0">Buku dan bahan ajar yang Anda tambahkan otomatis tersinkron ke Cloud &amp; tampil di Ruang Baca.</p>
-                </div>
-                <span id="bookCountBadge" class="badge bg-success fs-6 px-3 py-2 rounded-pill">0 Buku</span>
-              </div>
-
-              <div class="table-responsive mb-3" style="max-height: 460px; overflow-y: auto;">
-                <table class="table table-striped table-hover align-middle fs-7 mb-0">
-                  <thead class="table-dark">
-                    <tr>
-                      <th>Judul Buku / Bahan Ajar</th>
-                      <th>Mata Pelajaran</th>
-                      <th>Kelas</th>
-                      <th>Halaman</th>
-                      <th class="text-end">Aksi</th>
-                    </tr>
-                  </thead>
-                  <tbody id="bookTableBody">
-                    <!-- Row items rendered by JS -->
-                  </tbody>
-                </table>
-              </div>
-
-              <div class="d-flex justify-content-end">
-                <button id="resetCatalogBtn" type="button" class="btn btn-outline-danger btn-sm fw-bold px-3 py-2">
-                  <i class="bi bi-trash3 me-1"></i> Kosongkan Daftar Buku
-                </button>
-              </div>
-            </div>
-          </div>
-
-          <!-- Right Column: Tambah 1 Bahan Ajar + Impor Template Excel -->
+          <!-- Left Column: Tambah 1 Bahan Ajar + Impor Template Excel -->
           <div class="col-lg-5">
             <!-- Form Tambah 1 Bahan Ajar / Buku Cepat -->
             <div class="card card-custom p-4 bg-white border border-success border-2 mb-4">
@@ -885,7 +849,7 @@
                   <i class="bi bi-arrow-right text-muted"></i>
                   <span class="badge bg-warning-subtle text-warning-emphasis">3. Konfirmasi Simpan / Cancel</span>
                   <i class="bi bi-arrow-right text-muted"></i>
-                  <span class="badge bg-dark-subtle text-dark">4. Muncul di Panel Kiri</span>
+                  <span class="badge bg-dark-subtle text-dark">4. Muncul di Panel Kanan</span>
                 </div>
               </div>
 
@@ -911,7 +875,7 @@
                   <i class="bi bi-check2-circle text-success fs-4 lh-1"></i>
                   <div>
                     <div class="fw-bold text-dark small" id="bookImportConfirmTitle">Konfirmasi Impor Bahan Ajar</div>
-                    <div class="text-secondary fs-7 mt-1" id="bookImportConfirmSummary">File siap disimpan ke daftar di panel sebelah kiri.</div>
+                    <div class="text-secondary fs-7 mt-1" id="bookImportConfirmSummary">File siap disimpan ke daftar di panel sebelah kanan.</div>
                   </div>
                 </div>
                 <div class="d-flex gap-2 mt-2">
@@ -926,6 +890,42 @@
             </div>
           </div>
 
+          <!-- Right Column: Daftar Bahan Ajar / Buku Tersimpan -->
+          <div class="col-lg-7" id="bookTablePanel">
+            <div class="card card-custom p-4 bg-white">
+              <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+                <div>
+                  <h5 class="fw-bold mb-0 text-dark"><i class="bi bi-journal-text text-success me-2"></i>Daftar Bahan Ajar &amp; Buku Tersimpan</h5>
+                  <p class="text-muted small mb-0">Buku dan bahan ajar yang Anda tambahkan otomatis tersinkron ke Cloud &amp; tampil di Ruang Baca.</p>
+                </div>
+                <span id="bookCountBadge" class="badge bg-success fs-6 px-3 py-2 rounded-pill">0 Buku</span>
+              </div>
+
+              <div class="table-responsive mb-3" style="max-height: 540px; overflow-y: auto;">
+                <table class="table table-striped table-hover align-middle fs-7 mb-0">
+                  <thead class="table-dark">
+                    <tr>
+                      <th>Judul Buku / Bahan Ajar</th>
+                      <th>Mata Pelajaran</th>
+                      <th>Kelas</th>
+                      <th>Halaman</th>
+                      <th class="text-end">Aksi</th>
+                    </tr>
+                  </thead>
+                  <tbody id="bookTableBody">
+                    <!-- Row items rendered by JS -->
+                  </tbody>
+                </table>
+              </div>
+
+              <div class="d-flex justify-content-end">
+                <button id="resetCatalogBtn" type="button" class="btn btn-outline-danger btn-sm fw-bold px-3 py-2">
+                  <i class="bi bi-trash3 me-1"></i> Kosongkan Daftar Buku
+                </button>
+              </div>
+            </div>
+          </div>
+
         </div>
       </div>
 
@@ -935,43 +935,7 @@
       <div class="tab-pane fade" id="videosSection" role="tabpanel">
         <div class="row g-4">
 
-          <!-- Left Column: Daftar Video Tersimpan -->
-          <div class="col-lg-7" id="videoTablePanel">
-            <div class="card card-custom p-4 bg-white">
-              <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
-                <div>
-                  <h5 class="fw-bold mb-0 text-dark"><i class="bi bi-film text-danger me-2"></i>Daftar Video Pembelajaran Tersimpan</h5>
-                  <p class="text-muted small mb-0">Video yang Anda tambahkan otomatis tersinkron ke Cloud &amp; bisa diputar siswa.</p>
-                </div>
-                <span id="videoCountBadge" class="badge bg-danger fs-6 px-3 py-2 rounded-pill">0 Video</span>
-              </div>
-
-              <div class="table-responsive mb-3" style="max-height: 460px; overflow-y: auto;">
-                <table class="table table-striped table-hover align-middle fs-7 mb-0">
-                  <thead class="table-dark">
-                    <tr>
-                      <th>Judul Video</th>
-                      <th>Mata Pelajaran</th>
-                      <th>Kelas</th>
-                      <th>Sumber</th>
-                      <th class="text-end">Aksi</th>
-                    </tr>
-                  </thead>
-                  <tbody id="videoTableBody">
-                    <!-- Row items rendered by JS -->
-                  </tbody>
-                </table>
-              </div>
-
-              <div class="d-flex justify-content-end">
-                <button id="resetVideoCatalogBtn" type="button" class="btn btn-outline-danger btn-sm fw-bold px-3 py-2">
-                  <i class="bi bi-trash3 me-1"></i> Kosongkan Daftar Video
-                </button>
-              </div>
-            </div>
-          </div>
-
-          <!-- Right Column: Tambah 1 Video + Impor Template Excel -->
+          <!-- Left Column: Tambah 1 Video + Impor Template Excel -->
           <div class="col-lg-5">
             <!-- Form Tambah 1 Video Cepat -->
             <div class="card card-custom p-4 bg-white border border-danger border-2 mb-4">
@@ -1035,7 +999,7 @@
                   <i class="bi bi-arrow-right text-muted"></i>
                   <span class="badge bg-warning-subtle text-warning-emphasis">3. Konfirmasi Simpan / Cancel</span>
                   <i class="bi bi-arrow-right text-muted"></i>
-                  <span class="badge bg-dark-subtle text-dark">4. Muncul di Panel Kiri</span>
+                  <span class="badge bg-dark-subtle text-dark">4. Muncul di Panel Kanan</span>
                 </div>
               </div>
 
@@ -1061,7 +1025,7 @@
                   <i class="bi bi-check2-circle text-danger fs-4 lh-1"></i>
                   <div>
                     <div class="fw-bold text-dark small" id="videoImportConfirmTitle">Konfirmasi Impor Video</div>
-                    <div class="text-secondary fs-7 mt-1" id="videoImportConfirmSummary">File siap disimpan ke daftar di panel sebelah kiri.</div>
+                    <div class="text-secondary fs-7 mt-1" id="videoImportConfirmSummary">File siap disimpan ke daftar di panel sebelah kanan.</div>
                   </div>
                 </div>
                 <div class="d-flex gap-2 mt-2">
@@ -1076,6 +1040,42 @@
             </div>
           </div>
 
+          <!-- Right Column: Daftar Video Tersimpan -->
+          <div class="col-lg-7" id="videoTablePanel">
+            <div class="card card-custom p-4 bg-white">
+              <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+                <div>
+                  <h5 class="fw-bold mb-0 text-dark"><i class="bi bi-film text-danger me-2"></i>Daftar Video Pembelajaran Tersimpan</h5>
+                  <p class="text-muted small mb-0">Video yang Anda tambahkan otomatis tersinkron ke Cloud &amp; bisa diputar siswa.</p>
+                </div>
+                <span id="videoCountBadge" class="badge bg-danger fs-6 px-3 py-2 rounded-pill">0 Video</span>
+              </div>
+
+              <div class="table-responsive mb-3" style="max-height: 540px; overflow-y: auto;">
+                <table class="table table-striped table-hover align-middle fs-7 mb-0">
+                  <thead class="table-dark">
+                    <tr>
+                      <th>Judul Video</th>
+                      <th>Mata Pelajaran</th>
+                      <th>Kelas</th>
+                      <th>Sumber</th>
+                      <th class="text-end">Aksi</th>
+                    </tr>
+                  </thead>
+                  <tbody id="videoTableBody">
+                    <!-- Row items rendered by JS -->
+                  </tbody>
+                </table>
+              </div>
+
+              <div class="d-flex justify-content-end">
+                <button id="resetVideoCatalogBtn" type="button" class="btn btn-outline-danger btn-sm fw-bold px-3 py-2">
+                  <i class="bi bi-trash3 me-1"></i> Kosongkan Daftar Video
+                </button>
+              </div>
+            </div>
+          </div>
+
         </div>
       </div>
 
@@ -1085,7 +1085,66 @@
       <div class="tab-pane fade" id="studentsSection" role="tabpanel">
         <div class="row g-4">
 
-          <!-- Left Column: Results Table for Students -->
+          <!-- Left Column: Unduh Template & Unggah Excel Siswa -->
+          <div class="col-lg-5">
+            <div class="card card-custom p-4 bg-white">
+              <div class="d-flex align-items-center gap-2 mb-2">
+                <i class="bi bi-file-earmark-excel-fill text-success fs-3"></i>
+                <h5 class="fw-bold mb-0 text-dark">Unggah Template Excel Siswa</h5>
+              </div>
+              <p class="text-muted small mb-3">1 File Excel (<code>.xlsx</code> / <code>.csv</code>) berisi: <strong>No</strong>, <strong>Nama Siswa</strong>, <strong>Jenjang Kelas</strong>, <strong>Kata Sandi</strong>, <strong>Email Akun Bersama</strong> (Opsional), dan <strong>Sandi Akun Bersama</strong> (Opsional).</p>
+
+              <!-- Alur Impor Sederhana -->
+              <div class="bg-light border rounded-3 p-2 mb-3 small">
+                <div class="d-flex flex-wrap align-items-center gap-1 fw-semibold text-dark fs-8">
+                  <span class="badge bg-success-subtle text-success-emphasis">1. Unduh Template</span>
+                  <i class="bi bi-arrow-right text-muted"></i>
+                  <span class="badge bg-primary-subtle text-primary-emphasis">2. Isi &amp; Unggah Kembali</span>
+                  <i class="bi bi-arrow-right text-muted"></i>
+                  <span class="badge bg-warning-subtle text-warning-emphasis">3. Konfirmasi Simpan / Cancel</span>
+                  <i class="bi bi-arrow-right text-muted"></i>
+                  <span class="badge bg-dark-subtle text-dark">4. Muncul di Panel Kanan</span>
+                </div>
+              </div>
+
+              <!-- Step 1: Download Template Button -->
+              <div class="d-flex justify-content-between align-items-center mb-3 p-2 border rounded-3 bg-success-subtle bg-opacity-25">
+                <span class="fw-bold text-dark small"><i class="bi bi-1-circle-fill text-success me-1"></i>Unduh Template:</span>
+                <button id="btnDownloadStudentTemplate" type="button" class="btn btn-success btn-sm fw-bold shadow-sm" onclick="downloadStudentTemplateExcel()">
+                  <i class="bi bi-file-earmark-arrow-down-fill me-1"></i> Unduh Template Siswa (.xlsx)
+                </button>
+              </div>
+
+              <!-- Step 2: Upload Dropzone for Excel -->
+              <div id="excelStudentDropZone" class="upload-excel-box mb-3" onclick="document.getElementById('excelFileInput').click()">
+                <i class="bi bi-cloud-arrow-up-fill text-success fs-1"></i>
+                <h6 class="fw-bold text-dark mt-2 mb-1" id="excelUploadTitle">2. Pilih / Tarik File Template yang Sudah Diisi</h6>
+                <p class="text-muted fs-7 mb-0" id="excelUploadDesc">Klik atau tarik &amp; lepas file Excel/CSV (<code>.xlsx</code> / <code>.csv</code>) di sini</p>
+                <input type="file" id="excelFileInput" accept=".xlsx, .xls, .csv" class="d-none">
+              </div>
+
+              <!-- Step 3: Confirmation Panel (Simpan / Cancel) -->
+              <div id="studentImportConfirmBox" class="alert alert-success border border-2 border-success shadow-sm p-3 mb-0 d-none">
+                <div class="d-flex align-items-start gap-2 mb-2">
+                  <i class="bi bi-check2-circle text-success fs-4 lh-1"></i>
+                  <div>
+                    <div class="fw-bold text-dark small" id="studentImportConfirmTitle">Konfirmasi Impor Data Siswa</div>
+                    <div class="text-secondary fs-7 mt-1" id="studentImportConfirmSummary">File siap disimpan ke daftar di panel sebelah kanan.</div>
+                  </div>
+                </div>
+                <div class="d-flex gap-2 mt-2">
+                  <button id="btnConfirmStudentImport" type="button" class="btn btn-success btn-sm flex-fill fw-bold py-2">
+                    <i class="bi bi-check-lg me-1"></i> Simpan Data
+                  </button>
+                  <button id="btnCancelStudentImport" type="button" class="btn btn-outline-danger btn-sm flex-fill fw-bold py-2">
+                    <i class="bi bi-x-lg me-1"></i> Cancel
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right Column: Results Table for Students -->
           <div class="col-lg-7" id="studentTablePanel">
             <div class="card card-custom p-4 bg-white">
               <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
@@ -1131,7 +1190,7 @@
                   </thead>
                   <tbody id="studentTableBody">
                     <tr>
-                      <td colspan="6" class="text-center text-muted py-4">Belum ada data siswa diimpor. Silakan unduh template, isi data, dan unggah file Excel di sebelah kanan.</td>
+                      <td colspan="6" class="text-center text-muted py-4">Belum ada data siswa diimpor. Silakan unduh template, isi data, dan unggah file Excel di sebelah kiri.</td>
                     </tr>
                   </tbody>
                 </table>
@@ -1155,65 +1214,6 @@
                 <li><strong>Bebas Format:</strong> Kata sandi boleh menggunakan <strong>angka</strong>, <strong>huruf</strong>, atau <strong>gabungan keduanya</strong> (cth: <code>2027</code>, <code>siswa</code>, <code>MTs7A</code>, <code>guru2026</code>).</li>
                 <li><strong>Sandi Otomatis (jika kolom sandi dikosongkan):</strong> Kelas VII = <code>2027</code>, Kelas VIII = <code>2026</code>, Kelas IX = <code>2025</code>.</li>
               </ul>
-            </div>
-          </div>
-
-          <!-- Right Column: Unduh Template & Unggah Excel Siswa -->
-          <div class="col-lg-5">
-            <div class="card card-custom p-4 bg-white">
-              <div class="d-flex align-items-center gap-2 mb-2">
-                <i class="bi bi-file-earmark-excel-fill text-success fs-3"></i>
-                <h5 class="fw-bold mb-0 text-dark">Unggah Template Excel Siswa</h5>
-              </div>
-              <p class="text-muted small mb-3">1 File Excel (<code>.xlsx</code> / <code>.csv</code>) berisi: <strong>No</strong>, <strong>Nama Siswa</strong>, <strong>Jenjang Kelas</strong>, <strong>Kata Sandi</strong>, <strong>Email Akun Bersama</strong> (Opsional), dan <strong>Sandi Akun Bersama</strong> (Opsional).</p>
-
-              <!-- Alur Impor Sederhana -->
-              <div class="bg-light border rounded-3 p-2 mb-3 small">
-                <div class="d-flex flex-wrap align-items-center gap-1 fw-semibold text-dark fs-8">
-                  <span class="badge bg-success-subtle text-success-emphasis">1. Unduh Template</span>
-                  <i class="bi bi-arrow-right text-muted"></i>
-                  <span class="badge bg-primary-subtle text-primary-emphasis">2. Isi &amp; Unggah Kembali</span>
-                  <i class="bi bi-arrow-right text-muted"></i>
-                  <span class="badge bg-warning-subtle text-warning-emphasis">3. Konfirmasi Simpan / Cancel</span>
-                  <i class="bi bi-arrow-right text-muted"></i>
-                  <span class="badge bg-dark-subtle text-dark">4. Muncul di Panel Kiri</span>
-                </div>
-              </div>
-
-              <!-- Step 1: Download Template Button -->
-              <div class="d-flex justify-content-between align-items-center mb-3 p-2 border rounded-3 bg-success-subtle bg-opacity-25">
-                <span class="fw-bold text-dark small"><i class="bi bi-1-circle-fill text-success me-1"></i>Unduh Template:</span>
-                <button id="btnDownloadStudentTemplate" type="button" class="btn btn-success btn-sm fw-bold shadow-sm" onclick="downloadStudentTemplateExcel()">
-                  <i class="bi bi-file-earmark-arrow-down-fill me-1"></i> Unduh Template Siswa (.xlsx)
-                </button>
-              </div>
-
-              <!-- Step 2: Upload Dropzone for Excel -->
-              <div id="excelStudentDropZone" class="upload-excel-box mb-3" onclick="document.getElementById('excelFileInput').click()">
-                <i class="bi bi-cloud-arrow-up-fill text-success fs-1"></i>
-                <h6 class="fw-bold text-dark mt-2 mb-1" id="excelUploadTitle">2. Pilih / Tarik File Template yang Sudah Diisi</h6>
-                <p class="text-muted fs-7 mb-0" id="excelUploadDesc">Klik atau tarik &amp; lepas file Excel/CSV (<code>.xlsx</code> / <code>.csv</code>) di sini</p>
-                <input type="file" id="excelFileInput" accept=".xlsx, .xls, .csv" class="d-none">
-              </div>
-
-              <!-- Step 3: Confirmation Panel (Simpan / Cancel) -->
-              <div id="studentImportConfirmBox" class="alert alert-success border border-2 border-success shadow-sm p-3 mb-0 d-none">
-                <div class="d-flex align-items-start gap-2 mb-2">
-                  <i class="bi bi-check2-circle text-success fs-4 lh-1"></i>
-                  <div>
-                    <div class="fw-bold text-dark small" id="studentImportConfirmTitle">Konfirmasi Impor Data Siswa</div>
-                    <div class="text-secondary fs-7 mt-1" id="studentImportConfirmSummary">File siap disimpan ke daftar di panel sebelah kiri.</div>
-                  </div>
-                </div>
-                <div class="d-flex gap-2 mt-2">
-                  <button id="btnConfirmStudentImport" type="button" class="btn btn-success btn-sm flex-fill fw-bold py-2">
-                    <i class="bi bi-check-lg me-1"></i> Simpan Data
-                  </button>
-                  <button id="btnCancelStudentImport" type="button" class="btn btn-outline-danger btn-sm flex-fill fw-bold py-2">
-                    <i class="bi bi-x-lg me-1"></i> Cancel
-                  </button>
-                </div>
-              </div>
             </div>
           </div>
 
@@ -1303,7 +1303,66 @@
       <div class="tab-pane fade" id="teachersImportSection" role="tabpanel">
         <div class="row g-4">
 
-          <!-- Left Column: Results Table for Teachers -->
+          <!-- Left Column: Unduh Template & Unggah Excel Guru -->
+          <div class="col-lg-5">
+            <div class="card card-custom p-4 bg-white border border-info border-2">
+              <div class="d-flex align-items-center gap-2 mb-2">
+                <i class="bi bi-person-badge-fill text-info fs-3"></i>
+                <h5 class="fw-bold mb-0 text-dark">Unggah Template Excel Guru</h5>
+              </div>
+              <p class="text-muted small mb-2">1 File Excel (<code>.xlsx</code> / <code>.csv</code>) sekaligus membuat kartu login &amp; akses <strong>Multi-Guru Cloud</strong>: <strong>No</strong>, <strong>Nama Guru</strong>, <strong>Mata Pelajaran</strong>, <strong>Username Login</strong>, <strong>Kata Sandi</strong>, dan <strong>Email Gmail Pribadi</strong>.</p>
+
+              <!-- Alur Impor Sederhana -->
+              <div class="bg-light border rounded-3 p-2 mb-3 small">
+                <div class="d-flex flex-wrap align-items-center gap-1 fw-semibold text-dark fs-8">
+                  <span class="badge bg-info-subtle text-info-emphasis">1. Unduh Template</span>
+                  <i class="bi bi-arrow-right text-muted"></i>
+                  <span class="badge bg-primary-subtle text-primary-emphasis">2. Isi &amp; Unggah Kembali</span>
+                  <i class="bi bi-arrow-right text-muted"></i>
+                  <span class="badge bg-warning-subtle text-warning-emphasis">3. Konfirmasi Simpan / Cancel</span>
+                  <i class="bi bi-arrow-right text-muted"></i>
+                  <span class="badge bg-dark-subtle text-dark">4. Muncul di Panel Kanan</span>
+                </div>
+              </div>
+
+              <!-- Step 1: Download Template Button -->
+              <div class="d-flex justify-content-between align-items-center mb-3 p-2 border rounded-3 bg-info-subtle bg-opacity-25">
+                <span class="fw-bold text-dark small"><i class="bi bi-1-circle-fill text-info me-1"></i>Unduh Template:</span>
+                <button id="btnDownloadTeacherTemplate" type="button" class="btn btn-info text-white btn-sm fw-bold shadow-sm" onclick="downloadTeacherTemplateExcel()">
+                  <i class="bi bi-file-earmark-person-fill me-1"></i> Unduh Template Guru (.xlsx)
+                </button>
+              </div>
+
+              <!-- Step 2: Upload Dropzone for Teacher Excel -->
+              <div id="excelTeacherDropZone" class="upload-excel-box mb-3 border-info" style="background-color: #f0f9ff; border-color: #0ea5e9;" onclick="document.getElementById('excelTeacherFileInput').click()">
+                <i class="bi bi-cloud-arrow-up-fill text-info fs-1"></i>
+                <h6 class="fw-bold text-dark mt-2 mb-1" id="excelTeacherUploadTitle">2. Pilih / Tarik File Template Guru yang Sudah Diisi</h6>
+                <p class="text-muted fs-7 mb-0" id="excelTeacherUploadDesc">Klik atau tarik &amp; lepas file Excel/CSV Guru (<code>.xlsx</code> / <code>.csv</code>) di sini</p>
+                <input type="file" id="excelTeacherFileInput" accept=".xlsx, .xls, .csv" class="d-none">
+              </div>
+
+              <!-- Step 3: Confirmation Panel (Simpan / Cancel) -->
+              <div id="teacherImportConfirmBox" class="alert alert-info border border-2 border-info shadow-sm p-3 mb-0 d-none">
+                <div class="d-flex align-items-start gap-2 mb-2">
+                  <i class="bi bi-check2-circle text-info fs-4 lh-1"></i>
+                  <div>
+                    <div class="fw-bold text-dark small" id="teacherImportConfirmTitle">Konfirmasi Impor Data Guru</div>
+                    <div class="text-secondary fs-7 mt-1" id="teacherImportConfirmSummary">File siap disimpan ke daftar di panel sebelah kanan.</div>
+                  </div>
+                </div>
+                <div class="d-flex gap-2 mt-2">
+                  <button id="btnConfirmTeacherImport" type="button" class="btn btn-info text-white btn-sm flex-fill fw-bold py-2">
+                    <i class="bi bi-check-lg me-1"></i> Simpan Data
+                  </button>
+                  <button id="btnCancelTeacherImport" type="button" class="btn btn-outline-danger btn-sm flex-fill fw-bold py-2">
+                    <i class="bi bi-x-lg me-1"></i> Cancel
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right Column: Results Table for Teachers -->
           <div class="col-lg-7" id="teacherTablePanel">
             <div class="card card-custom p-4 bg-white">
               <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
@@ -1334,7 +1393,7 @@
                   </thead>
                   <tbody id="teacherTableBody">
                     <tr>
-                      <td colspan="7" class="text-center text-muted py-4">Belum ada data guru diimpor. Silakan unduh template, isi data, dan unggah file Excel Guru di sebelah kanan.</td>
+                      <td colspan="7" class="text-center text-muted py-4">Belum ada data guru diimpor. Silakan unduh template, isi data, dan unggah file Excel Guru di sebelah kiri.</td>
                     </tr>
                   </tbody>
                 </table>
@@ -1360,65 +1419,6 @@
                 <li><strong>Rekap Nilai File Excel (<code>.xlsx</code>):</strong> Tidak perlu membuat link Google Spreadsheet. Guru dapat langsung mengunduh file Excel rekap nilai siswa dari tab <strong>Kelola LMS &amp; Tugas</strong> atau tombol <strong>Unduh Rekap Nilai (.xlsx)</strong> di halaman Guru.</li>
                 <li class="mt-1 text-info font-weight-bold">Akun guru ditandai dengan role <code>TEACHER</code> dan kelas <code>Mapel: [Mata Pelajaran]</code>. Guru memiliki akses penuh membaca buku pelajaran untuk seluruh kelas (VII, VIII, IX).</li>
               </ul>
-            </div>
-          </div>
-
-          <!-- Right Column: Unduh Template & Unggah Excel Guru -->
-          <div class="col-lg-5">
-            <div class="card card-custom p-4 bg-white border border-info border-2">
-              <div class="d-flex align-items-center gap-2 mb-2">
-                <i class="bi bi-person-badge-fill text-info fs-3"></i>
-                <h5 class="fw-bold mb-0 text-dark">Unggah Template Excel Guru</h5>
-              </div>
-              <p class="text-muted small mb-2">1 File Excel (<code>.xlsx</code> / <code>.csv</code>) sekaligus membuat kartu login &amp; akses <strong>Multi-Guru Cloud</strong>: <strong>No</strong>, <strong>Nama Guru</strong>, <strong>Mata Pelajaran</strong>, <strong>Username Login</strong>, <strong>Kata Sandi</strong>, dan <strong>Email Gmail Pribadi</strong>.</p>
-
-              <!-- Alur Impor Sederhana -->
-              <div class="bg-light border rounded-3 p-2 mb-3 small">
-                <div class="d-flex flex-wrap align-items-center gap-1 fw-semibold text-dark fs-8">
-                  <span class="badge bg-info-subtle text-info-emphasis">1. Unduh Template</span>
-                  <i class="bi bi-arrow-right text-muted"></i>
-                  <span class="badge bg-primary-subtle text-primary-emphasis">2. Isi &amp; Unggah Kembali</span>
-                  <i class="bi bi-arrow-right text-muted"></i>
-                  <span class="badge bg-warning-subtle text-warning-emphasis">3. Konfirmasi Simpan / Cancel</span>
-                  <i class="bi bi-arrow-right text-muted"></i>
-                  <span class="badge bg-dark-subtle text-dark">4. Muncul di Panel Kiri</span>
-                </div>
-              </div>
-
-              <!-- Step 1: Download Template Button -->
-              <div class="d-flex justify-content-between align-items-center mb-3 p-2 border rounded-3 bg-info-subtle bg-opacity-25">
-                <span class="fw-bold text-dark small"><i class="bi bi-1-circle-fill text-info me-1"></i>Unduh Template:</span>
-                <button id="btnDownloadTeacherTemplate" type="button" class="btn btn-info text-white btn-sm fw-bold shadow-sm" onclick="downloadTeacherTemplateExcel()">
-                  <i class="bi bi-file-earmark-person-fill me-1"></i> Unduh Template Guru (.xlsx)
-                </button>
-              </div>
-
-              <!-- Step 2: Upload Dropzone for Teacher Excel -->
-              <div id="excelTeacherDropZone" class="upload-excel-box mb-3 border-info" style="background-color: #f0f9ff; border-color: #0ea5e9;" onclick="document.getElementById('excelTeacherFileInput').click()">
-                <i class="bi bi-cloud-arrow-up-fill text-info fs-1"></i>
-                <h6 class="fw-bold text-dark mt-2 mb-1" id="excelTeacherUploadTitle">2. Pilih / Tarik File Template Guru yang Sudah Diisi</h6>
-                <p class="text-muted fs-7 mb-0" id="excelTeacherUploadDesc">Klik atau tarik &amp; lepas file Excel/CSV Guru (<code>.xlsx</code> / <code>.csv</code>) di sini</p>
-                <input type="file" id="excelTeacherFileInput" accept=".xlsx, .xls, .csv" class="d-none">
-              </div>
-
-              <!-- Step 3: Confirmation Panel (Simpan / Cancel) -->
-              <div id="teacherImportConfirmBox" class="alert alert-info border border-2 border-info shadow-sm p-3 mb-0 d-none">
-                <div class="d-flex align-items-start gap-2 mb-2">
-                  <i class="bi bi-check2-circle text-info fs-4 lh-1"></i>
-                  <div>
-                    <div class="fw-bold text-dark small" id="teacherImportConfirmTitle">Konfirmasi Impor Data Guru</div>
-                    <div class="text-secondary fs-7 mt-1" id="teacherImportConfirmSummary">File siap disimpan ke daftar di panel sebelah kiri.</div>
-                  </div>
-                </div>
-                <div class="d-flex gap-2 mt-2">
-                  <button id="btnConfirmTeacherImport" type="button" class="btn btn-info text-white btn-sm flex-fill fw-bold py-2">
-                    <i class="bi bi-check-lg me-1"></i> Simpan Data
-                  </button>
-                  <button id="btnCancelTeacherImport" type="button" class="btn btn-outline-danger btn-sm flex-fill fw-bold py-2">
-                    <i class="bi bi-x-lg me-1"></i> Cancel
-                  </button>
-                </div>
-              </div>
             </div>
           </div>
 
@@ -4167,7 +4167,7 @@
       if (bookTableBody) {
         bookTableBody.innerHTML = '';
         if (catalog.length === 0) {
-          bookTableBody.innerHTML = `<tr><td colspan="5" class="text-center text-muted py-4">Belum ada bahan ajar / buku dalam daftar. Silakan tambahkan 1 buku atau unggah file Template Excel di sebelah kanan.</td></tr>`;
+          bookTableBody.innerHTML = `<tr><td colspan="5" class="text-center text-muted py-4">Belum ada bahan ajar / buku dalam daftar. Silakan tambahkan 1 buku atau unggah file Template Excel di sebelah kiri.</td></tr>`;
         } else {
           catalog.forEach((book, index) => {
             const isVid = isVideoCatalogItem(book);
@@ -4255,7 +4255,7 @@
 
       videoTableBody.innerHTML = '';
       if (videoCatalog.length === 0) {
-        videoTableBody.innerHTML = `<tr><td colspan="5" class="text-center text-muted py-4">Belum ada video tersimpan. Silakan tambahkan 1 video atau unggah file Template Excel di sebelah kanan.</td></tr>`;
+        videoTableBody.innerHTML = `<tr><td colspan="5" class="text-center text-muted py-4">Belum ada video tersimpan. Silakan tambahkan 1 video atau unggah file Template Excel di sebelah kiri.</td></tr>`;
       } else {
         videoCatalog.forEach((vid, index) => {
           const tr = document.createElement('tr');
@@ -4699,7 +4699,7 @@
         document.getElementById('singleBookUrl').value = '';
         const panel = document.getElementById('bookTablePanel');
         if (panel) panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-        alert('✅ Bahan ajar berhasil ditambahkan dan langsung muncul di panel sebelah kiri!');
+        alert('✅ Bahan ajar berhasil ditambahkan dan langsung muncul di panel sebelah kanan!');
       });
     }
 
@@ -4770,7 +4770,7 @@
       const summaryEl = document.getElementById('bookImportConfirmSummary');
       if (titleEl) titleEl.textContent = `Siap Menyimpan ${parsedItems.length} Bahan Ajar`;
       if (summaryEl) {
-        summaryEl.innerHTML = `File: <strong>${escapeStudentHtml(fileName)}</strong><br>Terdeteksi <strong>${parsedItems.length} bahan ajar / buku</strong>.<br><span class="text-muted">Klik <strong>Simpan Data</strong> agar langsung muncul di panel sebelah kiri.</span>`;
+        summaryEl.innerHTML = `File: <strong>${escapeStudentHtml(fileName)}</strong><br>Terdeteksi <strong>${parsedItems.length} bahan ajar / buku</strong>.<br><span class="text-muted">Klik <strong>Simpan Data</strong> agar langsung muncul di panel sebelah kanan.</span>`;
       }
       if (box) {
         box.classList.remove('d-none');
@@ -4791,10 +4791,10 @@
       const titleEl = document.getElementById('excelBookUploadTitle');
       const descEl = document.getElementById('excelBookUploadDesc');
       if (titleEl) titleEl.textContent = `✅ Tersimpan: ${fileName}`;
-      if (descEl) descEl.textContent = `Berhasil menyimpan ${items.length} bahan ajar ke panel kiri (Total: ${catalog.length}).`;
+      if (descEl) descEl.textContent = `Berhasil menyimpan ${items.length} bahan ajar ke panel kanan (Total: ${catalog.length}).`;
       const panel = document.getElementById('bookTablePanel');
       if (panel) panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-      alert(`✅ Berhasil menyimpan ${items.length} bahan ajar dari "${fileName}" ke panel sebelah kiri!`);
+      alert(`✅ Berhasil menyimpan ${items.length} bahan ajar dari "${fileName}" ke panel sebelah kanan!`);
     }
 
     function cancelBookImport() {
@@ -5091,7 +5091,7 @@
         document.getElementById('singleVideoUrl').value = '';
         const panel = document.getElementById('videoTablePanel');
         if (panel) panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-        alert('✅ Video berhasil ditambahkan dan langsung muncul di panel sebelah kiri!');
+        alert('✅ Video berhasil ditambahkan dan langsung muncul di panel sebelah kanan!');
       });
     }
 
@@ -5112,7 +5112,7 @@
       const summaryEl = document.getElementById('videoImportConfirmSummary');
       if (titleEl) titleEl.textContent = `Siap Menyimpan ${parsedVideos.length} Video Pembelajaran`;
       if (summaryEl) {
-        summaryEl.innerHTML = `File: <strong>${escapeStudentHtml(fileName)}</strong><br>Terdeteksi <strong>${parsedVideos.length} video pembelajaran</strong>.<br><span class="text-muted">Klik <strong>Simpan Data</strong> agar langsung muncul di panel sebelah kiri.</span>`;
+        summaryEl.innerHTML = `File: <strong>${escapeStudentHtml(fileName)}</strong><br>Terdeteksi <strong>${parsedVideos.length} video pembelajaran</strong>.<br><span class="text-muted">Klik <strong>Simpan Data</strong> agar langsung muncul di panel sebelah kanan.</span>`;
       }
       if (box) {
         box.classList.remove('d-none');
@@ -5133,10 +5133,10 @@
       const titleEl = document.getElementById('excelVideoUploadTitle');
       const descEl = document.getElementById('excelVideoUploadDesc');
       if (titleEl) titleEl.textContent = `✅ Tersimpan: ${fileName}`;
-      if (descEl) descEl.textContent = `Berhasil menyimpan ${items.length} video ke panel kiri (Total: ${videoCatalog.length}).`;
+      if (descEl) descEl.textContent = `Berhasil menyimpan ${items.length} video ke panel kanan (Total: ${videoCatalog.length}).`;
       const panel = document.getElementById('videoTablePanel');
       if (panel) panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-      alert(`✅ Berhasil menyimpan ${items.length} video dari "${fileName}" ke panel sebelah kiri!`);
+      alert(`✅ Berhasil menyimpan ${items.length} video dari "${fileName}" ke panel sebelah kanan!`);
     }
 
     function cancelVideoImport() {
@@ -5792,7 +5792,7 @@
       studentTableBody.innerHTML = '';
 
       if (importedStudents.length === 0) {
-        studentTableBody.innerHTML = `<tr><td colspan="6" class="text-center text-muted py-4">Belum ada data siswa diimpor. Silakan unduh template, isi data, dan unggah file Excel di sebelah kanan.</td></tr>`;
+        studentTableBody.innerHTML = `<tr><td colspan="6" class="text-center text-muted py-4">Belum ada data siswa diimpor. Silakan unduh template, isi data, dan unggah file Excel di sebelah kiri.</td></tr>`;
         return;
       }
 
@@ -5945,7 +5945,7 @@
       if (titleEl) titleEl.textContent = `Siap Menyimpan ${preview.count} Data Siswa`;
       if (summaryEl) {
         const sharedText = preview.sharedEmailCount > 0 ? `<br><span class="text-primary fw-semibold"><i class="bi bi-people-fill me-1"></i>${preview.sharedEmailCount} Akun Bersama kelas ikut tersinkron ke Cloud.</span>` : '';
-        summaryEl.innerHTML = `Sumber: <strong>${escapeStudentHtml(sourceLabel)}</strong><br>Rincian: Kelas VII (${preview.vii}), Kelas VIII (${preview.viii}), Kelas IX (${preview.ix}).${sharedText}<br><span class="text-muted">Klik <strong>Simpan Data</strong> agar langsung muncul di panel sebelah kiri.</span>`;
+        summaryEl.innerHTML = `Sumber: <strong>${escapeStudentHtml(sourceLabel)}</strong><br>Rincian: Kelas VII (${preview.vii}), Kelas VIII (${preview.viii}), Kelas IX (${preview.ix}).${sharedText}<br><span class="text-muted">Klik <strong>Simpan Data</strong> agar langsung muncul di panel sebelah kanan.</span>`;
       }
       if (box) {
         box.classList.remove('d-none');
@@ -5973,7 +5973,7 @@
       const titleEl = document.getElementById('excelUploadTitle');
       const descEl = document.getElementById('excelUploadDesc');
       if (titleEl) titleEl.textContent = `✅ Tersimpan: ${sourceLabel}`;
-      if (descEl) descEl.textContent = `Total di panel kiri: ${counts.all} siswa (VII: ${counts.vii}, VIII: ${counts.viii}, IX: ${counts.ix})`;
+      if (descEl) descEl.textContent = `Total di panel kanan: ${counts.all} siswa (VII: ${counts.vii}, VIII: ${counts.viii}, IX: ${counts.ix})`;
 
       const tablePanel = document.getElementById('studentTablePanel');
       if (tablePanel) tablePanel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
@@ -5982,7 +5982,7 @@
         ? `\n• Akun Bersama kelas (${result.classAccountsExtracted.map(c => `${c.gradeClass}: ${c.email}`).join(', ')}) ikut disimpan.`
         : '';
       alert(
-        `✅ Data siswa dari "${sourceLabel}" berhasil disimpan dan muncul di panel sebelah kiri!\n` +
+        `✅ Data siswa dari "${sourceLabel}" berhasil disimpan dan muncul di panel sebelah kanan!\n` +
         `• Siswa baru ditambahkan: ${result.addedCount}\n` +
         (result.updatedCount > 0 ? `• Sandi diperbarui: ${result.updatedCount}\n` : '') +
         (result.skippedCount > 0 ? `• Siswa lama tetap terjaga: ${result.skippedCount}\n` : '') +
@@ -6306,7 +6306,7 @@
       teacherTableBody.innerHTML = '';
 
       if (importedTeachers.length === 0) {
-        teacherTableBody.innerHTML = `<tr><td colspan="7" class="text-center text-muted py-4">Belum ada data guru diimpor. Silakan unduh template, isi data, dan unggah file Excel Guru di sebelah kanan.</td></tr>`;
+        teacherTableBody.innerHTML = `<tr><td colspan="7" class="text-center text-muted py-4">Belum ada data guru diimpor. Silakan unduh template, isi data, dan unggah file Excel Guru di sebelah kiri.</td></tr>`;
         return;
       }
 
@@ -6422,7 +6422,7 @@
       if (titleEl) titleEl.textContent = `Siap Menyimpan ${preview.count} Data Guru`;
       if (summaryEl) {
         const emailNote = preview.emailCount > 0 ? ` (${preview.emailCount} email Multi-Guru)` : '';
-        summaryEl.innerHTML = `Sumber: <strong>${escapeStudentHtml(sourceLabel)}</strong><br>Total terdeteksi: <strong>${preview.count} guru</strong>${emailNote}.<br><span class="text-muted">Klik <strong>Simpan Data</strong> agar langsung muncul di panel sebelah kiri.</span>`;
+        summaryEl.innerHTML = `Sumber: <strong>${escapeStudentHtml(sourceLabel)}</strong><br>Total terdeteksi: <strong>${preview.count} guru</strong>${emailNote}.<br><span class="text-muted">Klik <strong>Simpan Data</strong> agar langsung muncul di panel sebelah kanan.</span>`;
       }
       if (box) {
         box.classList.remove('d-none');
@@ -6449,7 +6449,7 @@
       const titleEl = document.getElementById('excelTeacherUploadTitle');
       const descEl = document.getElementById('excelTeacherUploadDesc');
       if (titleEl) titleEl.textContent = `✅ Tersimpan: ${sourceLabel}`;
-      if (descEl) descEl.textContent = `Berhasil menyimpan ${tRes.totalCount} data guru (${tRes.multiGuruEmailCount} email Multi-Guru) ke panel kiri.`;
+      if (descEl) descEl.textContent = `Berhasil menyimpan ${tRes.totalCount} data guru (${tRes.multiGuruEmailCount} email Multi-Guru) ke panel kanan.`;
 
       const tablePanel = document.getElementById('teacherTablePanel');
       if (tablePanel) tablePanel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
@@ -6457,7 +6457,7 @@
       const emailNote = tRes.multiGuruEmailCount > 0
         ? `\n• ${tRes.multiGuruEmailCount} email Gmail guru otomatis didaftarkan ke Portal Multi-Guru (jika Google Admin terhubung).`
         : '';
-      alert(`✅ Berhasil menyimpan ${tRes.totalCount} akun guru dari "${sourceLabel}" ke panel sebelah kiri!` + emailNote);
+      alert(`✅ Berhasil menyimpan ${tRes.totalCount} akun guru dari "${sourceLabel}" ke panel sebelah kanan!` + emailNote);
     }
 
     function cancelTeacherImport() {
