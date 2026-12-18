@@ -436,6 +436,9 @@ export async function syncCatalogBatchToCloud(items = [], { replaceAll = true, s
       : (isSuper ? sanitizeDocId(`cat_${title}`, "cat") : sanitizeDocId(`cat_${uidPrefix}_${title}`, "cat"));
     const id = rawId;
     activeIds.add(id);
+    if (!isSuper) {
+      activeIds.add(sanitizeDocId(`cat_${uidPrefix}_${id}`, "cat"));
+    }
     const parsedPages = parseInt(item.pageCount, 10);
     const safePages = Number.isFinite(parsedPages) && parsedPages >= 0 && parsedPages <= 5000 ? parsedPages : undefined;
 
@@ -487,12 +490,25 @@ export async function syncCatalogBatchToCloud(items = [], { replaceAll = true, s
     try {
       let targetId = entry.id;
       let ref = doc(db, "catalog", targetId);
-      let snap = await getDoc(ref);
-      if (snap.exists()) {
+      let snap = null;
+      try {
+        snap = await getDoc(ref);
+      } catch (readErr) {
+        if (!isSuper) {
+          targetId = sanitizeDocId(`cat_${uidPrefix}_${entry.id}`, "cat");
+          ref = doc(db, "catalog", targetId);
+          snap = await getDoc(ref);
+        } else {
+          throw readErr;
+        }
+      }
+      if (snap && snap.exists()) {
         const existingData = snap.data() || {};
         const existingTchUser = String(existingData.teacherUsername || "").trim().toLowerCase();
         const differentTeacher = !isSuper && (
-          (existingData.userId && existingData.userId !== user.uid) ||
+          !existingData.userId ||
+          existingData.userId !== user.uid ||
+          !existingData.createdAt ||
           (cleanTchUserLower && existingTchUser && existingTchUser !== cleanTchUserLower)
         );
         if (differentTeacher) {
@@ -501,7 +517,7 @@ export async function syncCatalogBatchToCloud(items = [], { replaceAll = true, s
           snap = await getDoc(ref);
         }
       }
-      if (snap.exists()) {
+      if (snap && snap.exists()) {
         const existingData = snap.data() || {};
         if (existingData.userId && existingData.createdAt) {
           await updateDoc(ref, entry.payloadBase);
