@@ -989,7 +989,7 @@ export async function submitStudentAssignment({
   const cleanAssignmentId = sanitizeDocId(assignmentId, "task");
   const cleanTeacherUid = String(teacherUid || "").trim().slice(0, 128) || undefined;
   const cleanTeacherUsername = String(teacherUsername || "").trim().slice(0, 120) || undefined;
-  const cleanUrl = String(attachmentUrl || "").trim().slice(0, 2000);
+  const cleanUrl = String(attachmentUrl || "").trim().slice(0, 500000);
   if (!cleanUrl) throw new Error("Tautan file/foto/YouTube jawaban wajib diisi.");
 
   const validTypes = ["FILE", "IMAGE", "YOUTUBE", "LINK"];

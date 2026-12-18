@@ -145,7 +145,7 @@ service cloud.firestore {
              data.studentName is string && data.studentName.size() >= 1 && data.studentName.size() <= 120 &&
              data.gradeClass is string && data.gradeClass.size() >= 1 && data.gradeClass.size() <= 60 &&
              data.submissionType in ['FILE', 'IMAGE', 'YOUTUBE', 'LINK', 'QUIZ'] &&
-             data.attachmentUrl is string && data.attachmentUrl.size() >= 1 && data.attachmentUrl.size() <= 2000 &&
+             data.attachmentUrl is string && data.attachmentUrl.size() >= 1 && data.attachmentUrl.size() <= 500000 &&
              (!('note' in data) || (data.note is string && data.note.size() <= 2000)) &&
              data.status in ['SUBMITTED', 'GRADED'] &&
              (!('score' in data) || (data.score is int && data.score >= 0 && data.score <= 100)) &&

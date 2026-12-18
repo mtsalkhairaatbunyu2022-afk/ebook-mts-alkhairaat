@@ -1541,42 +1541,82 @@
               <strong id="lmsSubmitTaskLabel" class="text-dark">Judul Tugas</strong>
             </div>
             <div class="mb-2">
-              <label class="form-label fs-8 fw-bold">Jenis Jawaban / Pengumpulan *</label>
-              <select id="lmsSubmitType" class="form-select form-select-sm">
-                <option value="IMAGE">Foto Tugas / Buku (Unggah Langsung dari HP/Laptop)</option>
-                <option value="FILE">File Dokumen PDF / Word</option>
-                <option value="TEXT">Ketik Jawaban Teks Langsung (Tanpa Link)</option>
-                <option value="YOUTUBE">Video Presentasi YouTube</option>
-                <option value="LINK">Tautan Google Drive / Website Lain</option>
+              <label class="form-label fs-8 fw-bold">Pilih Cara Pengumpulan Tugas *</label>
+              <select id="lmsSubmitType" class="form-select form-select-sm fw-semibold" onchange="updateLmsSubmitTypeUi()">
+                <option value="IMAGE">📷 Foto Lembar Jawaban dari HP (Otomatis Kompres &amp; Cepat)</option>
+                <option value="TEXT">✍️ Ketik Jawaban / Esai Langsung (Tanpa Foto / File)</option>
+                <option value="LINK">🔗 Tautan Google Drive / Berkas Lain</option>
+                <option value="YOUTUBE">🎬 Video Presentasi YouTube</option>
               </select>
             </div>
 
-            <!-- Helper Box for Students who don't know Google Drive -->
-            <div id="lmsUploadHelperBox" class="p-2 mb-2 bg-success-subtle bg-opacity-10 border border-success-subtle rounded-2">
-              <label class="form-label fs-9 fw-bold text-success mb-1">
-                <i class="bi bi-camera-fill me-1"></i> Pilih Foto atau Berkas dari Perangkat Anda (Tanpa Google Drive):
+            <!-- Upload Photo Section with Auto Compression -->
+            <div id="lmsUploadHelperBox" class="p-3 mb-3 bg-light border border-success-subtle rounded-3">
+              <label class="form-label fs-8 fw-bold text-success mb-1">
+                <i class="bi bi-camera-fill me-1"></i> Foto Lembar Jawaban (Kamera / Galeri HP):
               </label>
-              <input type="file" id="lmsLocalFileInput" accept="image/*,application/pdf" class="form-control form-control-sm bg-white">
-              <small class="text-muted d-block mt-1" style="font-size: 11px;">Atau tempel tautan di bawah jika Anda menggunakan link Google Drive / YouTube.</small>
+              <input type="file" id="lmsLocalFileInput" accept="image/*" capture="environment" class="form-control form-control-sm bg-white mb-2">
+              
+              <!-- Kompresi progress & status -->
+              <div id="lmsCompressStatus" class="alert alert-info py-2 px-3 small d-none mb-2">
+                <div class="d-flex align-items-center gap-2">
+                  <span class="spinner-border spinner-border-sm text-primary flex-shrink-0" id="lmsCompressSpinner" role="status"></span>
+                  <span id="lmsCompressStatusText">Sedang mengompres foto...</span>
+                </div>
+              </div>
+
+              <!-- Preview thumbnail -->
+              <div id="lmsImagePreviewBox" class="text-center p-2 bg-white border rounded-3 d-none mb-2">
+                <img id="lmsImagePreviewImg" src="" alt="Pratinjau Tugas Siswa" class="img-fluid rounded border shadow-sm mb-1" style="max-height: 200px; object-fit: contain;">
+                <div class="d-flex justify-content-between align-items-center text-muted fs-9 px-1">
+                  <span id="lmsImagePreviewDimensions">-</span>
+                  <span id="lmsImagePreviewSize" class="badge bg-success-subtle text-success fw-bold">-</span>
+                </div>
+              </div>
+
+              <div class="small text-muted" style="font-size: 11px;">
+                <i class="bi bi-magic text-success me-1"></i> <strong>Otomatis Diperkecil:</strong> Foto kamera otomatis dikompres ke ukuran sangat ringan (±80–180 KB) agar cepat terkirim ke guru tanpa boros kuota dan <strong>tanpa butuh Google Drive</strong>.
+              </div>
             </div>
 
-            <div class="mb-2">
-              <label class="form-label fs-8 fw-bold">Tautan Berkas / Gambar / Teks Jawaban *</label>
-              <input id="lmsSubmitUrl" type="text" class="form-control form-control-sm" placeholder="Otomatis terisi saat Anda memilih file di atas, atau ketik teks/link..." required>
+            <div class="mb-2 d-none" id="lmsUrlInputWrap">
+              <label class="form-label fs-8 fw-bold" id="lmsUrlInputLabel">Tautan Berkas / Video *</label>
+              <input id="lmsSubmitUrl" type="text" class="form-control form-control-sm" placeholder="https://drive.google.com/... atau https://youtu.be/...">
             </div>
             <div class="mb-2">
-              <label class="form-label fs-8 fw-bold">Catatan / Jawaban Lengkap untuk Guru (Opsional)</label>
-              <textarea id="lmsSubmitNote" rows="2" class="form-control form-control-sm" placeholder="Tuliskan jawaban atau keterangan di sini jika foto kurang jelas..."></textarea>
+              <label class="form-label fs-8 fw-bold" id="lmsNoteInputLabel">Catatan Tambahan untuk Guru (Opsional)</label>
+              <textarea id="lmsSubmitNote" rows="2" class="form-control form-control-sm" placeholder="Tuliskan jawaban atau keterangan di sini jika ada tambahan..."></textarea>
             </div>
             <div id="lmsSubmitFormError" class="alert alert-danger py-2 small d-none mb-0"></div>
           </div>
           <div class="modal-footer border-0 pt-0">
             <button type="button" class="btn btn-light btn-sm fw-bold" data-bs-dismiss="modal">Batal</button>
             <button id="btnConfirmLmsSubmit" type="submit" class="btn btn-primary btn-sm fw-bold px-3">
-              <i class="bi bi-cloud-arrow-up me-1"></i> Kirim Tugas
+              <i class="bi bi-cloud-arrow-up-fill me-1"></i> Kirim Tugas ke Guru
             </button>
           </div>
         </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Pratinjau Foto Tugas Siswa (Sisi Siswa) -->
+  <div class="modal fade" id="studentImagePreviewModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden">
+        <div class="modal-header bg-dark text-white py-2 px-3">
+          <div>
+            <h6 class="modal-title fw-bold mb-0" id="studentPreviewModalTitle">Foto Tugas Terkirim</h6>
+            <small class="text-white-50" id="studentPreviewModalSubtitle">MTs Al-Khairaat Bunyu</small>
+          </div>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Tutup"></button>
+        </div>
+        <div class="modal-body p-2 text-center bg-light" style="max-height: 70vh; overflow: auto;">
+          <img id="studentPreviewModalImg" src="" alt="Foto Tugas" class="img-fluid rounded border shadow-sm" style="max-width: 100%;">
+        </div>
+        <div class="modal-footer py-1 px-3 bg-light">
+          <button type="button" class="btn btn-secondary btn-sm fw-bold px-3" data-bs-dismiss="modal">Tutup</button>
+        </div>
       </div>
     </div>
   </div>
@@ -1691,7 +1731,7 @@
     const LS_UPDATE_COMPLETED_KEY = "app_update_completed_notice";
     const LS_ACKED_VERSION_KEY = "app_acked_version_key";
     const LS_ACKED_CONTENT_SIG_KEY = "app_acked_content_sig";
-    const APP_LOCAL_VERSION = "2.2.17";
+    const APP_LOCAL_VERSION = "2.2.18";
     let userTriggeredAppUpdate = false;
 
     function showAppUpdateSuccessBanner(versionName) {
@@ -5148,10 +5188,25 @@
               activeSubmitTeacherUsername = assignment.teacherUsername || '';
               document.getElementById('lmsSubmitAssignmentTitle').value = assignment.title;
               document.getElementById('lmsSubmitTaskLabel').textContent = `${assignment.title} (${assignment.subject})`;
-              document.getElementById('lmsSubmitType').value = existing ? existing.submissionType : 'FILE';
-              document.getElementById('lmsSubmitUrl').value = existing ? existing.attachmentUrl : '';
+              document.getElementById('lmsSubmitType').value = existing ? (existing.submissionType || 'IMAGE') : 'IMAGE';
+              document.getElementById('lmsSubmitUrl').value = existing ? (existing.attachmentUrl || '') : '';
               document.getElementById('lmsSubmitNote').value = existing && existing.note ? existing.note : '';
               document.getElementById('lmsSubmitFormError').classList.add('d-none');
+
+              const localFileInput = document.getElementById('lmsLocalFileInput');
+              if (localFileInput) localFileInput.value = '';
+              const compressStatus = document.getElementById('lmsCompressStatus');
+              if (compressStatus) compressStatus.classList.add('d-none');
+              const previewBox = document.getElementById('lmsImagePreviewBox');
+              const previewImg = document.getElementById('lmsImagePreviewImg');
+              if (existing && (existing.submissionType === 'IMAGE' || (existing.attachmentUrl && existing.attachmentUrl.startsWith('data:image/')))) {
+                if (previewImg) previewImg.src = existing.attachmentUrl;
+                if (previewBox) previewBox.classList.remove('d-none');
+              } else {
+                if (previewBox) previewBox.classList.add('d-none');
+                if (previewImg) previewImg.src = '';
+              }
+              updateLmsSubmitTypeUi();
 
               if (!lmsSubmitModalInstance) {
                 lmsSubmitModalInstance = new bootstrap.Modal(document.getElementById('lmsSubmitModal'));
@@ -5194,6 +5249,13 @@
                     <span class="badge bg-info-subtle text-info-emphasis border border-info-subtle align-self-start py-2 px-3">
                       <i class="bi bi-ui-checks-grid me-1"></i> Kuis Interaktif Selesai
                     </span>
+                  ` : (String(s.submissionType || '').toUpperCase() === 'IMAGE' || (s.attachmentUrl && s.attachmentUrl.startsWith('data:image/'))) ? `
+                    <div class="d-flex align-items-center gap-2 flex-wrap align-self-start">
+                      <img src="${esc(s.attachmentUrl)}" alt="Thumbnail" class="rounded border shadow-sm" style="width: 44px; height: 44px; object-fit: cover; cursor: pointer;" onclick="openStudentImagePreview('${esc(s.id)}')">
+                      <button type="button" class="btn btn-outline-primary btn-sm fw-bold" onclick="openStudentImagePreview('${esc(s.id)}')">
+                        <i class="bi bi-eye-fill me-1"></i> Lihat Foto Tugas Saya
+                      </button>
+                    </div>
                   ` : `
                     <a href="${esc(s.attachmentUrl)}" target="_blank" rel="noopener noreferrer" class="btn btn-outline-primary btn-sm fw-bold align-self-start">
                       <i class="bi bi-box-arrow-up-right me-1"></i> Lihat Jawaban Saya
@@ -5521,14 +5583,168 @@
       });
     }
 
-    document.getElementById('lmsLocalFileInput')?.addEventListener('change', (e) => {
-      const file = e.target.files[0];
+    function compressImageFile(file, maxWidth = 1200, maxHeight = 1200, quality = 0.72) {
+      return new Promise((resolve, reject) => {
+        if (!file || !file.type.startsWith('image/')) {
+          return reject(new Error('File yang dipilih harus berupa foto/gambar.'));
+        }
+        const reader = new FileReader();
+        reader.onerror = () => reject(new Error('Gagal membaca file foto.'));
+        reader.onload = (e) => {
+          const img = new Image();
+          img.onerror = () => reject(new Error('Format foto tidak didukung oleh browser.'));
+          img.onload = () => {
+            let { width, height } = img;
+            if (width > maxWidth || height > maxHeight) {
+              if (width / height > maxWidth / maxHeight) {
+                height = Math.round((height * maxWidth) / width);
+                width = maxWidth;
+              } else {
+                width = Math.round((width * maxHeight) / height);
+                height = maxHeight;
+              }
+            }
+            const canvas = document.createElement('canvas');
+            canvas.width = width;
+            canvas.height = height;
+            const ctx = canvas.getContext('2d');
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, width, height);
+            ctx.drawImage(img, 0, 0, width, height);
+
+            let dataUrl = canvas.toDataURL('image/jpeg', quality);
+            if (dataUrl.length > 350 * 1024) {
+              dataUrl = canvas.toDataURL('image/jpeg', 0.55);
+            }
+            if (dataUrl.length > 400 * 1024) {
+              const c2 = document.createElement('canvas');
+              c2.width = Math.round(width * 0.75);
+              c2.height = Math.round(height * 0.75);
+              const ctx2 = c2.getContext('2d');
+              ctx2.drawImage(canvas, 0, 0, c2.width, c2.height);
+              dataUrl = c2.toDataURL('image/jpeg', 0.50);
+            }
+
+            const approxBytes = Math.round((dataUrl.length * 3) / 4);
+            resolve({
+              dataUrl,
+              originalSize: file.size,
+              compressedSize: approxBytes,
+              width,
+              height
+            });
+          };
+          img.src = e.target.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    window.updateLmsSubmitTypeUi = function() {
+      const typeEl = document.getElementById('lmsSubmitType');
+      const helperBox = document.getElementById('lmsUploadHelperBox');
+      const urlWrap = document.getElementById('lmsUrlInputWrap');
+      const urlLabel = document.getElementById('lmsUrlInputLabel');
+      const noteLabel = document.getElementById('lmsNoteInputLabel');
+      const urlInput = document.getElementById('lmsSubmitUrl');
+      const noteInput = document.getElementById('lmsSubmitNote');
+      if (!typeEl) return;
+      const val = typeEl.value;
+
+      if (val === 'IMAGE') {
+        if (helperBox) helperBox.classList.remove('d-none');
+        if (urlWrap) urlWrap.classList.add('d-none');
+        if (urlInput) urlInput.required = false;
+        if (noteLabel) noteLabel.textContent = 'Catatan / Keterangan untuk Guru (Opsional)';
+        if (noteInput) noteInput.placeholder = 'Tuliskan keterangan jika ada halaman yang kurang jelas...';
+      } else if (val === 'TEXT') {
+        if (helperBox) helperBox.classList.add('d-none');
+        if (urlWrap) urlWrap.classList.add('d-none');
+        if (urlInput) urlInput.required = false;
+        if (noteLabel) noteLabel.textContent = 'Ketik Jawaban / Esai Lengkap Anda di Sini *';
+        if (noteInput) noteInput.placeholder = 'Tuliskan jawaban tugas Anda secara lengkap di sini...';
+      } else if (val === 'YOUTUBE') {
+        if (helperBox) helperBox.classList.add('d-none');
+        if (urlWrap) urlWrap.classList.remove('d-none');
+        if (urlLabel) urlLabel.textContent = 'Tautan Video YouTube Tugas Anda *';
+        if (urlInput) {
+          urlInput.required = true;
+          urlInput.placeholder = 'https://youtu.be/... atau https://www.youtube.com/watch?v=...';
+        }
+        if (noteLabel) noteLabel.textContent = 'Catatan Tambahan untuk Guru (Opsional)';
+      } else { // LINK
+        if (helperBox) helperBox.classList.add('d-none');
+        if (urlWrap) urlWrap.classList.remove('d-none');
+        if (urlLabel) urlLabel.textContent = 'Tautan Google Drive / Berkas Dokumen Anda *';
+        if (urlInput) {
+          urlInput.required = true;
+          urlInput.placeholder = 'https://drive.google.com/...';
+        }
+        if (noteLabel) noteLabel.textContent = 'Catatan Tambahan untuk Guru (Opsional)';
+      }
+    };
+
+    window.openStudentImagePreview = function(subId) {
+      const s = latestSubmissions.find(x => x.id === subId);
+      if (!s || !s.attachmentUrl) return;
+      const modalImg = document.getElementById('studentPreviewModalImg');
+      const modalTitle = document.getElementById('studentPreviewModalTitle');
+      const modalSub = document.getElementById('studentPreviewModalSubtitle');
+      if (modalTitle) modalTitle.textContent = s.assignmentTitle || 'Foto Tugas';
+      if (modalSub) modalSub.textContent = `Status: ${s.status === 'GRADED' ? 'Sudah Dinilai (' + s.score + '/100)' : 'Menunggu Penilaian Guru'}`;
+      if (modalImg) modalImg.src = s.attachmentUrl;
+      const modalEl = document.getElementById('studentImagePreviewModal');
+      if (modalEl && window.bootstrap && bootstrap.Modal) {
+        bootstrap.Modal.getOrCreateInstance(modalEl).show();
+      }
+    };
+
+    document.getElementById('lmsLocalFileInput')?.addEventListener('change', async (e) => {
+      const file = e.target.files && e.target.files[0];
       if (!file) return;
-      const reader = new FileReader();
-      reader.onload = function(evt) {
-        document.getElementById('lmsSubmitUrl').value = evt.target.result;
-      };
-      reader.readAsDataURL(file);
+
+      const compressStatus = document.getElementById('lmsCompressStatus');
+      const compressSpinner = document.getElementById('lmsCompressSpinner');
+      const compressText = document.getElementById('lmsCompressStatusText');
+      const previewBox = document.getElementById('lmsImagePreviewBox');
+      const previewImg = document.getElementById('lmsImagePreviewImg');
+      const previewDims = document.getElementById('lmsImagePreviewDimensions');
+      const previewSize = document.getElementById('lmsImagePreviewSize');
+      const submitBtn = document.getElementById('btnConfirmLmsSubmit');
+
+      if (compressStatus) {
+        compressStatus.classList.remove('d-none', 'alert-danger', 'alert-success');
+        compressStatus.classList.add('alert-info');
+      }
+      if (compressSpinner) compressSpinner.classList.remove('d-none');
+      if (compressText) compressText.textContent = `Mengompres foto (${(file.size / 1024).toFixed(0)} KB)...`;
+      if (submitBtn) submitBtn.disabled = true;
+
+      try {
+        const res = await compressImageFile(file, 1200, 1200, 0.72);
+        document.getElementById('lmsSubmitUrl').value = res.dataUrl;
+
+        if (previewImg) previewImg.src = res.dataUrl;
+        if (previewDims) previewDims.textContent = `${res.width} × ${res.height} px`;
+        if (previewSize) previewSize.textContent = `${(res.originalSize / 1024).toFixed(0)} KB ➔ ${(res.compressedSize / 1024).toFixed(0)} KB`;
+        if (previewBox) previewBox.classList.remove('d-none');
+
+        if (compressStatus) {
+          compressStatus.classList.remove('alert-info');
+          compressStatus.classList.add('alert-success');
+        }
+        if (compressSpinner) compressSpinner.classList.add('d-none');
+        if (compressText) compressText.innerHTML = `<strong>Foto siap dikirim:</strong> Berhasil dikompres menjadi ${(res.compressedSize / 1024).toFixed(0)} KB.`;
+      } catch (err) {
+        if (compressStatus) {
+          compressStatus.classList.remove('alert-info');
+          compressStatus.classList.add('alert-danger');
+        }
+        if (compressSpinner) compressSpinner.classList.add('d-none');
+        if (compressText) compressText.textContent = `Gagal mengompres: ${err.message || err}`;
+      } finally {
+        if (submitBtn) submitBtn.disabled = false;
+      }
     });
 
     document.getElementById('lmsSubmitForm')?.addEventListener('submit', async (e) => {
@@ -5541,9 +5757,22 @@
         const subType = document.getElementById('lmsSubmitType').value;
         let urlVal = document.getElementById('lmsSubmitUrl').value.trim();
         const noteVal = document.getElementById('lmsSubmitNote').value.trim();
-        if (subType === 'TEXT' && !urlVal) {
-          urlVal = noteVal ? `Teks: ${noteVal}` : 'Jawaban Teks Siswa';
+
+        if (subType === 'IMAGE') {
+          if (!urlVal || !urlVal.startsWith('data:image/')) {
+            throw new Error('Silakan pilih foto lembar jawaban Anda terlebih dahulu melalui tombol di atas.');
+          }
+        } else if (subType === 'TEXT') {
+          if (!noteVal) {
+            throw new Error('Silakan ketik jawaban atau esai Anda pada kolom teks di atas.');
+          }
+          urlVal = `text://esai/${Date.now()}`;
+        } else {
+          if (!urlVal) {
+            throw new Error('Silakan masukkan tautan tugas (Google Drive atau YouTube).');
+          }
         }
+
         await submitStudentAssignment({
           assignmentId: document.getElementById('lmsSubmitAssignmentId').value,
           teacherUid: document.getElementById('lmsSubmitTeacherUid').value,
@@ -5551,11 +5780,12 @@
           assignmentTitle: document.getElementById('lmsSubmitAssignmentTitle').value,
           studentName: (currentUser && currentUser.name) ? currentUser.name : 'Siswa MTs Al-Khairaat',
           gradeClass: (currentUser && currentUser.grade) ? currentUser.grade : 'Kelas VII',
-          submissionType: subType === 'TEXT' ? 'LINK' : subType,
+          submissionType: subType,
           attachmentUrl: urlVal,
           note: noteVal
         });
         if (lmsSubmitModalInstance) lmsSubmitModalInstance.hide();
+        alert('✅ Jawaban tugas berhasil dikirimkan ke guru!');
       } catch (err) {
         errEl.textContent = err.message || 'Gagal mengirim tugas.';
         errEl.classList.remove('d-none');

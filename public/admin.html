@@ -2158,6 +2158,41 @@
     </div>
   </div>
 
+  <!-- Modal Pratinjau Foto Lembar Jawaban Siswa (Sisi Guru) -->
+  <div class="modal fade" id="lmsSubmissionImageModal" tabindex="-1" aria-labelledby="lmsSubmissionImageModalTitle" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+      <div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden">
+        <div class="modal-header bg-dark text-white py-3">
+          <div>
+            <h6 class="modal-title fw-bold mb-0" id="lmsSubmissionImageModalTitle">
+              <i class="bi bi-card-image text-warning me-1"></i> Foto Lembar Jawaban Siswa
+            </h6>
+            <small class="text-white-50" id="lmsSubmissionImageModalSubtitle">Nama Siswa • Kelas</small>
+          </div>
+          <div class="d-flex align-items-center gap-2">
+            <button type="button" class="btn btn-outline-light btn-sm fw-bold" onclick="rotateSubmissionImage()" title="Putar Gambar 90 Derajat">
+              <i class="bi bi-arrow-clockwise me-1"></i> Putar
+            </button>
+            <a id="btnDownloadSubmissionImage" href="#" download="tugas_siswa.jpg" class="btn btn-outline-light btn-sm fw-bold" title="Unduh Foto">
+              <i class="bi bi-download me-1"></i> Unduh
+            </a>
+            <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Tutup"></button>
+          </div>
+        </div>
+        <div class="modal-body p-3 text-center bg-secondary-subtle" style="min-height: 380px; max-height: 75vh; overflow: auto;">
+          <img id="lmsSubmissionModalImg" src="" alt="Foto Tugas Siswa" class="img-fluid rounded shadow-sm" style="max-width: 100%; transition: transform 0.25s ease;">
+          <div id="lmsSubmissionModalNote" class="alert alert-light border small text-start mt-3 mb-0 d-none">
+            <strong>Catatan Siswa:</strong> <span id="lmsSubmissionModalNoteText"></span>
+          </div>
+        </div>
+        <div class="modal-footer bg-light py-2 px-3 d-flex justify-content-between align-items-center">
+          <small class="text-muted"><i class="bi bi-info-circle me-1"></i> Klik <strong>Putar</strong> jika posisi foto lembar kerja miring</small>
+          <button type="button" class="btn btn-secondary btn-sm fw-bold px-3" data-bs-dismiss="modal">Tutup</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
   <script>
     const ADMIN_PDFJS_LIB_URL = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';
@@ -7862,38 +7897,53 @@
       container.innerHTML = list.map(s => {
         const isGraded = s.status === 'GRADED';
         const isQuizSub = String(s.submissionType || '').toUpperCase() === 'QUIZ' || String(s.attachmentUrl || '').startsWith('quiz://');
+        const isImgSub = String(s.submissionType || '').toUpperCase() === 'IMAGE' || (s.attachmentUrl && s.attachmentUrl.startsWith('data:image/'));
+        const isTextSub = String(s.submissionType || '').toUpperCase() === 'TEXT' || (s.attachmentUrl && s.attachmentUrl.startsWith('text://'));
+
         return `
-          <div class="border rounded-3 p-3 bg-light">
+          <div class="border rounded-3 p-3 bg-white shadow-sm mb-2">
             <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-2">
               <div>
-                <div class="fw-bold text-dark">${esc(s.studentName)} <span class="badge bg-secondary-subtle text-dark ms-1">${esc(s.gradeClass)}</span></div>
+                <div class="fw-bold text-dark fs-7">${esc(s.studentName)} <span class="badge bg-secondary-subtle text-dark ms-1">${esc(s.gradeClass)}</span></div>
                 <div class="small text-primary fw-semibold">${esc(s.assignmentTitle)}</div>
               </div>
               <span class="badge ${isGraded ? 'bg-success' : 'bg-warning text-dark'}">
                 ${isGraded ? 'Nilai: ' + esc(s.score) + '/100' : 'Menunggu Nilai'}
               </span>
             </div>
-            ${s.note ? `<div class="small text-secondary mb-2"><strong>${isQuizSub ? 'Detail Jawaban Kuis:' : 'Catatan Siswa:'}</strong> ${esc(s.note)}</div>` : ''}
+            ${s.note ? `<div class="small text-secondary mb-2 bg-light p-2 rounded"><strong>${isQuizSub ? 'Detail Jawaban Kuis:' : isTextSub ? 'Jawaban Esai Siswa:' : 'Catatan Siswa:'}</strong> ${esc(s.note)}</div>` : ''}
             <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
               ${isQuizSub ? `
                 <span class="badge bg-info-subtle text-info-emphasis border border-info-subtle py-2 px-3">
                   <i class="bi bi-ui-checks-grid me-1"></i> Kuis Interaktif (Skor Otomatis)
                 </span>
+              ` : isImgSub ? `
+                <div class="d-flex align-items-center gap-2 flex-wrap">
+                  <img src="${esc(s.attachmentUrl)}" alt="Thumbnail" class="rounded border shadow-sm" style="width: 50px; height: 50px; object-fit: cover; cursor: pointer;" onclick="openSubmissionImageModal('${esc(s.id)}')">
+                  <button type="button" class="btn btn-primary btn-sm fw-bold d-flex align-items-center gap-1 shadow-sm" onclick="openSubmissionImageModal('${esc(s.id)}')">
+                    <i class="bi bi-eye-fill"></i>
+                    <span>Periksa Foto Lembar Jawaban</span>
+                  </button>
+                </div>
+              ` : isTextSub ? `
+                <span class="badge bg-light text-dark border py-2 px-3">
+                  <i class="bi bi-card-text me-1"></i> Jawaban Teks / Esai Siswa
+                </span>
               ` : `
                 <a href="${esc(s.attachmentUrl)}" target="_blank" rel="noopener noreferrer" class="btn btn-outline-primary btn-sm fw-bold">
-                  <i class="bi bi-box-arrow-up-right me-1"></i> Buka Jawaban (${esc(s.submissionType)})
+                  <i class="bi bi-box-arrow-up-right me-1"></i> Buka Tautan (${esc(s.submissionType)})
                 </a>
               `}
             </div>
             <div class="row g-2 align-items-center pt-2 border-top">
               <div class="col-4 col-sm-3">
-                <input type="number" min="0" max="100" class="form-control form-control-sm input-grade-score" data-id="${esc(s.id)}" value="${s.score !== undefined ? esc(s.score) : 85}" placeholder="Nilai">
+                <input type="number" min="0" max="100" class="form-control form-control-sm input-grade-score fw-bold text-center" data-id="${esc(s.id)}" value="${s.score !== undefined ? esc(s.score) : 85}" placeholder="Nilai">
               </div>
               <div class="col-8 col-sm-6">
-                <input type="text" class="form-control form-control-sm input-grade-feedback" data-id="${esc(s.id)}" value="${esc(s.feedback || '')}" placeholder="Komentar / Masukan guru">
+                <input type="text" class="form-control form-control-sm input-grade-feedback" data-id="${esc(s.id)}" value="${esc(s.feedback || '')}" placeholder="Komentar / masukan guru (opsional)">
               </div>
               <div class="col-12 col-sm-3">
-                <button type="button" class="btn btn-success btn-sm w-100 fw-bold btn-save-grade" data-id="${esc(s.id)}">
+                <button type="button" class="btn btn-success btn-sm w-100 fw-bold btn-save-grade shadow-sm" data-id="${esc(s.id)}">
                   <i class="bi bi-check2-circle me-1"></i> Simpan Nilai
                 </button>
               </div>
@@ -7920,6 +7970,49 @@
         });
       });
     }
+
+    let currentSubmissionImageRotation = 0;
+    window.openSubmissionImageModal = function(submissionId) {
+      const s = latestAdminSubmissionsList.find(item => item.id === submissionId);
+      if (!s) return;
+      currentSubmissionImageRotation = 0;
+      const modalImg = document.getElementById('lmsSubmissionModalImg');
+      const modalTitle = document.getElementById('lmsSubmissionImageModalTitle');
+      const modalSub = document.getElementById('lmsSubmissionImageModalSubtitle');
+      const noteBox = document.getElementById('lmsSubmissionModalNote');
+      const noteText = document.getElementById('lmsSubmissionModalNoteText');
+      const dlBtn = document.getElementById('btnDownloadSubmissionImage');
+
+      if (modalTitle) modalTitle.innerHTML = `<i class="bi bi-card-image text-warning me-1"></i> Foto Jawaban: ${esc(s.assignmentTitle)}`;
+      if (modalSub) modalSub.textContent = `${s.studentName} (${s.gradeClass})`;
+      if (modalImg) {
+        modalImg.style.transform = 'rotate(0deg)';
+        modalImg.src = s.attachmentUrl;
+      }
+      if (dlBtn) {
+        dlBtn.href = s.attachmentUrl;
+        dlBtn.download = `Tugas_${(s.studentName || 'siswa').replace(/\s+/g, '_')}_${(s.gradeClass || '').replace(/\s+/g, '_')}.jpg`;
+      }
+      if (s.note) {
+        if (noteText) noteText.textContent = s.note;
+        if (noteBox) noteBox.classList.remove('d-none');
+      } else {
+        if (noteBox) noteBox.classList.add('d-none');
+      }
+
+      const modalEl = document.getElementById('lmsSubmissionImageModal');
+      if (modalEl && window.bootstrap && bootstrap.Modal) {
+        bootstrap.Modal.getOrCreateInstance(modalEl).show();
+      }
+    };
+
+    window.rotateSubmissionImage = function() {
+      currentSubmissionImageRotation = (currentSubmissionImageRotation + 90) % 360;
+      const modalImg = document.getElementById('lmsSubmissionModalImg');
+      if (modalImg) {
+        modalImg.style.transform = `rotate(${currentSubmissionImageRotation}deg)`;
+      }
+    };
 
     if (btnLogin) {
       btnLogin.addEventListener('click', async () => {

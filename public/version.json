@@ -1,5 +1,5 @@
 {
-  "versionCode": 18,
-  "versionName": "2.2.17",
-  "releaseNotes": "Pembaruan sistem: Indikator progres persentase 0%-100% saat pembaruan aplikasi, penyempurnaan Portal Guru & Admin, dan unggah dokumen Word/PDF pada LMS."
+  "versionCode": 19,
+  "versionName": "2.2.18",
+  "releaseNotes": "Pembaruan sistem: Pengumpulan foto tugas siswa dengan kompresi otomatis (tanpa Google Drive) dan fitur periksa foto lembar jawaban di Portal Guru."
 }
