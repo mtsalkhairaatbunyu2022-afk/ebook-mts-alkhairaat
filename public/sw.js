@@ -1,4 +1,4 @@
-const CACHE_NAME = 'ebook-mts-v2.61';
+const CACHE_NAME = 'ebook-mts-v2.64';
 const CDN_CACHE_NAME = 'ebook-mts-cdn-v2';
 
 const urlsToCache = [

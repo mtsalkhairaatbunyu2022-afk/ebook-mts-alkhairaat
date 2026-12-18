@@ -34,6 +34,8 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
   <!-- SheetJS for Excel (.xlsx, .xls, .csv) parsing & export -->
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <!-- Mammoth.js for Word (.docx) client-side text extraction -->
+  <script src="https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js"></script>
   <style>
     body {
       background-color: #f8fafc;
@@ -600,7 +602,7 @@
           <i class="bi bi-download"></i>
           <span>Instal Aplikasi</span>
         </button>
-        <button id="operatorPinNavBtn" type="button" onclick="openOperatorPinSettingsModal()" class="btn btn-sm btn-outline-warning d-flex align-items-center gap-1 px-3 fw-bold">
+        <button id="operatorPinNavBtn" type="button" onclick="openOperatorPinSettingsModal()" class="btn btn-sm btn-outline-warning align-items-center gap-1 px-3 fw-bold d-none">
           <i class="bi bi-key-fill"></i>
           <span id="operatorPinNavLabel">Atur PIN Operator</span>
         </button>
@@ -730,12 +732,12 @@
     <ul class="nav nav-tabs mb-4 bg-white p-2 rounded-3 shadow-sm" id="guruTabs" role="tablist">
       <li class="nav-item" role="presentation" id="navItemCatalog">
         <button class="nav-link active fs-6" id="catalog-tab" data-bs-toggle="tab" data-bs-target="#catalogSection" type="button" role="tab">
-          <i class="bi bi-gear-wide-connected text-primary me-2 fs-5"></i>Kelola Katalog (catalog.json)
+          <i class="bi bi-journal-bookmark-fill text-primary me-2 fs-5"></i>Kelola Bahan Ajar / Buku
         </button>
       </li>
       <li class="nav-item" role="presentation" id="navItemVideos">
         <button class="nav-link fs-6" id="videos-tab" data-bs-toggle="tab" data-bs-target="#videosSection" type="button" role="tab">
-          <i class="bi bi-camera-reels-fill text-danger me-2 fs-5"></i>Kelola Video (video.json)
+          <i class="bi bi-camera-reels-fill text-danger me-2 fs-5"></i>Kelola Video Pembelajaran
         </button>
       </li>
       <li class="nav-item" role="presentation" id="navItemStudents">
@@ -772,125 +774,24 @@
       <!-- TAB 1: KELOLA KATALOG BUKU (GURU/OPERATOR) -->
       <!-- ========================================== -->
       <div class="tab-pane fade show active" id="catalogSection" role="tabpanel">
-
-        <!-- Top Action Bar for Catalog Sync & Import -->
-        <div id="catalogJsonDropZone" class="card card-custom p-3 mb-4 bg-white drop-json-zone">
-          <div class="d-flex flex-wrap align-items-center justify-content-between gap-3">
-            <div>
-              <h6 class="fw-bold mb-1 text-dark"><i class="bi bi-arrow-repeat text-primary me-2"></i>Kelola & Buat Ulang catalog.json</h6>
-              <p class="text-muted small mb-0">Impor atau tarik file <code>catalog.json</code> lama dari laptop Anda, atau muat langsung dari server.</p>
-            </div>
-            <div class="d-flex flex-wrap gap-2">
-              <button id="fetchLiveCatalogBtn" class="btn btn-outline-primary btn-sm fw-bold">
-                <i class="bi bi-cloud-download me-1"></i> Muat Dari Cloudflare Live
-              </button>
-              <label class="btn btn-outline-secondary btn-sm fw-bold mb-0">
-                <i class="bi bi-upload me-1"></i> Impor File catalog.json
-                <input type="file" id="importJsonFile" accept=".json" class="d-none">
-              </label>
-              <button id="resetCatalogBtn" class="btn btn-outline-danger btn-sm fw-bold">
-                <i class="bi bi-trash3 me-1"></i> Kosongkan & Buat Baru
-              </button>
-            </div>
-          </div>
-        </div>
-
         <div class="row g-4">
-          
-          <!-- Form Tambah Buku Massal (Google Drive / Excel Paste) -->
-          <div class="col-lg-6">
-            <div class="card card-custom p-4 bg-white border border-success border-2">
-              <div class="d-flex align-items-center gap-2 mb-2">
-                <i class="bi bi-folder-plus text-success fs-3"></i>
-                <h5 class="fw-bold mb-0 text-dark">Tambah Buku Pelajaran Massal (Google Drive)</h5>
-              </div>
-              <p class="text-muted small">Unggah file Excel Buku (.xlsx) atau <strong>paste langsung dari Excel / format teks (Tab / Pipa <code>|</code>)</strong> dengan urutan format:</p>
-              
-              <div class="alert alert-light border font-monospace fs-8 mb-3 py-2 bg-light">
-                Judul Buku Pelajaran | Mata Pelajaran | Jenjang Kelas | Penulis / Penyusun | Link URL Google Drive<br>
-                <small class="text-muted fw-normal">Contoh: bahasa arab kelas VII | bahasa arab | VII | MTs Alkhairaat Bunyu | https://drive.google.com/file/d/15pI3yi.../view?usp=sharing</small>
-              </div>
 
-              <!-- Download Template Button -->
-              <div class="d-flex justify-content-between align-items-center mb-2">
-                <span class="fw-semibold text-secondary small">1. Unduh Format Template:</span>
-                <button id="btnDownloadBookTemplate" type="button" class="btn btn-outline-success btn-sm fw-bold shadow-sm" onclick="downloadBookTemplateExcel()">
-                  <i class="bi bi-file-earmark-arrow-down-fill me-1"></i> Unduh Template Excel Buku (.xlsx)
-                </button>
-              </div>
-
-              <!-- Upload Excel for Books -->
-              <div id="excelBookDropZone" class="upload-excel-box mb-3 py-3" onclick="document.getElementById('excelBookFileInput').click()">
-                <i class="bi bi-file-earmark-excel-fill text-success fs-2"></i>
-                <h6 class="fw-bold text-dark mt-2 mb-1" id="excelBookUploadTitle">2. Pilih / Tarik File Excel Buku (.xlsx / .csv)</h6>
-                <p class="text-muted fs-8 mb-0" id="excelBookUploadDesc">Klik atau tarik &amp; lepas file Excel di sini (Judul | Mapel | Jenjang | Penulis | Link)</p>
-                <input type="file" id="excelBookFileInput" accept=".xlsx, .xls, .csv" class="d-none">
-              </div>
-
-              <div class="d-flex justify-content-between align-items-center mb-1">
-                <span class="fw-semibold text-secondary small">Atau Paste Daftar Buku (Multi-Baris):</span>
-                <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none" onclick="loadSampleBookData()">Isi Contoh Format</button>
-              </div>
-
-              <div class="mb-3">
-                <textarea id="multiBookInput" class="form-control fs-7 font-monospace" rows="7" placeholder="Judul | Mapel | Kelas | Penulis | Link | Kategori (Buku/Tugas/Video)&#10;bahasa arab kelas VII | bahasa arab | VII | MTs Alkhairaat | https://... | Buku&#10;Tugas Fiqih Bab 1 | Fiqih | VII | Ust. Ahmad | https://forms.gle/... | Tugas&#10;Materi Video SKI | SKI | VIII | Ustz. Siti | https://youtu.be/... | Video"></textarea>
-              </div>
-
-              <button id="processMultiBookBtn" class="btn btn-success w-100 py-3 fw-bold d-flex align-items-center justify-content-center gap-2 shadow-sm">
-                <i class="bi bi-cloud-arrow-up-fill fs-5"></i>
-                <span>⚡ Proses & Tambahkan Semua Buku ke catalog.json</span>
-              </button>
-            </div>
-          </div>
-
-          <!-- Daftar Buku & Output Kode catalog.json -->
-          <div class="col-lg-6">
-            
-            <!-- Output JSON Generator -->
-            <div class="card card-custom p-4 bg-white mb-4 shadow-sm border border-primary border-2">
-              <div class="d-flex align-items-center justify-content-between mb-2">
-                <div class="d-flex align-items-center gap-2">
-                  <i class="bi bi-code-square text-success fs-3"></i>
-                  <h5 class="fw-bold mb-0 text-dark">Hasil Kode catalog.json</h5>
+          <!-- Left Column: Daftar Bahan Ajar / Buku Tersimpan -->
+          <div class="col-lg-7" id="bookTablePanel">
+            <div class="card card-custom p-4 bg-white">
+              <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+                <div>
+                  <h5 class="fw-bold mb-0 text-dark"><i class="bi bi-journal-text text-success me-2"></i>Daftar Bahan Ajar &amp; Buku Tersimpan</h5>
+                  <p class="text-muted small mb-0">Buku dan bahan ajar yang Anda tambahkan otomatis tersinkron ke Cloud &amp; tampil di Ruang Baca.</p>
                 </div>
-                <span id="bookCountBadge" class="badge bg-primary fs-6 px-3 py-2 rounded-pill">0 Buku</span>
-              </div>
-              <p class="text-muted small mb-3">Klik tombol di bawah untuk memperbarui dan membuat ulang kode secara langsung.</p>
-
-              <!-- Tombol Khusus 'Buat Kode catalog.json' -->
-              <button id="generateJsonNowBtn" class="btn btn-warning text-dark w-100 py-2 mb-3 fw-bold d-flex align-items-center justify-content-center gap-2 shadow-sm">
-                <i class="bi bi-lightning-charge-fill"></i>
-                <span>⚡ Buat / Refresh Kode catalog.json Sekarang</span>
-              </button>
-
-              <pre id="jsonViewer" class="json-output p-3 mb-3"></pre>
-
-              <div class="d-flex gap-2">
-                <button id="copyJsonBtn" class="btn btn-success flex-fill py-2 fw-bold d-flex align-items-center justify-content-center gap-2">
-                  <i class="bi bi-clipboard-check fs-5"></i>
-                  <span>Salin Kode JSON</span>
-                </button>
-                <button id="downloadJsonBtn" class="btn btn-primary flex-fill py-2 fw-bold d-flex align-items-center justify-content-center gap-2">
-                  <i class="bi bi-download fs-5"></i>
-                  <span>Unduh File catalog.json</span>
-                </button>
-              </div>
-            </div>
-
-            <!-- Daftar Buku Aktif -->
-            <div class="card card-custom p-4 bg-white mb-4">
-              <div class="d-flex align-items-center justify-content-between mb-3">
-                <div class="d-flex align-items-center gap-2">
-                  <i class="bi bi-journal-text text-primary fs-4"></i>
-                  <h5 class="fw-bold mb-0 text-dark">Daftar Buku Terdaftar dalam Katalog</h5>
-                </div>
+                <span id="bookCountBadge" class="badge bg-success fs-6 px-3 py-2 rounded-pill">0 Buku</span>
               </div>
 
-              <div class="table-responsive" style="max-height: 200px; overflow-y: auto;">
-                <table class="table table-hover align-middle fs-7 mb-0">
-                  <thead class="table-light">
+              <div class="table-responsive mb-3" style="max-height: 460px; overflow-y: auto;">
+                <table class="table table-striped table-hover align-middle fs-7 mb-0">
+                  <thead class="table-dark">
                     <tr>
-                      <th>Judul Buku</th>
+                      <th>Judul Buku / Bahan Ajar</th>
                       <th>Mata Pelajaran</th>
                       <th>Kelas</th>
                       <th>Halaman</th>
@@ -902,44 +803,176 @@
                   </tbody>
                 </table>
               </div>
+
+              <div class="d-flex justify-content-end">
+                <button id="resetCatalogBtn" type="button" class="btn btn-outline-danger btn-sm fw-bold px-3 py-2">
+                  <i class="bi bi-trash3 me-1"></i> Kosongkan Daftar Buku
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right Column: Tambah 1 Bahan Ajar + Impor Template Excel -->
+          <div class="col-lg-5">
+            <!-- Form Tambah 1 Bahan Ajar / Buku Cepat -->
+            <div class="card card-custom p-4 bg-white border border-success border-2 mb-4">
+              <div class="d-flex align-items-center gap-2 mb-2">
+                <i class="bi bi-journal-plus text-success fs-3"></i>
+                <h5 class="fw-bold mb-0 text-dark">Tambah 1 Bahan Ajar / Buku</h5>
+              </div>
+              <p class="text-muted small mb-3">Tambahkan 1 materi atau buku langsung melalui tautan <strong>Google Drive</strong>, <strong>PDF</strong>, atau URL modul.</p>
+
+              <div class="mb-2">
+                <label for="singleBookTitle" class="form-label fw-semibold small mb-1">Judul Buku / Bahan Ajar *</label>
+                <input type="text" id="singleBookTitle" class="form-control form-control-sm" placeholder="Contoh: Bahasa Arab Kelas VII">
+              </div>
+
+              <div class="row g-2 mb-2">
+                <div class="col-sm-6">
+                  <label for="singleBookSubject" class="form-label fw-semibold small mb-1">Mata Pelajaran</label>
+                  <input type="text" id="singleBookSubject" class="form-control form-control-sm" placeholder="Contoh: Bahasa Arab">
+                </div>
+                <div class="col-sm-6">
+                  <label for="singleBookGrade" class="form-label fw-semibold small mb-1">Jenjang Kelas</label>
+                  <select id="singleBookGrade" class="form-select form-select-sm">
+                    <option value="Kelas VII" selected>Kelas VII</option>
+                    <option value="Kelas VIII">Kelas VIII</option>
+                    <option value="Kelas IX">Kelas IX</option>
+                    <option value="Semua Kelas">Semua Kelas</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="row g-2 mb-2">
+                <div class="col-sm-7">
+                  <label for="singleBookAuthor" class="form-label fw-semibold small mb-1">Guru / Penyusun</label>
+                  <input type="text" id="singleBookAuthor" class="form-control form-control-sm" value="Guru MTs Al-Khairaat Bunyu" placeholder="Nama Guru / Penyusun">
+                </div>
+                <div class="col-sm-5">
+                  <label for="singleBookCategory" class="form-label fw-semibold small mb-1">Kategori</label>
+                  <select id="singleBookCategory" class="form-select form-select-sm">
+                    <option value="Buku" selected>Buku Pelajaran</option>
+                    <option value="Tugas">Modul / Tugas</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="mb-3">
+                <label for="singleBookUrl" class="form-label fw-semibold small mb-1">Link URL Bahan Ajar (Google Drive / PDF) *</label>
+                <input type="url" id="singleBookUrl" class="form-control form-control-sm" placeholder="https://drive.google.com/file/d/...">
+              </div>
+
+              <button id="addSingleBookBtn" type="button" class="btn btn-success w-100 py-2 fw-bold d-flex align-items-center justify-content-center gap-2 shadow-sm">
+                <i class="bi bi-plus-circle-fill"></i>
+                <span>Tambahkan Bahan Ajar ke Daftar</span>
+              </button>
             </div>
 
+            <!-- Impor Massal Bahan Ajar via Template Excel -->
+            <div class="card card-custom p-4 bg-white">
+              <div class="d-flex align-items-center gap-2 mb-2">
+                <i class="bi bi-file-earmark-excel-fill text-success fs-4"></i>
+                <h5 class="fw-bold mb-0 text-dark">Unggah Template Excel Buku</h5>
+              </div>
+              <p class="text-muted small mb-2">Impor banyak buku sekaligus: <strong>Judul Buku</strong>, <strong>Mata Pelajaran</strong>, <strong>Jenjang Kelas</strong>, <strong>Penulis</strong>, dan <strong>Link Google Drive / PDF</strong>.</p>
+
+              <!-- Alur Impor Sederhana -->
+              <div class="bg-light border rounded-3 p-2 mb-3 small">
+                <div class="d-flex flex-wrap align-items-center gap-1 fw-semibold text-dark fs-8">
+                  <span class="badge bg-success-subtle text-success-emphasis">1. Unduh Template</span>
+                  <i class="bi bi-arrow-right text-muted"></i>
+                  <span class="badge bg-primary-subtle text-primary-emphasis">2. Isi &amp; Unggah Kembali</span>
+                  <i class="bi bi-arrow-right text-muted"></i>
+                  <span class="badge bg-warning-subtle text-warning-emphasis">3. Konfirmasi Simpan / Cancel</span>
+                  <i class="bi bi-arrow-right text-muted"></i>
+                  <span class="badge bg-dark-subtle text-dark">4. Muncul di Panel Kiri</span>
+                </div>
+              </div>
+
+              <!-- Step 1: Download Template Button -->
+              <div class="d-flex justify-content-between align-items-center mb-3 p-2 border rounded-3 bg-success-subtle bg-opacity-25">
+                <span class="fw-bold text-dark small"><i class="bi bi-1-circle-fill text-success me-1"></i>Unduh Template:</span>
+                <button id="btnDownloadBookTemplate" type="button" class="btn btn-success btn-sm fw-bold shadow-sm" onclick="downloadBookTemplateExcel()">
+                  <i class="bi bi-file-earmark-arrow-down-fill me-1"></i> Unduh Template Buku (.xlsx)
+                </button>
+              </div>
+
+              <!-- Step 2: Upload Excel for Books -->
+              <div id="excelBookDropZone" class="upload-excel-box mb-3 py-3" onclick="document.getElementById('excelBookFileInput').click()">
+                <i class="bi bi-cloud-arrow-up-fill text-success fs-1"></i>
+                <h6 class="fw-bold text-dark mt-2 mb-1" id="excelBookUploadTitle">2. Pilih / Tarik File Template Buku yang Sudah Diisi</h6>
+                <p class="text-muted fs-7 mb-0" id="excelBookUploadDesc">Klik atau tarik &amp; lepas file Excel/CSV (<code>.xlsx</code> / <code>.csv</code>) di sini</p>
+                <input type="file" id="excelBookFileInput" accept=".xlsx, .xls, .csv" class="d-none">
+              </div>
+
+              <!-- Step 3: Confirmation Panel (Simpan / Cancel) -->
+              <div id="bookImportConfirmBox" class="alert alert-success border border-2 border-success shadow-sm p-3 mb-0 d-none">
+                <div class="d-flex align-items-start gap-2 mb-2">
+                  <i class="bi bi-check2-circle text-success fs-4 lh-1"></i>
+                  <div>
+                    <div class="fw-bold text-dark small" id="bookImportConfirmTitle">Konfirmasi Impor Bahan Ajar</div>
+                    <div class="text-secondary fs-7 mt-1" id="bookImportConfirmSummary">File siap disimpan ke daftar di panel sebelah kiri.</div>
+                  </div>
+                </div>
+                <div class="d-flex gap-2 mt-2">
+                  <button id="btnConfirmBookImport" type="button" class="btn btn-success btn-sm flex-fill fw-bold py-2">
+                    <i class="bi bi-check-lg me-1"></i> Simpan Data
+                  </button>
+                  <button id="btnCancelBookImport" type="button" class="btn btn-outline-danger btn-sm flex-fill fw-bold py-2">
+                    <i class="bi bi-x-lg me-1"></i> Cancel
+                  </button>
+                </div>
+              </div>
+            </div>
           </div>
 
         </div>
       </div>
 
       <!-- ========================================== -->
-      <!-- TAB 1B: KELOLA VIDEO PEMBELAJARAN (video.json) -->
+      <!-- TAB 1B: KELOLA VIDEO PEMBELAJARAN          -->
       <!-- ========================================== -->
       <div class="tab-pane fade" id="videosSection" role="tabpanel">
-
-        <!-- Top Action Bar for video.json Sync & Import -->
-        <div id="videoJsonDropZone" class="card card-custom p-3 mb-4 bg-white border-start border-danger border-4 drop-json-zone">
-          <div class="d-flex flex-wrap align-items-center justify-content-between gap-3">
-            <div>
-              <h6 class="fw-bold mb-1 text-dark"><i class="bi bi-camera-reels-fill text-danger me-2"></i>Kelola &amp; Buat File <code>video.json</code> (Terpisah dari Buku)</h6>
-              <p class="text-muted small mb-0">Impor atau tarik file <code>video.json</code> ke kotak ini, atau salin kode untuk <code>public/video.json</code> agar buku pelajaran tidak tertimpa.</p>
-            </div>
-            <div class="d-flex flex-wrap gap-2">
-              <button id="fetchLiveVideoBtn" class="btn btn-outline-danger btn-sm fw-bold">
-                <i class="bi bi-cloud-download me-1"></i> Muat Dari Cloudflare Live
-              </button>
-              <label class="btn btn-outline-secondary btn-sm fw-bold mb-0">
-                <i class="bi bi-upload me-1"></i> Impor File video.json
-                <input type="file" id="importVideoJsonFile" accept=".json" class="d-none">
-              </label>
-              <button id="resetVideoCatalogBtn" class="btn btn-outline-danger btn-sm fw-bold">
-                <i class="bi bi-trash3 me-1"></i> Kosongkan &amp; Buat Baru
-              </button>
-            </div>
-          </div>
-        </div>
-
         <div class="row g-4">
 
-          <!-- Left Column: Tambah Video Cepat + Batch Excel / Paste -->
-          <div class="col-lg-6">
+          <!-- Left Column: Daftar Video Tersimpan -->
+          <div class="col-lg-7" id="videoTablePanel">
+            <div class="card card-custom p-4 bg-white">
+              <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+                <div>
+                  <h5 class="fw-bold mb-0 text-dark"><i class="bi bi-film text-danger me-2"></i>Daftar Video Pembelajaran Tersimpan</h5>
+                  <p class="text-muted small mb-0">Video yang Anda tambahkan otomatis tersinkron ke Cloud &amp; bisa diputar siswa.</p>
+                </div>
+                <span id="videoCountBadge" class="badge bg-danger fs-6 px-3 py-2 rounded-pill">0 Video</span>
+              </div>
+
+              <div class="table-responsive mb-3" style="max-height: 460px; overflow-y: auto;">
+                <table class="table table-striped table-hover align-middle fs-7 mb-0">
+                  <thead class="table-dark">
+                    <tr>
+                      <th>Judul Video</th>
+                      <th>Mata Pelajaran</th>
+                      <th>Kelas</th>
+                      <th>Sumber</th>
+                      <th class="text-end">Aksi</th>
+                    </tr>
+                  </thead>
+                  <tbody id="videoTableBody">
+                    <!-- Row items rendered by JS -->
+                  </tbody>
+                </table>
+              </div>
+
+              <div class="d-flex justify-content-end">
+                <button id="resetVideoCatalogBtn" type="button" class="btn btn-outline-danger btn-sm fw-bold px-3 py-2">
+                  <i class="bi bi-trash3 me-1"></i> Kosongkan Daftar Video
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right Column: Tambah 1 Video + Impor Template Excel -->
+          <div class="col-lg-5">
             <!-- Form Tambah 1 Video Cepat -->
             <div class="card card-custom p-4 bg-white border border-danger border-2 mb-4">
               <div class="d-flex align-items-center gap-2 mb-2">
@@ -949,7 +982,7 @@
               <p class="text-muted small mb-3">Mendukung tautan <strong>YouTube</strong>, <strong>Google Drive</strong>, atau link video langsung (<code>.mp4</code>).</p>
 
               <div class="mb-2">
-                <label for="singleVideoTitle" class="form-label fw-semibold small mb-1">Judul Video Pembelajaran</label>
+                <label for="singleVideoTitle" class="form-label fw-semibold small mb-1">Judul Video Pembelajaran *</label>
                 <input type="text" id="singleVideoTitle" class="form-control form-control-sm" placeholder="Contoh: Video: Percakapan Bahasa Arab Kelas VIII">
               </div>
 
@@ -975,112 +1008,70 @@
               </div>
 
               <div class="mb-3">
-                <label for="singleVideoUrl" class="form-label fw-semibold small mb-1">Link URL Video (YouTube / Google Drive / MP4)</label>
+                <label for="singleVideoUrl" class="form-label fw-semibold small mb-1">Link URL Video (YouTube / Google Drive / MP4) *</label>
                 <input type="url" id="singleVideoUrl" class="form-control form-control-sm" placeholder="https://www.youtube.com/watch?v=...">
               </div>
 
               <button id="addSingleVideoBtn" type="button" class="btn btn-danger w-100 py-2 fw-bold d-flex align-items-center justify-content-center gap-2 shadow-sm">
                 <i class="bi bi-plus-circle-fill"></i>
-                <span>Tambahkan Video ke video.json</span>
+                <span>Tambahkan Video ke Daftar</span>
               </button>
             </div>
 
-            <!-- Form Tambah Video Massal (Excel / Paste) -->
-            <div class="card card-custom p-4 bg-white border border-secondary-subtle">
+            <!-- Impor Massal Video via Template Excel -->
+            <div class="card card-custom p-4 bg-white">
               <div class="d-flex align-items-center gap-2 mb-2">
                 <i class="bi bi-collection-play-fill text-danger fs-4"></i>
-                <h5 class="fw-bold mb-0 text-dark">Tambah Video Massal (Excel / Paste)</h5>
+                <h5 class="fw-bold mb-0 text-dark">Unggah Template Excel Video</h5>
               </div>
-              <p class="text-muted small">Unggah Excel (<code>.xlsx</code>) atau paste daftar video sekaligus dengan urutan kolom:</p>
-              <div class="alert alert-light border font-monospace fs-8 mb-3 py-2 bg-light">
-                Judul Video | Mata Pelajaran | Jenjang Kelas | Guru/Penyusun | Link Video
+              <p class="text-muted small mb-2">Impor banyak video sekaligus: <strong>Judul Video</strong>, <strong>Mata Pelajaran</strong>, <strong>Jenjang Kelas</strong>, <strong>Guru</strong>, dan <strong>Link Video</strong>.</p>
+
+              <!-- Alur Impor Sederhana -->
+              <div class="bg-light border rounded-3 p-2 mb-3 small">
+                <div class="d-flex flex-wrap align-items-center gap-1 fw-semibold text-dark fs-8">
+                  <span class="badge bg-danger-subtle text-danger-emphasis">1. Unduh Template</span>
+                  <i class="bi bi-arrow-right text-muted"></i>
+                  <span class="badge bg-primary-subtle text-primary-emphasis">2. Isi &amp; Unggah Kembali</span>
+                  <i class="bi bi-arrow-right text-muted"></i>
+                  <span class="badge bg-warning-subtle text-warning-emphasis">3. Konfirmasi Simpan / Cancel</span>
+                  <i class="bi bi-arrow-right text-muted"></i>
+                  <span class="badge bg-dark-subtle text-dark">4. Muncul di Panel Kiri</span>
+                </div>
               </div>
 
-              <div class="d-flex justify-content-between align-items-center mb-2">
-                <span class="fw-semibold text-secondary small">1. Unduh Format Template:</span>
-                <button id="btnDownloadVideoTemplate" type="button" class="btn btn-outline-danger btn-sm fw-bold shadow-sm" onclick="downloadVideoTemplateExcel()">
-                  <i class="bi bi-file-earmark-arrow-down-fill me-1"></i> Template Excel Video (.xlsx)
+              <!-- Step 1: Download Template Button -->
+              <div class="d-flex justify-content-between align-items-center mb-3 p-2 border rounded-3 bg-danger-subtle bg-opacity-25">
+                <span class="fw-bold text-dark small"><i class="bi bi-1-circle-fill text-danger me-1"></i>Unduh Template:</span>
+                <button id="btnDownloadVideoTemplate" type="button" class="btn btn-danger btn-sm fw-bold shadow-sm" onclick="downloadVideoTemplateExcel()">
+                  <i class="bi bi-file-earmark-arrow-down-fill me-1"></i> Unduh Template Video (.xlsx)
                 </button>
               </div>
 
+              <!-- Step 2: Upload Excel Dropzone -->
               <div id="excelVideoDropZone" class="upload-excel-box mb-3 py-3 border-danger" style="background-color: #fef2f2; border-color: #ef4444;" onclick="document.getElementById('excelVideoFileInput').click()">
-                <i class="bi bi-file-earmark-excel-fill text-danger fs-2"></i>
-                <h6 class="fw-bold text-dark mt-2 mb-1" id="excelVideoUploadTitle">2. Pilih / Tarik File Excel Video (.xlsx / .csv)</h6>
-                <p class="text-muted fs-8 mb-0" id="excelVideoUploadDesc">Klik atau tarik &amp; lepas file Excel video di sini (Judul | Mapel | Jenjang | Guru | Link)</p>
+                <i class="bi bi-cloud-arrow-up-fill text-danger fs-1"></i>
+                <h6 class="fw-bold text-dark mt-2 mb-1" id="excelVideoUploadTitle">2. Pilih / Tarik File Template Video yang Sudah Diisi</h6>
+                <p class="text-muted fs-7 mb-0" id="excelVideoUploadDesc">Klik atau tarik &amp; lepas file Excel/CSV video (<code>.xlsx</code> / <code>.csv</code>) di sini</p>
                 <input type="file" id="excelVideoFileInput" accept=".xlsx, .xls, .csv" class="d-none">
               </div>
 
-              <div class="d-flex justify-content-between align-items-center mb-1">
-                <span class="fw-semibold text-secondary small">Atau Paste Daftar Video (Multi-Baris):</span>
-                <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none text-danger" onclick="loadSampleVideoData()">Isi Contoh Format</button>
-              </div>
-
-              <div class="mb-3">
-                <textarea id="multiVideoInput" class="form-control fs-7 font-monospace" rows="4" placeholder="Judul Video | Mapel | Kelas | Guru | Link YouTube/Drive&#10;Video: Percakapan Bahasa Arab | bahasa arab | VIII | Guru MTs Al-Khairaat | https://www.youtube.com/watch?v=0h9g9_3H-X4"></textarea>
-              </div>
-
-              <button id="processMultiVideoBtn" type="button" class="btn btn-outline-danger w-100 py-2 fw-bold d-flex align-items-center justify-content-center gap-2">
-                <i class="bi bi-cloud-arrow-up-fill"></i>
-                <span>Proses &amp; Tambahkan Semua Video ke video.json</span>
-              </button>
-            </div>
-          </div>
-
-          <!-- Right Column: Output Kode video.json & Daftar Video -->
-          <div class="col-lg-6">
-            <div class="card card-custom p-4 bg-white mb-4 shadow-sm border border-danger border-2">
-              <div class="d-flex align-items-center justify-content-between mb-2">
-                <div class="d-flex align-items-center gap-2">
-                  <i class="bi bi-filetype-json text-danger fs-3"></i>
-                  <h5 class="fw-bold mb-0 text-dark">Hasil Kode <code>video.json</code></h5>
+              <!-- Step 3: Confirmation Panel (Simpan / Cancel) -->
+              <div id="videoImportConfirmBox" class="alert alert-danger border border-2 border-danger shadow-sm p-3 mb-0 d-none">
+                <div class="d-flex align-items-start gap-2 mb-2">
+                  <i class="bi bi-check2-circle text-danger fs-4 lh-1"></i>
+                  <div>
+                    <div class="fw-bold text-dark small" id="videoImportConfirmTitle">Konfirmasi Impor Video</div>
+                    <div class="text-secondary fs-7 mt-1" id="videoImportConfirmSummary">File siap disimpan ke daftar di panel sebelah kiri.</div>
+                  </div>
                 </div>
-                <span id="videoCountBadge" class="badge bg-danger fs-6 px-3 py-2 rounded-pill">0 Video Tersimpan</span>
-              </div>
-              <p class="text-muted small mb-3">Salin kode di bawah ini lalu paste ke file <code>public/video.json</code> di GitHub.</p>
-
-              <button id="generateVideoJsonNowBtn" type="button" class="btn btn-warning text-dark w-100 py-2 mb-3 fw-bold d-flex align-items-center justify-content-center gap-2 shadow-sm">
-                <i class="bi bi-lightning-charge-fill"></i>
-                <span>⚡ Buat / Refresh Kode video.json Sekarang</span>
-              </button>
-
-              <pre id="videoJsonViewer" class="json-output p-3 mb-3"></pre>
-
-              <div class="d-flex gap-2">
-                <button id="copyVideoJsonBtn" type="button" class="btn btn-danger flex-fill py-2 fw-bold d-flex align-items-center justify-content-center gap-2">
-                  <i class="bi bi-clipboard-check fs-5"></i>
-                  <span>Salin Kode video.json</span>
-                </button>
-                <button id="downloadVideoJsonBtn" type="button" class="btn btn-dark flex-fill py-2 fw-bold d-flex align-items-center justify-content-center gap-2">
-                  <i class="bi bi-download fs-5"></i>
-                  <span>Unduh File video.json</span>
-                </button>
-              </div>
-            </div>
-
-            <!-- Daftar Video Terdaftar -->
-            <div class="card card-custom p-4 bg-white mb-4">
-              <div class="d-flex align-items-center justify-content-between mb-3">
-                <div class="d-flex align-items-center gap-2">
-                  <i class="bi bi-film text-danger fs-4"></i>
-                  <h5 class="fw-bold mb-0 text-dark">Daftar Video Terdaftar dalam video.json</h5>
+                <div class="d-flex gap-2 mt-2">
+                  <button id="btnConfirmVideoImport" type="button" class="btn btn-danger btn-sm flex-fill fw-bold py-2">
+                    <i class="bi bi-check-lg me-1"></i> Simpan Data
+                  </button>
+                  <button id="btnCancelVideoImport" type="button" class="btn btn-outline-secondary btn-sm flex-fill fw-bold py-2">
+                    <i class="bi bi-x-lg me-1"></i> Cancel
+                  </button>
                 </div>
-              </div>
-
-              <div class="table-responsive" style="max-height: 240px; overflow-y: auto;">
-                <table class="table table-hover align-middle fs-7 mb-0">
-                  <thead class="table-light">
-                    <tr>
-                      <th>Judul Video</th>
-                      <th>Mata Pelajaran</th>
-                      <th>Kelas</th>
-                      <th>Sumber</th>
-                      <th class="text-end">Aksi</th>
-                    </tr>
-                  </thead>
-                  <tbody id="videoTableBody">
-                    <!-- Row items rendered by JS -->
-                  </tbody>
-                </table>
               </div>
             </div>
           </div>
@@ -1647,9 +1638,44 @@
                     <input id="lmsTaskDueDate" type="text" class="form-control form-control-sm" placeholder="Cth: Jumat, 15 Des 2026">
                   </div>
                 </div>
-                <div class="mb-2">
+                <div class="mb-3">
                   <label class="form-label fs-8 fw-bold">Instruksi Tugas / Petunjuk Kuis *</label>
                   <textarea id="lmsTaskDesc" rows="2" class="form-control form-control-sm" placeholder="Tuliskan langkah pengerjaan atau petunjuk kuis..." required></textarea>
+                </div>
+
+                <!-- Upload Existing Question Document (Word .docx / PDF) -->
+                <div id="lmsDocUploadSection" class="border border-primary-subtle rounded-3 p-3 bg-primary-subtle bg-opacity-10 mb-3">
+                  <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
+                    <label class="form-label fs-8 fw-bold text-primary mb-0">
+                      <i class="bi bi-file-earmark-arrow-up-fill me-1"></i> Unggah Dokumen Soal (Word / PDF) — Opsional
+                    </label>
+                    <span class="badge bg-primary-subtle text-primary">.docx / .pdf</span>
+                  </div>
+                  <div id="lmsDocDropZone" class="upload-box py-3 px-2 bg-white" role="button" tabindex="0">
+                    <input type="file" id="lmsDocFileInput" class="d-none" accept=".pdf,.docx,.txt,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain">
+                    <i class="bi bi-file-earmark-richtext text-primary fs-3 d-block mb-1"></i>
+                    <div class="fw-bold text-dark fs-8">Pilih atau Tarik Dokumen Soal Word (.docx) / PDF</div>
+                    <small class="text-muted d-block" style="font-size: 11px;">
+                      Soal pilihan ganda otomatis masuk ke Kuis Interaktif, atau naskah soal disalin ke Instruksi Tugas.
+                    </small>
+                  </div>
+                  <div id="lmsDocPreviewBox" class="mt-2 p-2 rounded-2 bg-white border d-none">
+                    <div class="d-flex align-items-center justify-content-between gap-2 mb-1">
+                      <div class="text-truncate fw-bold fs-8 text-dark" id="lmsDocFileName">-</div>
+                      <button type="button" id="btnClearLmsDoc" class="btn btn-outline-danger btn-sm py-0 px-2" title="Hapus Dokumen Terunggah">
+                        <i class="bi bi-x-lg"></i>
+                      </button>
+                    </div>
+                    <div id="lmsDocParseStatus" class="small text-secondary mb-2">Memproses dokumen...</div>
+                    <div id="lmsDocActionsRow" class="d-flex flex-wrap gap-1 d-none">
+                      <button type="button" id="btnApplyLmsDocToQuiz" class="btn btn-success btn-sm fw-bold d-none">
+                        <i class="bi bi-ui-checks-grid me-1"></i> Masukkan ke Soal Kuis
+                      </button>
+                      <button type="button" id="btnApplyLmsDocToDesc" class="btn btn-outline-primary btn-sm fw-bold">
+                        <i class="bi bi-text-paragraph me-1"></i> Salin Naskah ke Instruksi
+                      </button>
+                    </div>
+                  </div>
                 </div>
 
                 <!-- Interactive Quiz Builder Section (toggled when QUIZ selected) -->
@@ -1804,12 +1830,12 @@
     </div>
 
     <!-- Bottom Quick Navigation (Back / Next) -->
-    <div class="card card-custom p-3 mt-4 mb-4 bg-white shadow-sm d-flex flex-row align-items-center justify-content-between">
-      <button type="button" class="btn btn-outline-primary fw-bold px-3 py-2" onclick="navigateGuruTabs(-1)">
+    <div id="bottomGuruNavBar" class="card card-custom p-3 mt-4 mb-4 bg-white shadow-sm d-flex flex-row flex-wrap align-items-center justify-content-between gap-2">
+      <button type="button" id="btnGuruNavBack" class="btn btn-outline-primary fw-bold px-3 py-2" onclick="navigateGuruTabs(-1)">
         <i class="bi bi-chevron-left me-1"></i> Menu Sebelumnya (Back)
       </button>
-      <span class="small text-muted fw-semibold" id="currentActiveTabLabel">Menu Aktif: Kelola Katalog</span>
-      <button type="button" class="btn btn-primary fw-bold px-3 py-2" onclick="navigateGuruTabs(1)">
+      <span class="small text-muted fw-semibold text-center" id="currentActiveTabLabel">Menu Aktif: Kelola Bahan Ajar / Buku</span>
+      <button type="button" id="btnGuruNavNext" class="btn btn-primary fw-bold px-3 py-2" onclick="navigateGuruTabs(1)">
         Menu Selanjutnya (Next) <i class="bi bi-chevron-right ms-1"></i>
       </button>
     </div>
@@ -1873,9 +1899,9 @@
             <div id="pdfErrorGuideBox" class="alert alert-warning text-dark fs-7 text-start mb-0 shadow-sm">
               <strong class="d-block mb-1">💡 Cara Agar Buku Terbaca Instan di Laptop Guru:</strong>
               <ol class="mb-0 ps-3">
-                <li>Kembali ke tab <strong>Kelola Katalog (catalog.json)</strong>.</li>
-                <li>Tarik atau pilih file PDF buku asli dari laptop Anda ke kotak unggah.</li>
-                <li>Klik tombol <strong>⚡ Buat Kode catalog.json & Tambahkan Buku</strong>.</li>
+                <li>Kembali ke tab <strong>Kelola Bahan Ajar / Buku</strong>.</li>
+                <li>Tambahkan atau perbarui data buku melalui formulir cepat maupun template Excel.</li>
+                <li>Pastikan link PDF Google Drive sudah diatur aksesnya menjadi <em>Siapa saja yang memiliki link</em>.</li>
               </ol>
             </div>
           </div>
@@ -2965,9 +2991,9 @@
           guideEl.innerHTML = `
             <strong class="d-block mb-1">💡 Cara Agar Buku Terbaca Instan di Laptop Guru:</strong>
             <ol class="mb-0 ps-3">
-              <li>Kembali ke tab <strong>Kelola Katalog (catalog.json)</strong>.</li>
-              <li>Tarik atau pilih file PDF buku asli dari laptop Anda ke kotak unggah.</li>
-              <li>Klik tombol <strong>⚡ Buat Kode catalog.json & Tambahkan Buku</strong>.</li>
+              <li>Kembali ke tab <strong>Kelola Bahan Ajar / Buku</strong>.</li>
+              <li>Tambahkan atau perbarui data buku melalui formulir cepat maupun template Excel.</li>
+              <li>Pastikan link PDF Google Drive sudah diatur aksesnya menjadi <em>Siapa saja yang memiliki link</em>.</li>
             </ol>
           `;
         }
@@ -3551,7 +3577,7 @@
             <div class="col-12 text-center py-5">
               <i class="bi bi-camera-reels fs-1 text-danger opacity-75"></i>
               <h5 class="fw-bold mt-2 text-dark">Video Pembelajaran Tidak Ditemukan</h5>
-              <p class="text-muted small">Belum ada video untuk saringan kelas/pencarian ini. Tambahkan video melalui tab <strong>Kelola Video (video.json)</strong>.</p>
+              <p class="text-muted small">Belum ada video untuk saringan kelas/pencarian ini. Tambahkan video melalui tab <strong>Kelola Video Pembelajaran</strong>.</p>
             </div>
           `;
         } else {
@@ -4116,7 +4142,6 @@
 
     function updateView(options = {}) {
       const skipAutoSync = Boolean(options && options.skipAutoSync);
-      const jsonViewer = document.getElementById('jsonViewer');
       const bookCountBadge = document.getElementById('bookCountBadge');
       const bookTableBody = document.getElementById('bookTableBody');
 
@@ -4130,37 +4155,40 @@
         }
       }
 
-      jsonViewer.textContent = JSON.stringify(catalog, null, 2);
       const videoCount = catalog.filter(isVideoCatalogItem).length;
       const bookCount = catalog.length - videoCount;
-      bookCountBadge.textContent = videoCount > 0
-        ? `${bookCount} Buku • ${videoCount} Video`
-        : `${catalog.length} Buku Tersimpan`;
+      if (bookCountBadge) {
+        bookCountBadge.textContent = videoCount > 0
+          ? `${bookCount} Buku • ${videoCount} Video`
+          : `${catalog.length} Buku Tersimpan`;
+      }
 
       // Render Table Rows in Guru tab
-      bookTableBody.innerHTML = '';
-      if (catalog.length === 0) {
-        bookTableBody.innerHTML = `<tr><td colspan="5" class="text-center text-muted py-3">Belum ada buku dalam katalog. Silakan isi form di sebelah kiri.</td></tr>`;
-      } else {
-        catalog.forEach((book, index) => {
-          const isVid = isVideoCatalogItem(book);
-          const typeBadge = isVid
-            ? `<span class="badge bg-danger-subtle text-danger ms-1">🎬 Video</span>`
-            : `<span class="badge bg-primary-subtle text-primary ms-1">📚 Buku</span>`;
-          const tr = document.createElement('tr');
-          tr.innerHTML = `
-            <td class="fw-semibold text-dark">${book.title} ${typeBadge}</td>
-            <td><span class="badge bg-light text-dark border">${book.subject}</span></td>
-            <td><span class="badge bg-info-subtle text-info-emphasis">${book.gradeClass}</span></td>
-            <td>${isVid ? 'Video' : (book.pageCount + ' hlm')}</td>
-            <td class="text-end">
-              <button class="btn btn-outline-danger btn-sm py-0 px-2" onclick="deleteBook(${index})">
-                <i class="bi bi-trash"></i>
-              </button>
-            </td>
-          `;
-          bookTableBody.appendChild(tr);
-        });
+      if (bookTableBody) {
+        bookTableBody.innerHTML = '';
+        if (catalog.length === 0) {
+          bookTableBody.innerHTML = `<tr><td colspan="5" class="text-center text-muted py-4">Belum ada bahan ajar / buku dalam daftar. Silakan tambahkan 1 buku atau unggah file Template Excel di sebelah kanan.</td></tr>`;
+        } else {
+          catalog.forEach((book, index) => {
+            const isVid = isVideoCatalogItem(book);
+            const typeBadge = isVid
+              ? `<span class="badge bg-danger-subtle text-danger ms-1">🎬 Video</span>`
+              : `<span class="badge bg-primary-subtle text-primary ms-1">📚 Buku</span>`;
+            const tr = document.createElement('tr');
+            tr.innerHTML = `
+              <td class="fw-semibold text-dark">${book.title} ${typeBadge}</td>
+              <td><span class="badge bg-light text-dark border">${book.subject}</span></td>
+              <td><span class="badge bg-info-subtle text-info-emphasis">${book.gradeClass}</span></td>
+              <td>${isVid ? 'Video' : (book.pageCount + ' hlm')}</td>
+              <td class="text-end">
+                <button class="btn btn-outline-danger btn-sm py-0 px-2" onclick="deleteBook(${index})" title="Hapus Bahan Ajar">
+                  <i class="bi bi-trash"></i>
+                </button>
+              </td>
+            `;
+            bookTableBody.appendChild(tr);
+          });
+        }
       }
 
       // Also refresh the Teacher Bookshelf tab
@@ -4175,7 +4203,7 @@
 
     function deleteBook(index) {
       if (!catalog[index]) return;
-      if (confirm(`Hapus "${catalog[index].title}" dari katalog?`)) {
+      if (confirm(`Hapus "${catalog[index].title}" dari daftar bahan ajar?`)) {
         const removed = catalog.splice(index, 1)[0];
         window.__adminCatalogTouched = true;
         if (removed && removed.id) {
@@ -4198,7 +4226,7 @@
     }
 
     // =====================================
-    // VIDEO CATALOG (video.json) VIEW FUNCTIONS
+    // VIDEO CATALOG VIEW FUNCTIONS
     // =====================================
     function getVideoSourceLabel(url) {
       const u = (url || '').toLowerCase();
@@ -4210,10 +4238,9 @@
 
     function updateVideoView(options = {}) {
       const skipAutoSync = Boolean(options && options.skipAutoSync);
-      const jsonViewer = document.getElementById('videoJsonViewer');
       const videoCountBadge = document.getElementById('videoCountBadge');
       const videoTableBody = document.getElementById('videoTableBody');
-      if (!jsonViewer || !videoCountBadge || !videoTableBody) return;
+      if (!videoCountBadge || !videoTableBody) return;
 
       if (!window.__isTeacherIsolatedCloudMode) {
         try {
@@ -4224,12 +4251,11 @@
         }
       }
 
-      jsonViewer.textContent = JSON.stringify(videoCatalog, null, 2);
       videoCountBadge.textContent = `${videoCatalog.length} Video Tersimpan`;
 
       videoTableBody.innerHTML = '';
       if (videoCatalog.length === 0) {
-        videoTableBody.innerHTML = `<tr><td colspan="5" class="text-center text-muted py-3">Belum ada video dalam <code>video.json</code>. Silakan tambah melalui form di sebelah kiri.</td></tr>`;
+        videoTableBody.innerHTML = `<tr><td colspan="5" class="text-center text-muted py-4">Belum ada video tersimpan. Silakan tambahkan 1 video atau unggah file Template Excel di sebelah kanan.</td></tr>`;
       } else {
         videoCatalog.forEach((vid, index) => {
           const tr = document.createElement('tr');
@@ -4240,7 +4266,7 @@
             <td><span class="badge bg-info-subtle text-info-emphasis">${vid.gradeClass}</span></td>
             <td><span class="badge bg-secondary-subtle text-secondary-emphasis">${sourceLabel}</span></td>
             <td class="text-end">
-              <button class="btn btn-outline-danger btn-sm py-0 px-2" onclick="deleteVideo(${index})">
+              <button class="btn btn-outline-danger btn-sm py-0 px-2" onclick="deleteVideo(${index})" title="Hapus Video">
                 <i class="bi bi-trash"></i>
               </button>
             </td>
@@ -4260,7 +4286,7 @@
 
     function deleteVideo(index) {
       if (!videoCatalog[index]) return;
-      if (confirm(`Hapus "${videoCatalog[index].title}" dari daftar video.json?`)) {
+      if (confirm(`Hapus "${videoCatalog[index].title}" dari daftar video?`)) {
         const removed = videoCatalog.splice(index, 1)[0];
         window.__adminCatalogTouched = true;
         if (removed && removed.id) {
@@ -4538,12 +4564,6 @@
       downloadCsvFallback(csvRows, "Template_Impor_Buku_MTs_AlKhairaat.csv");
     }
 
-    function loadSampleBookData() {
-      document.getElementById('multiBookInput').value = 
-`bahasa arab kelas VII\tbahasa arab\tVII\tMTs Alkhairaat Bunyu\thttps://drive.google.com/file/d/15pI3yiAWMqXIU9taXDUBdg8aiMo9p109/view?usp=sharing
-informatika kelas VIII\tinformatika\tVIII\tMTs Alkhairaat Bunyu\thttps://drive.google.com/file/d/1t1u5hiRGVhoyW1ql46DCGo9UhYCGDvq6/view?usp=drive_link`;
-    }
-
     function normalizeBookGradeClass(gradeRaw, fallbackText = '') {
       const candidates = [gradeRaw, fallbackText];
       for (const raw of candidates) {
@@ -4643,64 +4663,45 @@ informatika kelas VIII\tinformatika\tVIII\tMTs Alkhairaat Bunyu\thttps://drive.g
       };
     }
 
-    // Multi-Book Batch Process Function (Excel copy-paste Tab / Pipe / Google Drive URLs)
-    document.getElementById('processMultiBookBtn').addEventListener('click', () => {
-      const text = document.getElementById('multiBookInput').value.trim();
-      if (!text) {
-        alert('Silakan masukkan daftar buku atau upload file Excel buku terlebih dahulu.');
-        return;
-      }
+    // Add single book / teaching material quickly
+    const addSingleBookBtn = document.getElementById('addSingleBookBtn');
+    if (addSingleBookBtn) {
+      addSingleBookBtn.addEventListener('click', () => {
+        const title = (document.getElementById('singleBookTitle')?.value || '').trim();
+        const subject = (document.getElementById('singleBookSubject')?.value || '').trim();
+        const gradeRaw = document.getElementById('singleBookGrade')?.value || 'Kelas VII';
+        const author = (document.getElementById('singleBookAuthor')?.value || '').trim();
+        const category = document.getElementById('singleBookCategory')?.value || 'Buku';
+        const fileUrl = (document.getElementById('singleBookUrl')?.value || '').trim();
 
-      const lines = text.split('\n');
-      let count = 0;
-
-      lines.forEach((line, idx) => {
-        if (!line.trim()) return;
-        let parts = [];
-        if (line.includes('\t')) {
-          parts = line.split('\t').map(p => p.trim());
-        } else if (line.includes('|')) {
-          parts = line.split('|').map(p => p.trim());
-        } else if (line.includes(';')) {
-          parts = line.split(';').map(p => p.trim());
-        } else {
-          parts = line.split(',').map(p => p.trim());
+        if (!title) {
+          alert('Judul buku / bahan ajar wajib diisi.');
+          return;
         }
-
-        // Skip header row if user pasted header from Excel
-        if (idx === 0 && parts[0] && parts[0].toLowerCase().includes('judul') && parts[1] && parts[1].toLowerCase().includes('pelajaran')) {
+        if (!fileUrl) {
+          alert('Link URL bahan ajar wajib diisi (Google Drive / PDF).');
           return;
         }
 
-        if (parts.length >= 2) {
-          const title = parts[0] || 'Buku Pelajaran';
-          const subject = parts[1] || title;
-          const gradeRaw = parts[2] || '';
-          let author = parts[3] || 'MTs Alkhairaat Bunyu';
-          let fileUrl = parts[4] || '';
-          const category = parts[5] || '';
-
-          if (!fileUrl && /^https?:\/\//i.test(author)) {
-            fileUrl = author;
-            author = 'MTs Alkhairaat Bunyu';
-          } else if (!fileUrl) {
-            const urlPart = parts.find(p => /^https?:\/\//i.test(p));
-            if (urlPart) fileUrl = urlPart;
-          }
-
-          catalog.push(buildCatalogBookObject({ title, subject, gradeRaw, author, fileUrl, category }));
-          count++;
-        }
-      });
-
-      if (count > 0) {
+        catalog.push(buildCatalogBookObject({
+          title,
+          subject: subject || title,
+          gradeRaw,
+          author,
+          fileUrl,
+          category
+        }));
+        catalogExplicitlyReset = false;
         updateView();
-        document.getElementById('multiBookInput').value = '';
-        alert(`✅ Berhasil! ${count} buku telah ditambahkan sekaligus ke katalog.`);
-      } else {
-        alert('Format tidak valid. Pastikan menggunakan format copy-paste dari Excel (Tab) atau pemisah | (pipe).');
-      }
-    });
+
+        document.getElementById('singleBookTitle').value = '';
+        document.getElementById('singleBookSubject').value = '';
+        document.getElementById('singleBookUrl').value = '';
+        const panel = document.getElementById('bookTablePanel');
+        if (panel) panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        alert('✅ Bahan ajar berhasil ditambahkan dan langsung muncul di panel sebelah kiri!');
+      });
+    }
 
     function extractCellTextAndLink(worksheet, r, c) {
       const addr = XLSX.utils.encode_cell({ r, c });
@@ -4752,12 +4753,70 @@ informatika kelas VIII\tinformatika\tVIII\tMTs Alkhairaat Bunyu\thttps://drive.g
       return matchedCount >= 2 ? map : null;
     }
 
+    // Pending Book Excel Import Confirmation Flow (Unggah -> Simpan / Cancel -> Muncul di Panel Kiri)
+    let pendingBookImport = null;
+
+    function resetBookUploadUiText() {
+      const titleEl = document.getElementById('excelBookUploadTitle');
+      const descEl = document.getElementById('excelBookUploadDesc');
+      if (titleEl) titleEl.textContent = '2. Pilih / Tarik File Template Buku yang Sudah Diisi';
+      if (descEl) descEl.textContent = 'Klik atau tarik & lepas file Excel/CSV (.xlsx / .csv) di sini';
+    }
+
+    function showBookImportConfirmation(fileName, parsedItems) {
+      pendingBookImport = { fileName, items: parsedItems };
+      const box = document.getElementById('bookImportConfirmBox');
+      const titleEl = document.getElementById('bookImportConfirmTitle');
+      const summaryEl = document.getElementById('bookImportConfirmSummary');
+      if (titleEl) titleEl.textContent = `Siap Menyimpan ${parsedItems.length} Bahan Ajar`;
+      if (summaryEl) {
+        summaryEl.innerHTML = `File: <strong>${escapeStudentHtml(fileName)}</strong><br>Terdeteksi <strong>${parsedItems.length} bahan ajar / buku</strong>.<br><span class="text-muted">Klik <strong>Simpan Data</strong> agar langsung muncul di panel sebelah kiri.</span>`;
+      }
+      if (box) {
+        box.classList.remove('d-none');
+        box.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }
+    }
+
+    function confirmBookImport() {
+      if (!pendingBookImport || !Array.isArray(pendingBookImport.items)) return;
+      const { fileName, items } = pendingBookImport;
+      items.forEach(item => catalog.push(item));
+      catalogExplicitlyReset = false;
+      updateView();
+
+      pendingBookImport = null;
+      const box = document.getElementById('bookImportConfirmBox');
+      if (box) box.classList.add('d-none');
+      const titleEl = document.getElementById('excelBookUploadTitle');
+      const descEl = document.getElementById('excelBookUploadDesc');
+      if (titleEl) titleEl.textContent = `✅ Tersimpan: ${fileName}`;
+      if (descEl) descEl.textContent = `Berhasil menyimpan ${items.length} bahan ajar ke panel kiri (Total: ${catalog.length}).`;
+      const panel = document.getElementById('bookTablePanel');
+      if (panel) panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      alert(`✅ Berhasil menyimpan ${items.length} bahan ajar dari "${fileName}" ke panel sebelah kiri!`);
+    }
+
+    function cancelBookImport() {
+      pendingBookImport = null;
+      const box = document.getElementById('bookImportConfirmBox');
+      if (box) box.classList.add('d-none');
+      const inp = document.getElementById('excelBookFileInput');
+      if (inp) inp.value = '';
+      resetBookUploadUiText();
+    }
+
+    const btnConfirmBookImport = document.getElementById('btnConfirmBookImport');
+    if (btnConfirmBookImport) btnConfirmBookImport.addEventListener('click', confirmBookImport);
+    const btnCancelBookImport = document.getElementById('btnCancelBookImport');
+    if (btnCancelBookImport) btnCancelBookImport.addEventListener('click', cancelBookImport);
+
     // Excel File Upload for Books Handler (shared by click & drag-and-drop)
     function handleBookExcelFile(file, inputToReset) {
       if (!file) return;
 
       document.getElementById('excelBookUploadTitle').textContent = file.name;
-      document.getElementById('excelBookUploadDesc').textContent = `Membaca file Excel buku...`;
+      document.getElementById('excelBookUploadDesc').textContent = `Membaca file template buku...`;
 
       const reader = new FileReader();
       reader.onload = function(evt) {
@@ -4769,6 +4828,7 @@ informatika kelas VIII\tinformatika\tVIII\tMTs Alkhairaat Bunyu\thttps://drive.g
           const ref = worksheet['!ref'];
 
           if (!ref) {
+            resetBookUploadUiText();
             alert('File Excel kosong.');
             return;
           }
@@ -4794,6 +4854,7 @@ informatika kelas VIII\tinformatika\tVIII\tMTs Alkhairaat Bunyu\thttps://drive.g
           }
 
           if (rowsMatrix.length === 0) {
+            resetBookUploadUiText();
             alert('Tidak ditemukan data buku yang valid di file Excel.');
             return;
           }
@@ -4818,7 +4879,7 @@ informatika kelas VIII\tinformatika\tVIII\tMTs Alkhairaat Bunyu\thttps://drive.g
             };
           })();
 
-          let count = 0;
+          const parsedBooks = [];
           for (let i = startIdx; i < rowsMatrix.length; i++) {
             const row = rowsMatrix[i];
             const getCell = (colIdx) => (colIdx >= 0 && colIdx < row.length) ? row[colIdx] : { text: '', link: '' };
@@ -4837,7 +4898,6 @@ informatika kelas VIII\tinformatika\tVIII\tMTs Alkhairaat Bunyu\thttps://drive.g
             const gradeRaw = gradeCell.text;
             const author = authorCell.text || 'MTs Alkhairaat Bunyu';
 
-            // Extract URL from explicit URL cell (text or hyperlink target), or scan row for any http link
             let rawUrl = '';
             if (urlCell.link && /^https?:\/\//i.test(urlCell.link)) {
               rawUrl = urlCell.link;
@@ -4852,7 +4912,7 @@ informatika kelas VIII\tinformatika\tVIII\tMTs Alkhairaat Bunyu\thttps://drive.g
               }
             }
 
-            catalog.push(buildCatalogBookObject({
+            parsedBooks.push(buildCatalogBookObject({
               title: title,
               subject: subject,
               gradeRaw: gradeRaw,
@@ -4860,17 +4920,18 @@ informatika kelas VIII\tinformatika\tVIII\tMTs Alkhairaat Bunyu\thttps://drive.g
               fileUrl: rawUrl,
               category: catCell.text
             }));
-            count++;
           }
 
-          if (count > 0) {
-            updateView();
-            document.getElementById('excelBookUploadDesc').textContent = `Berhasil membaca ${count} buku dari Excel!`;
-            alert(`✅ Berhasil mengimpor ${count} buku dari file Excel "${file.name}"!`);
-          } else {
+          if (parsedBooks.length === 0) {
+            resetBookUploadUiText();
             alert('Tidak ditemukan data buku yang valid di file Excel.');
+            return;
           }
+
+          document.getElementById('excelBookUploadDesc').textContent = `${parsedBooks.length} bahan ajar siap dikonfirmasi (klik Simpan Data atau Cancel di bawah)`;
+          showBookImportConfirmation(file.name, parsedBooks);
         } catch (err) {
+          resetBookUploadUiText();
           alert('Gagal membaca file Excel buku: ' + err.message);
         } finally {
           if (inputToReset) inputToReset.value = '';
@@ -4879,11 +4940,14 @@ informatika kelas VIII\tinformatika\tVIII\tMTs Alkhairaat Bunyu\thttps://drive.g
       reader.readAsArrayBuffer(file);
     }
 
-    document.getElementById('excelBookFileInput').addEventListener('change', function(e) {
-      const file = e.target.files[0];
-      if (!file) return;
-      handleBookExcelFile(file, e.target);
-    });
+    const excelBookFileInputEl = document.getElementById('excelBookFileInput');
+    if (excelBookFileInputEl) {
+      excelBookFileInputEl.addEventListener('change', function(e) {
+        const file = e.target.files[0];
+        if (!file) return;
+        handleBookExcelFile(file, e.target);
+      });
+    }
 
     function getCatalogItemKey(item) {
       if (!item) return '';
@@ -4911,149 +4975,22 @@ informatika kelas VIII\tinformatika\tVIII\tMTs Alkhairaat Bunyu\thttps://drive.g
       return merged;
     }
 
-    async function ensureLiveBooksNotLostBeforeExport() {
-      if (catalogExplicitlyReset) return;
-      // Refresh live snapshot if empty
-      if (!Array.isArray(liveCatalogSnapshot) || liveCatalogSnapshot.length === 0) {
-        try {
-          const res = await fetch('/catalog.json?t=' + Date.now(), { cache: 'no-store' });
-          if (res.ok) {
-            const liveData = await res.json();
-            if (Array.isArray(liveData)) liveCatalogSnapshot = liveData;
-          }
-        } catch (_) {}
-      }
-      if (!Array.isArray(liveCatalogSnapshot) || liveCatalogSnapshot.length === 0) return;
-
-      const currentKeys = new Set(catalog.map(getCatalogItemKey));
-      const missingLiveItems = liveCatalogSnapshot.filter(item => {
-        if (item.id && explicitlyDeletedIds.has(item.id)) return false;
-        const idMatch = item.id && catalog.some(c => c.id === item.id);
-        const metaMatch = currentKeys.has(getCatalogItemKey(item));
-        const sameContentMatch = catalog.some(c =>
-          (c.title || '').trim().toLowerCase() === (item.title || '').trim().toLowerCase() &&
-          (c.gradeClass || '').trim().toLowerCase() === (item.gradeClass || '').trim().toLowerCase() &&
-          (c.fileUrl || '').trim() === (item.fileUrl || '').trim()
-        );
-        return !idMatch && !metaMatch && !sameContentMatch;
-      });
-
-      if (missingLiveItems.length > 0) {
-        const missingBooksCount = missingLiveItems.filter(i => !isVideoCatalogItem(i)).length;
-        const missingVideosCount = missingLiveItems.length - missingBooksCount;
-        const msg =
-          `⚠️ PERHATIAN: Terdapat ${missingLiveItems.length} materi yang sudah ada di server (${missingBooksCount} Buku, ${missingVideosCount} Video) tetapi belum masuk di daftar catalog.json ini.\n\n` +
-          `Jika tidak digabungkan, buku-buku yang sudah ada akan TERHAPUS saat catalog.json ini dimasukkan ke GitHub!\n\n` +
-          `Klik OK untuk MENGGABUNGKAN otomatis buku lama + materi baru sekarang.\nKlik Batal jika Anda memang sengaja ingin menghapusnya.`;
-        if (confirm(msg)) {
-          catalog = mergeCatalogItems(missingLiveItems, catalog);
-          updateView();
-        }
-      }
-    }
-
-    // Explicit Button: Refresh JSON
-    document.getElementById('generateJsonNowBtn').addEventListener('click', function() {
-      updateView();
-      alert(`✨ Kode catalog.json berhasil dibuat dan diperbarui! Total: ${catalog.length} materi.`);
-    });
-
-    // Copy JSON Button
-    document.getElementById('copyJsonBtn').addEventListener('click', async function() {
-      await ensureLiveBooksNotLostBeforeExport();
-      const jsonText = JSON.stringify(catalog, null, 2);
-      navigator.clipboard.writeText(jsonText).then(() => {
-        alert(`📋 Kode catalog.json berhasil disalin (${catalog.length} materi)!`);
-      });
-    });
-
-    // Download JSON Button
-    document.getElementById('downloadJsonBtn').addEventListener('click', async function() {
-      await ensureLiveBooksNotLostBeforeExport();
-      const jsonText = JSON.stringify(catalog, null, 2);
-      const blob = new Blob([jsonText], { type: 'application/json' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = 'catalog.json';
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      URL.revokeObjectURL(url);
-    });
-
     // Reset Catalog Button
-    document.getElementById('resetCatalogBtn').addEventListener('click', function() {
-      if (confirm('Apakah Anda yakin ingin mengosongkan seluruh daftar buku di katalog (dan di Cloud jika Google Admin aktif)?')) {
-        catalog.forEach(item => { if (item && item.id) explicitlyDeletedIds.add(item.id); });
-        catalog = [];
-        catalogExplicitlyReset = true;
-        window.__adminCatalogTouched = true;
-        updateView();
-      }
-    });
-
-    // Import Local JSON File (shared by click & drag-and-drop)
-    function handleCatalogJsonFile(file, inputToReset) {
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = function(evt) {
-        try {
-          const imported = JSON.parse(evt.target.result);
-          if (Array.isArray(imported)) {
-            if (catalog.length > 0 && confirm(`Di daftar saat ini sudah ada ${catalog.length} materi. Gabungkan dengan ${imported.length} materi dari file JSON agar tidak saling menimpa?\n\nOK = Gabungkan (Merge)\nBatal = Ganti Total dengan Isi File`)) {
-              catalog = mergeCatalogItems(imported, catalog);
-            } else {
-              catalog = imported;
-            }
-            catalogExplicitlyReset = false;
-            updateView();
-            alert('Berhasil memuat ' + catalog.length + ' materi ke katalog!');
-          } else {
-            alert('Format file JSON katalog harus berupa array [ ... ].');
-          }
-        } catch (err) {
-          alert('Gagal membaca file JSON: ' + err.message);
-        } finally {
-          if (inputToReset) inputToReset.value = '';
-        }
-      };
-      reader.readAsText(file);
-    }
-
-    document.getElementById('importJsonFile').addEventListener('change', function(e) {
-      const file = e.target.files[0];
-      if (!file) return;
-      handleCatalogJsonFile(file, e.target);
-    });
-
-    // Fetch Live Catalog from Cloudflare
-    document.getElementById('fetchLiveCatalogBtn').addEventListener('click', async function() {
-      try {
-        const res = await fetch('/catalog.json?t=' + Date.now(), { cache: 'no-store' });
-        if (res.ok) {
-          const liveData = await res.json();
-          if (!Array.isArray(liveData)) return;
-          liveCatalogSnapshot = liveData;
-          if (catalog.length > 0 && confirm(`Di daftar saat ini sudah ada ${catalog.length} materi. Gabungkan dengan ${liveData.length} materi dari Cloudflare Live agar materi baru & lama tersimpan semua?\n\nOK = Gabungkan (Pertahankan Semua)\nBatal = Ganti Total dengan Data Cloudflare Live`)) {
-            catalog = mergeCatalogItems(liveData, catalog);
-          } else {
-            catalog = liveData;
-          }
-          catalogExplicitlyReset = false;
-          explicitlyDeletedIds.clear();
-          localStorage.setItem('guru_catalog_override', JSON.stringify(catalog));
-          localStorage.setItem('guru_catalog_has_saved', 'true');
+    const resetCatalogBtnEl = document.getElementById('resetCatalogBtn');
+    if (resetCatalogBtnEl) {
+      resetCatalogBtnEl.addEventListener('click', function() {
+        if (confirm('Apakah Anda yakin ingin mengosongkan seluruh daftar buku Anda (dan di Cloud jika akun terhubung)?')) {
+          catalog.forEach(item => { if (item && item.id) explicitlyDeletedIds.add(item.id); });
+          catalog = [];
+          catalogExplicitlyReset = true;
+          window.__adminCatalogTouched = true;
           updateView();
-          alert(`✅ Katalog berhasil dimuat & disinkronkan! Total saat ini: ${catalog.length} materi.`);
         }
-      } catch (err) {
-        alert('Gagal mengambil catalog.json live: ' + err.message);
-      }
-    });
+      });
+    }
 
     // =====================================
-    // DEDICATED VIDEO CATALOG (video.json) LOGIC
+    // DEDICATED VIDEO CATALOG LOGIC
     // =====================================
     function buildVideoCatalogObject({ title, subject, gradeRaw, author, fileUrl }) {
       const cleanTitle = (title || 'Video Pembelajaran').toString().trim();
@@ -5120,15 +5057,6 @@ informatika kelas VIII\tinformatika\tVIII\tMTs Alkhairaat Bunyu\thttps://drive.g
       downloadCsvFallback(csvRows, 'Template_Impor_Video_MTs_AlKhairaat.csv');
     }
 
-    function loadSampleVideoData() {
-      const input = document.getElementById('multiVideoInput');
-      if (input) {
-        input.value =
-`Video: Percakapan Bahasa Arab Kelas VIII\tbahasa arab\tVIII\tGuru MTs Al-Khairaat Bunyu\thttps://www.youtube.com/watch?v=0h9g9_3H-X4
-Video: Materi Nahwu Dasar Kelas VIII\tNahwu\tVIII\tGuru MTs Al-Khairaat Bunyu\thttps://youtu.be/0h9g9_3H-X4`;
-      }
-    }
-
     // Add single video quickly
     const addSingleVideoBtn = document.getElementById('addSingleVideoBtn');
     if (addSingleVideoBtn) {
@@ -5161,72 +5089,76 @@ Video: Materi Nahwu Dasar Kelas VIII\tNahwu\tVIII\tGuru MTs Al-Khairaat Bunyu\th
         document.getElementById('singleVideoTitle').value = '';
         document.getElementById('singleVideoSubject').value = '';
         document.getElementById('singleVideoUrl').value = '';
-        alert('✅ Video berhasil ditambahkan ke video.json! Selanjutnya klik "Salin Kode video.json".');
+        const panel = document.getElementById('videoTablePanel');
+        if (panel) panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        alert('✅ Video berhasil ditambahkan dan langsung muncul di panel sebelah kiri!');
       });
     }
 
-    // Batch paste videos
-    const processMultiVideoBtn = document.getElementById('processMultiVideoBtn');
-    if (processMultiVideoBtn) {
-      processMultiVideoBtn.addEventListener('click', () => {
-        const text = document.getElementById('multiVideoInput').value.trim();
-        if (!text) {
-          alert('Silakan masukkan daftar video atau upload file Excel video terlebih dahulu.');
-          return;
-        }
+    // Pending Video Excel Import Confirmation Flow (Unggah -> Simpan / Cancel -> Muncul di Panel Kiri)
+    let pendingVideoImport = null;
 
-        const lines = text.split('\n');
-        let count = 0;
-
-        lines.forEach((line, idx) => {
-          if (!line.trim()) return;
-          let parts = [];
-          if (line.includes('\t')) parts = line.split('\t').map(p => p.trim());
-          else if (line.includes('|')) parts = line.split('|').map(p => p.trim());
-          else if (line.includes(';')) parts = line.split(';').map(p => p.trim());
-          else parts = line.split(',').map(p => p.trim());
-
-          if (idx === 0 && parts[0] && parts[0].toLowerCase().includes('judul') && parts[1] && parts[1].toLowerCase().includes('pelajaran')) {
-            return;
-          }
-
-          if (parts.length >= 2) {
-            const title = parts[0] || 'Video Pembelajaran';
-            const subject = parts[1] || title;
-            const gradeRaw = parts[2] || '';
-            let author = parts[3] || 'Guru MTs Al-Khairaat Bunyu';
-            let fileUrl = parts[4] || '';
-
-            if (!fileUrl && /^https?:\/\//i.test(author)) {
-              fileUrl = author;
-              author = 'Guru MTs Al-Khairaat Bunyu';
-            } else if (!fileUrl) {
-              const urlPart = parts.find(p => /^https?:\/\//i.test(p));
-              if (urlPart) fileUrl = urlPart;
-            }
-
-            videoCatalog.push(buildVideoCatalogObject({ title, subject, gradeRaw, author, fileUrl }));
-            count++;
-          }
-        });
-
-        if (count > 0) {
-          videoCatalogExplicitlyReset = false;
-          updateVideoView();
-          document.getElementById('multiVideoInput').value = '';
-          alert(`✅ Berhasil! ${count} video telah ditambahkan ke video.json.`);
-        } else {
-          alert('Format tidak valid. Pastikan menggunakan format copy-paste dari Excel (Tab) atau pemisah | (pipe).');
-        }
-      });
+    function resetVideoUploadUiText() {
+      const titleEl = document.getElementById('excelVideoUploadTitle');
+      const descEl = document.getElementById('excelVideoUploadDesc');
+      if (titleEl) titleEl.textContent = '2. Pilih / Tarik File Template Video yang Sudah Diisi';
+      if (descEl) descEl.textContent = 'Klik atau tarik & lepas file Excel/CSV video (.xlsx / .csv) di sini';
     }
+
+    function showVideoImportConfirmation(fileName, parsedVideos) {
+      pendingVideoImport = { fileName, items: parsedVideos };
+      const box = document.getElementById('videoImportConfirmBox');
+      const titleEl = document.getElementById('videoImportConfirmTitle');
+      const summaryEl = document.getElementById('videoImportConfirmSummary');
+      if (titleEl) titleEl.textContent = `Siap Menyimpan ${parsedVideos.length} Video Pembelajaran`;
+      if (summaryEl) {
+        summaryEl.innerHTML = `File: <strong>${escapeStudentHtml(fileName)}</strong><br>Terdeteksi <strong>${parsedVideos.length} video pembelajaran</strong>.<br><span class="text-muted">Klik <strong>Simpan Data</strong> agar langsung muncul di panel sebelah kiri.</span>`;
+      }
+      if (box) {
+        box.classList.remove('d-none');
+        box.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }
+    }
+
+    function confirmVideoImport() {
+      if (!pendingVideoImport || !Array.isArray(pendingVideoImport.items)) return;
+      const { fileName, items } = pendingVideoImport;
+      items.forEach(v => videoCatalog.push(v));
+      videoCatalogExplicitlyReset = false;
+      updateVideoView();
+
+      pendingVideoImport = null;
+      const box = document.getElementById('videoImportConfirmBox');
+      if (box) box.classList.add('d-none');
+      const titleEl = document.getElementById('excelVideoUploadTitle');
+      const descEl = document.getElementById('excelVideoUploadDesc');
+      if (titleEl) titleEl.textContent = `✅ Tersimpan: ${fileName}`;
+      if (descEl) descEl.textContent = `Berhasil menyimpan ${items.length} video ke panel kiri (Total: ${videoCatalog.length}).`;
+      const panel = document.getElementById('videoTablePanel');
+      if (panel) panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      alert(`✅ Berhasil menyimpan ${items.length} video dari "${fileName}" ke panel sebelah kiri!`);
+    }
+
+    function cancelVideoImport() {
+      pendingVideoImport = null;
+      const box = document.getElementById('videoImportConfirmBox');
+      if (box) box.classList.add('d-none');
+      const inp = document.getElementById('excelVideoFileInput');
+      if (inp) inp.value = '';
+      resetVideoUploadUiText();
+    }
+
+    const btnConfirmVideoImport = document.getElementById('btnConfirmVideoImport');
+    if (btnConfirmVideoImport) btnConfirmVideoImport.addEventListener('click', confirmVideoImport);
+    const btnCancelVideoImport = document.getElementById('btnCancelVideoImport');
+    if (btnCancelVideoImport) btnCancelVideoImport.addEventListener('click', cancelVideoImport);
 
     // Batch Excel upload for videos (shared by click & drag-and-drop)
     function handleVideoExcelFile(file, inputToReset) {
       if (!file) return;
 
       document.getElementById('excelVideoUploadTitle').textContent = file.name;
-      document.getElementById('excelVideoUploadDesc').textContent = 'Membaca file Excel video...';
+      document.getElementById('excelVideoUploadDesc').textContent = 'Membaca file template video...';
 
       const reader = new FileReader();
       reader.onload = function(evt) {
@@ -5238,6 +5170,7 @@ Video: Materi Nahwu Dasar Kelas VIII\tNahwu\tVIII\tGuru MTs Al-Khairaat Bunyu\th
           const ref = worksheet['!ref'];
 
           if (!ref) {
+            resetVideoUploadUiText();
             alert('File Excel kosong.');
             return;
           }
@@ -5261,6 +5194,7 @@ Video: Materi Nahwu Dasar Kelas VIII\tNahwu\tVIII\tGuru MTs Al-Khairaat Bunyu\th
           }
 
           if (rowsMatrix.length === 0) {
+            resetVideoUploadUiText();
             alert('Tidak ditemukan data video yang valid di file Excel.');
             return;
           }
@@ -5283,7 +5217,7 @@ Video: Materi Nahwu Dasar Kelas VIII\tNahwu\tVIII\tGuru MTs Al-Khairaat Bunyu\th
             };
           })();
 
-          let count = 0;
+          const parsedVideos = [];
           for (let i = startIdx; i < rowsMatrix.length; i++) {
             const row = rowsMatrix[i];
             const getCell = (colIdx) => (colIdx >= 0 && colIdx < row.length) ? row[colIdx] : { text: '', link: '' };
@@ -5305,19 +5239,19 @@ Video: Materi Nahwu Dasar Kelas VIII\tNahwu\tVIII\tGuru MTs Al-Khairaat Bunyu\th
               if (foundUrlCell) rawUrl = /^https?:\/\//i.test(foundUrlCell.link) ? foundUrlCell.link : foundUrlCell.text;
             }
 
-            videoCatalog.push(buildVideoCatalogObject({ title, subject, gradeRaw, author, fileUrl: rawUrl }));
-            count++;
+            parsedVideos.push(buildVideoCatalogObject({ title, subject, gradeRaw, author, fileUrl: rawUrl }));
           }
 
-          if (count > 0) {
-            videoCatalogExplicitlyReset = false;
-            updateVideoView();
-            document.getElementById('excelVideoUploadDesc').textContent = `Berhasil membaca ${count} video dari Excel!`;
-            alert(`✅ Berhasil mengimpor ${count} video dari file Excel "${file.name}" ke video.json!`);
-          } else {
+          if (parsedVideos.length === 0) {
+            resetVideoUploadUiText();
             alert('Tidak ditemukan data video yang valid di file Excel.');
+            return;
           }
+
+          document.getElementById('excelVideoUploadDesc').textContent = `${parsedVideos.length} video siap dikonfirmasi (klik Simpan Data atau Cancel di bawah)`;
+          showVideoImportConfirmation(file.name, parsedVideos);
         } catch (err) {
+          resetVideoUploadUiText();
           alert('Gagal membaca file Excel video: ' + err.message);
         } finally {
           if (inputToReset) inputToReset.value = '';
@@ -5335,154 +5269,15 @@ Video: Materi Nahwu Dasar Kelas VIII\tNahwu\tVIII\tGuru MTs Al-Khairaat Bunyu\th
       });
     }
 
-    async function ensureLiveVideosNotLostBeforeExport() {
-      if (videoCatalogExplicitlyReset) return;
-      if (!Array.isArray(liveVideosSnapshot) || liveVideosSnapshot.length === 0) {
-        try {
-          const res = await fetch('/video.json?t=' + Date.now(), { cache: 'no-store' });
-          if (res.ok) {
-            const liveData = await res.json();
-            if (Array.isArray(liveData)) liveVideosSnapshot = liveData;
-          }
-        } catch (_) {}
-      }
-      if (!Array.isArray(liveVideosSnapshot) || liveVideosSnapshot.length === 0) return;
-
-      const currentKeys = new Set(videoCatalog.map(getCatalogItemKey));
-      const missingLiveVideos = liveVideosSnapshot.filter(item => {
-        if (item.id && explicitlyDeletedVideoIds.has(item.id)) return false;
-        const idMatch = item.id && videoCatalog.some(v => v.id === item.id);
-        const metaMatch = currentKeys.has(getCatalogItemKey(item));
-        const sameContentMatch = videoCatalog.some(v =>
-          (v.title || '').trim().toLowerCase() === (item.title || '').trim().toLowerCase() &&
-          (v.gradeClass || '').trim().toLowerCase() === (item.gradeClass || '').trim().toLowerCase() &&
-          (v.fileUrl || '').trim() === (item.fileUrl || '').trim()
-        );
-        return !idMatch && !metaMatch && !sameContentMatch;
-      });
-
-      if (missingLiveVideos.length > 0) {
-        const msg =
-          `⚠️ PERHATIAN: Terdapat ${missingLiveVideos.length} video yang sudah ada di server tetapi belum masuk di daftar video.json ini.\n\n` +
-          `Klik OK untuk MENGGABUNGKAN video lama + video baru sekarang agar video lama tidak hilang.\nKlik Batal jika Anda memang sengaja ingin menghapusnya.`;
-        if (confirm(msg)) {
-          videoCatalog = mergeCatalogItems(missingLiveVideos, videoCatalog);
-          updateVideoView();
-        }
-      }
-    }
-
-    const generateVideoJsonNowBtn = document.getElementById('generateVideoJsonNowBtn');
-    if (generateVideoJsonNowBtn) {
-      generateVideoJsonNowBtn.addEventListener('click', function() {
-        updateVideoView();
-        alert(`✨ Kode video.json berhasil dibuat dan diperbarui! Total: ${videoCatalog.length} video.`);
-      });
-    }
-
-    const copyVideoJsonBtn = document.getElementById('copyVideoJsonBtn');
-    if (copyVideoJsonBtn) {
-      copyVideoJsonBtn.addEventListener('click', async function() {
-        await ensureLiveVideosNotLostBeforeExport();
-        const jsonText = JSON.stringify(videoCatalog, null, 2);
-        navigator.clipboard.writeText(jsonText).then(() => {
-          alert(`📋 Kode video.json berhasil disalin (${videoCatalog.length} video)! Silakan tempel ke file public/video.json di GitHub.`);
-        });
-      });
-    }
-
-    const downloadVideoJsonBtn = document.getElementById('downloadVideoJsonBtn');
-    if (downloadVideoJsonBtn) {
-      downloadVideoJsonBtn.addEventListener('click', async function() {
-        await ensureLiveVideosNotLostBeforeExport();
-        const jsonText = JSON.stringify(videoCatalog, null, 2);
-        const blob = new Blob([jsonText], { type: 'application/json' });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = 'video.json';
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
-        URL.revokeObjectURL(url);
-      });
-    }
-
     const resetVideoCatalogBtn = document.getElementById('resetVideoCatalogBtn');
     if (resetVideoCatalogBtn) {
       resetVideoCatalogBtn.addEventListener('click', function() {
-        if (confirm('Apakah Anda yakin ingin mengosongkan daftar video.json dan menghapusnya dari Cloud jika Google Admin aktif?')) {
+        if (confirm('Apakah Anda yakin ingin mengosongkan daftar video Anda (dan di Cloud jika akun terhubung)?')) {
           videoCatalog.forEach(item => { if (item && item.id) explicitlyDeletedVideoIds.add(item.id); });
           videoCatalog = [];
           videoCatalogExplicitlyReset = true;
           window.__adminCatalogTouched = true;
           updateVideoView();
-        }
-      });
-    }
-
-    function handleVideoJsonFile(file, inputToReset) {
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = function(evt) {
-        try {
-          const imported = JSON.parse(evt.target.result);
-          if (Array.isArray(imported)) {
-            const normalized = imported.map(item => ({ ...item, category: 'Video' }));
-            if (videoCatalog.length > 0 && confirm(`Di daftar saat ini sudah ada ${videoCatalog.length} video. Gabungkan dengan ${normalized.length} video dari file JSON?\n\nOK = Gabungkan (Merge)\nBatal = Ganti Total dengan Isi File`)) {
-              videoCatalog = mergeCatalogItems(normalized, videoCatalog);
-            } else {
-              videoCatalog = normalized;
-            }
-            videoCatalogExplicitlyReset = false;
-            updateVideoView();
-            alert('Berhasil memuat ' + videoCatalog.length + ' video ke video.json!');
-          } else {
-            alert('Format file JSON video harus berupa array [ ... ].');
-          }
-        } catch (err) {
-          alert('Gagal membaca file video.json: ' + err.message);
-        } finally {
-          if (inputToReset) inputToReset.value = '';
-        }
-      };
-      reader.readAsText(file);
-    }
-
-    const importVideoJsonFile = document.getElementById('importVideoJsonFile');
-    if (importVideoJsonFile) {
-      importVideoJsonFile.addEventListener('change', function(e) {
-        const file = e.target.files[0];
-        if (!file) return;
-        handleVideoJsonFile(file, e.target);
-      });
-    }
-
-    const fetchLiveVideoBtn = document.getElementById('fetchLiveVideoBtn');
-    if (fetchLiveVideoBtn) {
-      fetchLiveVideoBtn.addEventListener('click', async function() {
-        try {
-          const res = await fetch('/video.json?t=' + Date.now(), { cache: 'no-store' });
-          if (res.ok) {
-            const liveData = await res.json();
-            if (!Array.isArray(liveData)) return;
-            liveVideosSnapshot = liveData;
-            if (videoCatalog.length > 0 && confirm(`Di daftar saat ini sudah ada ${videoCatalog.length} video. Gabungkan dengan ${liveData.length} video dari Cloudflare Live?\n\nOK = Gabungkan (Pertahankan Semua)\nBatal = Ganti Total dengan Data Cloudflare Live`)) {
-              videoCatalog = mergeCatalogItems(liveData, videoCatalog);
-            } else {
-              videoCatalog = liveData;
-            }
-            videoCatalogExplicitlyReset = false;
-            explicitlyDeletedVideoIds.clear();
-            localStorage.setItem('guru_videos_override', JSON.stringify(videoCatalog));
-            localStorage.setItem('guru_videos_has_saved', 'true');
-            updateVideoView();
-            alert(`✅ Daftar video.json berhasil dimuat & disinkronkan! Total saat ini: ${videoCatalog.length} video.`);
-          } else {
-            alert('File /video.json belum ditemukan di server live. Pastikan sudah di-push ke GitHub & Cloudflare.');
-          }
-        } catch (err) {
-          alert('Gagal mengambil video.json live: ' + err.message);
         }
       });
     }
@@ -6812,8 +6607,7 @@ Video: Materi Nahwu Dasar Kelas VIII\tNahwu\tVIII\tGuru MTs Al-Khairaat Bunyu\th
       elementId: 'excelBookDropZone',
       allowedExts: ['.xlsx', '.xls', '.csv'],
       onValidFile: (file) => handleBookExcelFile(file, document.getElementById('excelBookFileInput')),
-      onJsonFallback: (file) => handleCatalogJsonFile(file, document.getElementById('importJsonFile')),
-      unsupportedMessage: 'Format tidak didukung. Harap tarik file Excel Buku (.xlsx, .xls, .csv) atau catalog.json.'
+      unsupportedMessage: 'Format tidak didukung. Harap tarik file Excel Buku (.xlsx, .xls, .csv).'
     });
 
     bindFileDropZone({
@@ -6821,8 +6615,7 @@ Video: Materi Nahwu Dasar Kelas VIII\tNahwu\tVIII\tGuru MTs Al-Khairaat Bunyu\th
       themeClass: 'drag-over-danger',
       allowedExts: ['.xlsx', '.xls', '.csv'],
       onValidFile: (file) => handleVideoExcelFile(file, document.getElementById('excelVideoFileInput')),
-      onJsonFallback: (file) => handleVideoJsonFile(file, document.getElementById('importVideoJsonFile')),
-      unsupportedMessage: 'Format tidak didukung. Harap tarik file Excel Video (.xlsx, .xls, .csv) atau video.json.'
+      unsupportedMessage: 'Format tidak didukung. Harap tarik file Excel Video (.xlsx, .xls, .csv).'
     });
 
     bindFileDropZone({
@@ -6838,21 +6631,6 @@ Video: Materi Nahwu Dasar Kelas VIII\tNahwu\tVIII\tGuru MTs Al-Khairaat Bunyu\th
       allowedExts: ['.xlsx', '.xls', '.csv'],
       onValidFile: (file) => handleTeacherExcelFile(file, document.getElementById('excelTeacherFileInput')),
       unsupportedMessage: 'Format tidak didukung. Harap tarik file Excel Guru (.xlsx, .xls, .csv).'
-    });
-
-    // Bind JSON Backup Dropzones
-    bindFileDropZone({
-      elementId: 'catalogJsonDropZone',
-      allowedExts: ['.json'],
-      onValidFile: (file) => handleCatalogJsonFile(file, document.getElementById('importJsonFile')),
-      unsupportedMessage: 'Harap tarik file JSON katalog (catalog.json) ke area ini.'
-    });
-
-    bindFileDropZone({
-      elementId: 'videoJsonDropZone',
-      allowedExts: ['.json'],
-      onValidFile: (file) => handleVideoJsonFile(file, document.getElementById('importVideoJsonFile')),
-      unsupportedMessage: 'Harap tarik file JSON video (video.json) ke area ini.'
     });
 
     // =====================================
@@ -7459,11 +7237,12 @@ Video: Materi Nahwu Dasar Kelas VIII\tNahwu\tVIII\tGuru MTs Al-Khairaat Bunyu\th
     const classAccountsAdminCard = document.getElementById('classAccountsAdminCard');
     const multiTeacherAdminCard = document.getElementById('multiTeacherAdminCard');
     const btnSyncAccountsCloud = document.getElementById('btnSyncAccountsCloud');
-    const fetchLiveCatalogBtn = document.getElementById('fetchLiveCatalogBtn');
     const teacherCardGatePanel = document.getElementById('teacherCardGatePanel');
     const btnSwitchTeacherCard = document.getElementById('btnSwitchTeacherCard');
     const guruTabsEl = document.getElementById('guruTabs');
     const guruTabsContentEl = document.getElementById('guruTabsContent');
+    const bottomGuruNavBarEl = document.getElementById('bottomGuruNavBar');
+    const operatorPinNavBtnEl = document.getElementById('operatorPinNavBtn');
 
     let unsubTasks = null;
     let unsubSubs = null;
@@ -7570,6 +7349,9 @@ Video: Materi Nahwu Dasar Kelas VIII\tNahwu\tVIII\tGuru MTs Al-Khairaat Bunyu\th
         teacherCardGatePanel?.classList.remove('d-none');
         guruTabsEl?.classList.add('d-none');
         guruTabsContentEl?.classList.add('d-none');
+        bottomGuruNavBarEl?.classList.add('d-none');
+        operatorPinNavBtnEl?.classList.add('d-none');
+        operatorPinNavBtnEl?.classList.remove('d-flex');
         btnSwitchTeacherCard?.classList.add('d-none');
         navAccessMonitor?.classList.add('d-none');
         classAccountsAdminCard?.classList.add('d-none');
@@ -7580,9 +7362,12 @@ Video: Materi Nahwu Dasar Kelas VIII\tNahwu\tVIII\tGuru MTs Al-Khairaat Bunyu\th
         teacherCardGatePanel?.classList.add('d-none');
         guruTabsEl?.classList.remove('d-none');
         guruTabsContentEl?.classList.remove('d-none');
+        bottomGuruNavBarEl?.classList.remove('d-none');
+        operatorPinNavBtnEl?.classList.add('d-none');
+        operatorPinNavBtnEl?.classList.remove('d-flex');
         btnSwitchTeacherCard?.classList.toggle('d-none', !isUsingSharedTeacherGoogle());
 
-        // Teachers see Kelola Katalog, Kelola Video, Ruang Baca Guru, and Kelola LMS & Tugas only (no student/class/monitor forms)
+        // Teachers see Kelola Bahan Ajar/Buku, Kelola Video, Ruang Baca Guru, and Kelola LMS & Tugas only (no student/class/monitor forms)
         navCatalog?.classList.remove('d-none');
         navVideos?.classList.remove('d-none');
         navStudents?.classList.add('d-none');
@@ -7594,16 +7379,28 @@ Video: Materi Nahwu Dasar Kelas VIII\tNahwu\tVIII\tGuru MTs Al-Khairaat Bunyu\th
         classAccountsAdminCard?.classList.add('d-none');
         multiTeacherAdminCard?.classList.add('d-none');
         btnSyncAccountsCloud?.classList.add('d-none');
-        fetchLiveCatalogBtn?.classList.remove('d-none');
 
         const activeTab = document.querySelector('#guruTabs .nav-link.active');
         if (!activeTab || activeTab.classList.contains('d-none') || activeTab.id === 'students-tab' || activeTab.id === 'teachers-tab' || activeTab.id === 'access-monitor-tab') {
-          document.getElementById('catalog-tab')?.click();
+          const catalogTabBtn = document.getElementById('catalog-tab');
+          if (catalogTabBtn) {
+            if (typeof bootstrap !== 'undefined' && bootstrap.Tab) {
+              bootstrap.Tab.getOrCreateInstance(catalogTabBtn).show();
+            } else {
+              catalogTabBtn.click();
+            }
+            updateActiveTabLabel(catalogTabBtn);
+          }
+        } else {
+          updateActiveTabLabel(activeTab);
         }
       } else if (isSuper) {
         teacherCardGatePanel?.classList.add('d-none');
         guruTabsEl?.classList.remove('d-none');
         guruTabsContentEl?.classList.remove('d-none');
+        bottomGuruNavBarEl?.classList.remove('d-none');
+        operatorPinNavBtnEl?.classList.remove('d-none');
+        operatorPinNavBtnEl?.classList.add('d-flex');
         btnSwitchTeacherCard?.classList.add('d-none');
 
         // Admin sees Student/Teacher roster imports, Class Accounts, Multi-Teacher management, and Live Access Monitor
@@ -7618,20 +7415,33 @@ Video: Materi Nahwu Dasar Kelas VIII\tNahwu\tVIII\tGuru MTs Al-Khairaat Bunyu\th
         classAccountsAdminCard?.classList.remove('d-none');
         multiTeacherAdminCard?.classList.remove('d-none');
         btnSyncAccountsCloud?.classList.remove('d-none');
-        fetchLiveCatalogBtn?.classList.add('d-none');
 
         const activeTab = document.querySelector('#guruTabs .nav-link.active');
         if (!activeTab || activeTab.classList.contains('d-none') || activeTab.id === 'catalog-tab' || activeTab.id === 'videos-tab' || activeTab.id === 'teacher-tab' || activeTab.id === 'lms-admin-tab') {
-          document.getElementById('students-tab')?.click();
+          const studentsTabBtn = document.getElementById('students-tab');
+          if (studentsTabBtn) {
+            if (typeof bootstrap !== 'undefined' && bootstrap.Tab) {
+              bootstrap.Tab.getOrCreateInstance(studentsTabBtn).show();
+            } else {
+              studentsTabBtn.click();
+            }
+            updateActiveTabLabel(studentsTabBtn);
+          }
+        } else {
+          updateActiveTabLabel(activeTab);
         }
       } else {
         teacherCardGatePanel?.classList.add('d-none');
         guruTabsEl?.classList.remove('d-none');
         guruTabsContentEl?.classList.remove('d-none');
+        bottomGuruNavBarEl?.classList.remove('d-none');
+        operatorPinNavBtnEl?.classList.add('d-none');
+        operatorPinNavBtnEl?.classList.remove('d-flex');
         btnSwitchTeacherCard?.classList.add('d-none');
         navAccessMonitor?.classList.add('d-none');
         classAccountsAdminCard?.classList.add('d-none');
         multiTeacherAdminCard?.classList.add('d-none');
+        updateActiveTabLabel();
       }
     }
 
@@ -8129,21 +7939,40 @@ Video: Materi Nahwu Dasar Kelas VIII\tNahwu\tVIII\tGuru MTs Al-Khairaat Bunyu\th
       document.getElementById('lmsQuizBulkPasteBox')?.classList.toggle('d-none');
     });
 
-    document.getElementById('btnParseQuizBulk')?.addEventListener('click', () => {
-      const raw = document.getElementById('lmsQuizBulkInput')?.value || '';
-      const lines = raw.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+    function parseQuizTextSmart(raw) {
+      const normalized = String(raw || '')
+        .replace(/\u00A0/g, ' ')
+        .replace(/\r\n/g, '\n')
+        .replace(/\r/g, '\n');
+
+      // Expand inline options like "a. Jakarta   b. Bandung" into separate lines
+      const expandedLines = [];
+      normalized.split('\n').forEach(rawLine => {
+        const trimmed = rawLine.replace(/\s+/g, ' ').trim();
+        if (!trimmed) return;
+        const inlineParts = trimmed.split(/\s+(?=[a-dA-D][\.\)]\s+)/);
+        if (inlineParts.length > 1 && /^[a-dA-D][\.\)]\s+/.test(inlineParts[0])) {
+          inlineParts.forEach(p => {
+            const cleanPart = p.trim();
+            if (cleanPart) expandedLines.push(cleanPart);
+          });
+        } else {
+          expandedLines.push(trimmed);
+        }
+      });
+
       const parsed = [];
       const keyMap = { A: 0, B: 1, C: 2, D: 3, '1': 0, '2': 1, '3': 2, '4': 3 };
 
       // 1. Try pipe format first (e.g. Question | A | B | C | D | A)
-      let pipeParsed = [];
-      lines.forEach(line => {
+      const pipeParsed = [];
+      expandedLines.forEach(line => {
         const parts = line.split('|').map(p => p.trim());
         if (parts.length >= 5) {
           const keyChar = parts[5] ? parts[5].toUpperCase().slice(0, 1) : 'A';
           const correctIndex = keyMap[keyChar] !== undefined ? keyMap[keyChar] : 0;
           pipeParsed.push({
-            question: parts[0].replace(/^[0-9]+[\.\)]\s*/, '').trim(),
+            question: parts[0].replace(/^(?:no\.?\s*|soal\s*)?[0-9]+[\.\):\s-]+/i, '').trim(),
             options: [parts[1], parts[2], parts[3], parts[4] || '-'],
             correctIndex
           });
@@ -8154,16 +7983,15 @@ Video: Materi Nahwu Dasar Kelas VIII\tNahwu\tVIII\tGuru MTs Al-Khairaat Bunyu\th
         parsed.push(...pipeParsed);
       } else {
         // 2. Parse standard multi-line question format
-        // e.g. 1. Badan soal \n a. Pilihan A \n b. Pilihan B \n c. Pilihan C \n d. Pilihan D \n Kunci: A
         let currentQ = '';
         let currentOpts = ['', '', '', ''];
         let correctIndex = 0;
         let optCount = 0;
 
-        lines.forEach(line => {
+        expandedLines.forEach(line => {
           const optMatch = line.match(/^([a-dA-D])[\.\)]\s*(.*)$/);
-          const keyMatch = line.match(/^(?:kunci|jawaban)\s*[:=]\s*([a-dA-D1-4])/i);
-          const qMatch = line.match(/^[0-9]+[\.\)]\s*(.*)$/);
+          const keyMatch = line.match(/^(?:kunci(?:\s*jawaban)?|jawaban|kj)\s*[:=]\s*([a-dA-D1-4])/i);
+          const qMatch = line.match(/^(?:no\.?\s*|soal\s*)?([0-9]+)[\.\)]\s*(.*)$/i);
 
           if (keyMatch) {
             const kChar = keyMatch[1].toUpperCase();
@@ -8188,10 +8016,10 @@ Video: Materi Nahwu Dasar Kelas VIII\tNahwu\tVIII\tGuru MTs Al-Khairaat Bunyu\th
               correctIndex = 0;
               optCount = 0;
             }
-            if (qMatch) {
-              currentQ = qMatch[1].trim();
+            if (qMatch && qMatch[2].trim()) {
+              currentQ = qMatch[2].trim();
             } else if (!currentQ) {
-              currentQ = line;
+              currentQ = line.replace(/^(?:no\.?\s*|soal\s*)?[0-9]+[\.\)]\s*/i, '').trim();
             } else {
               currentQ += ' ' + line;
             }
@@ -8207,6 +8035,13 @@ Video: Materi Nahwu Dasar Kelas VIII\tNahwu\tVIII\tGuru MTs Al-Khairaat Bunyu\th
         }
       }
 
+      return parsed;
+    }
+
+    document.getElementById('btnParseQuizBulk')?.addEventListener('click', () => {
+      const raw = document.getElementById('lmsQuizBulkInput')?.value || '';
+      const parsed = parseQuizTextSmart(raw);
+
       if (parsed.length === 0) {
         alert('Format tidak dikenali. Gunakan format standar:\n1. Pertanyaan soal...\na. Pilihan A\nb. Pilihan B\nc. Pilihan C\nd. Pilihan D\nKunci: A\n\n(Jika kunci tidak diisi, sistem otomatis memberikan pilihan A sebagai kunci benar).');
         return;
@@ -8219,6 +8054,227 @@ Video: Materi Nahwu Dasar Kelas VIII\tNahwu\tVIII\tGuru MTs Al-Khairaat Bunyu\th
       document.getElementById('lmsQuizBulkInput').value = '';
       document.getElementById('lmsQuizBulkPasteBox')?.classList.add('d-none');
     });
+
+    // Word (.docx) & PDF (.pdf) Question Document Uploader
+    let lastUploadedLmsDocState = {
+      fileName: '',
+      rawText: '',
+      parsedQuestions: [],
+      embeddedImageCount: 0
+    };
+
+    function resetLmsDocUploadState() {
+      lastUploadedLmsDocState = { fileName: '', rawText: '', parsedQuestions: [], embeddedImageCount: 0 };
+      const input = document.getElementById('lmsDocFileInput');
+      if (input) input.value = '';
+      document.getElementById('lmsDocPreviewBox')?.classList.add('d-none');
+      document.getElementById('lmsDocActionsRow')?.classList.add('d-none');
+      document.getElementById('btnApplyLmsDocToQuiz')?.classList.add('d-none');
+    }
+
+    function applyParsedQuestionsToQuizBuilder(parsedQuestions, replaceEmptyOnly = true) {
+      if (!Array.isArray(parsedQuestions) || parsedQuestions.length === 0) return;
+      const quizRadio = document.getElementById('lmsTypeQuiz');
+      if (quizRadio) quizRadio.checked = true;
+      updateLmsTaskTypeUi();
+      syncQuizInputsFromDom();
+      const nonEmptyExisting = replaceEmptyOnly
+        ? quizBuilderQuestions.filter(q => q.question.trim().length > 0)
+        : [];
+      quizBuilderQuestions = [...nonEmptyExisting, ...parsedQuestions].slice(0, 50);
+      renderQuizBuilderQuestions();
+    }
+
+    function applyLmsDocTextToDescription(rawText, fileName = '') {
+      const descEl = document.getElementById('lmsTaskDesc');
+      if (!descEl) return;
+      const clean = String(rawText || '').replace(/\r\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
+      if (!clean) return;
+      const maxLen = 2400;
+      const snippet = clean.length > maxLen ? `${clean.slice(0, maxLen).trim()}\n... (lanjutan soal ada di dokumen ${fileName})` : clean;
+      descEl.value = snippet;
+      descEl.focus();
+    }
+
+    async function extractTextFromUploadedPdf(arrayBuffer) {
+      if (!window.pdfjsLib) {
+        throw new Error('Pustaka pembaca PDF belum siap. Pastikan koneksi internet aktif atau muat ulang halaman.');
+      }
+      const pdf = await window.pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+      const pagesText = [];
+      for (let pageNum = 1; pageNum <= pdf.numPages; pageNum++) {
+        const page = await pdf.getPage(pageNum);
+        const content = await page.getTextContent();
+        let lastY = null;
+        let pageLines = [];
+        let currentLine = [];
+        content.items.forEach(item => {
+          const str = String(item.str || '');
+          const y = item.transform ? Math.round(item.transform[5]) : null;
+          if (lastY !== null && y !== null && Math.abs(y - lastY) > 4) {
+            if (currentLine.length > 0) pageLines.push(currentLine.join(' ').replace(/\s+/g, ' ').trim());
+            currentLine = [];
+          }
+          if (str.trim()) currentLine.push(str.trim());
+          if (y !== null) lastY = y;
+        });
+        if (currentLine.length > 0) pageLines.push(currentLine.join(' ').replace(/\s+/g, ' ').trim());
+        pagesText.push(pageLines.filter(Boolean).join('\n'));
+      }
+      return {
+        rawText: pagesText.filter(Boolean).join('\n'),
+        pageCount: pdf.numPages
+      };
+    }
+
+    async function extractTextFromUploadedDocx(arrayBuffer) {
+      if (!window.mammoth) {
+        throw new Error('Pustaka pembaca Word (.docx) belum siap. Pastikan koneksi internet aktif atau muat ulang halaman.');
+      }
+      const [rawRes, htmlRes] = await Promise.all([
+        window.mammoth.extractRawText({ arrayBuffer }),
+        window.mammoth.convertToHtml({ arrayBuffer }).catch(() => ({ value: '' }))
+      ]);
+      const imgMatches = String(htmlRes?.value || '').match(/<img\b/gi);
+      return {
+        rawText: String(rawRes?.value || '').trim(),
+        embeddedImageCount: imgMatches ? imgMatches.length : 0
+      };
+    }
+
+    async function handleLmsQuestionDocumentUpload(file) {
+      if (!file) return;
+      const name = String(file.name || 'dokumen');
+      const lower = name.toLowerCase();
+
+      const previewBox = document.getElementById('lmsDocPreviewBox');
+      const fileNameEl = document.getElementById('lmsDocFileName');
+      const statusEl = document.getElementById('lmsDocParseStatus');
+      const actionsRow = document.getElementById('lmsDocActionsRow');
+      const btnQuiz = document.getElementById('btnApplyLmsDocToQuiz');
+
+      if (previewBox) previewBox.classList.remove('d-none');
+      if (fileNameEl) fileNameEl.textContent = name;
+      if (actionsRow) actionsRow.classList.add('d-none');
+      if (btnQuiz) btnQuiz.classList.add('d-none');
+      if (statusEl) statusEl.innerHTML = `<span class="text-primary fw-semibold"><i class="bi bi-hourglass-split me-1"></i>Membaca isi dokumen ${esc(name)}...</span>`;
+
+      if (lower.endsWith('.doc') && !lower.endsWith('.docx')) {
+        if (statusEl) {
+          statusEl.innerHTML = `<span class="text-danger fw-semibold"><i class="bi bi-exclamation-triangle-fill me-1"></i>Format <code>.doc</code> lama belum didukung langsung. Simpan ulang file di Microsoft Word sebagai <strong>.docx</strong> atau <strong>.pdf</strong>, lalu unggah kembali.</span>`;
+        }
+        return;
+      }
+
+      try {
+        const buffer = await file.arrayBuffer();
+        let rawText = '';
+        let extraInfo = '';
+        let embeddedImageCount = 0;
+
+        if (lower.endsWith('.pdf')) {
+          const res = await extractTextFromUploadedPdf(buffer);
+          rawText = res.rawText;
+          extraInfo = `${res.pageCount} halaman PDF`;
+        } else if (lower.endsWith('.docx')) {
+          const res = await extractTextFromUploadedDocx(buffer);
+          rawText = res.rawText;
+          embeddedImageCount = res.embeddedImageCount;
+          extraInfo = 'Dokumen Word (.docx)';
+        } else if (lower.endsWith('.txt')) {
+          rawText = new TextDecoder('utf-8').decode(buffer).trim();
+          extraInfo = 'Dokumen Teks (.txt)';
+        } else {
+          throw new Error('Gunakan file dokumen soal berformat Word (.docx) atau PDF (.pdf).');
+        }
+
+        if (!rawText || rawText.trim().length === 0) {
+          lastUploadedLmsDocState = { fileName: name, rawText: '', parsedQuestions: [], embeddedImageCount };
+          if (statusEl) {
+            statusEl.innerHTML = `<span class="text-warning-emphasis fw-semibold"><i class="bi bi-exclamation-circle-fill me-1"></i>PDF/dokumen ini tidak memiliki teks terbaca (kemungkinan hasil scan gambar). Unggah file ke Google Drive lalu tempel link-nya di kolom <strong>Tautan Materi PDF</strong> di bawah.</span>`;
+          }
+          return;
+        }
+
+        const parsedQuestions = parseQuizTextSmart(rawText);
+        lastUploadedLmsDocState = { fileName: name, rawText, parsedQuestions, embeddedImageCount };
+
+        const imgWarning = embeddedImageCount > 0
+          ? `<div class="text-warning-emphasis mt-1" style="font-size: 11px;"><i class="bi bi-image me-1"></i>Dokumen memuat ${embeddedImageCount} gambar. Teks soal sudah terbaca; jika gambar wajib tampil utuh di siswa, sertakan juga link Google Drive di kolom PDF di bawah.</div>`
+          : '';
+
+        if (parsedQuestions.length > 0) {
+          applyParsedQuestionsToQuizBuilder(parsedQuestions, true);
+          const descEl = document.getElementById('lmsTaskDesc');
+          if (descEl && !descEl.value.trim()) {
+            descEl.value = `Kerjakan ${parsedQuestions.length} soal pilihan ganda dari dokumen ${name}.`;
+          }
+          if (statusEl) {
+            statusEl.innerHTML = `<span class="text-success fw-semibold"><i class="bi bi-check-circle-fill me-1"></i>${esc(extraInfo)} terbaca: <strong>${parsedQuestions.length} soal pilihan ganda</strong> otomatis masuk ke Daftar Soal Kuis di bawah.</span>${imgWarning}`;
+          }
+          if (btnQuiz) btnQuiz.classList.remove('d-none');
+          if (actionsRow) actionsRow.classList.remove('d-none');
+        } else {
+          const descEl = document.getElementById('lmsTaskDesc');
+          if (descEl && !descEl.value.trim()) {
+            applyLmsDocTextToDescription(rawText, name);
+          }
+          const truncNote = rawText.length > 2400
+            ? ` (naskah > 2.400 karakter; untuk soal lengkap panjang disarankan tempel link Google Drive di kolom PDF).`
+            : '';
+          if (statusEl) {
+            statusEl.innerHTML = `<span class="text-primary fw-semibold"><i class="bi bi-file-earmark-check-fill me-1"></i>${esc(extraInfo)} terbaca (${rawText.length.toLocaleString('id-ID')} karakter, format uraian/esai).</span>${truncNote ? `<span class="text-muted">${truncNote}</span>` : ''}${imgWarning}`;
+          }
+          if (actionsRow) actionsRow.classList.remove('d-none');
+        }
+      } catch (err) {
+        if (statusEl) {
+          statusEl.innerHTML = `<span class="text-danger fw-semibold"><i class="bi bi-x-circle-fill me-1"></i>${esc(err?.message || 'Gagal membaca dokumen soal.')}</span>`;
+        }
+      }
+    }
+
+    (() => {
+      const dropZone = document.getElementById('lmsDocDropZone');
+      const fileInput = document.getElementById('lmsDocFileInput');
+      if (dropZone && fileInput) {
+        dropZone.addEventListener('click', () => fileInput.click());
+        dropZone.addEventListener('keydown', (ev) => {
+          if (ev.key === 'Enter' || ev.key === ' ') {
+            ev.preventDefault();
+            fileInput.click();
+          }
+        });
+        dropZone.addEventListener('dragover', (ev) => {
+          ev.preventDefault();
+          dropZone.classList.add('border-primary', 'bg-primary-subtle');
+        });
+        dropZone.addEventListener('dragleave', () => {
+          dropZone.classList.remove('border-primary', 'bg-primary-subtle');
+        });
+        dropZone.addEventListener('drop', (ev) => {
+          ev.preventDefault();
+          dropZone.classList.remove('border-primary', 'bg-primary-subtle');
+          const file = ev.dataTransfer?.files?.[0];
+          if (file) handleLmsQuestionDocumentUpload(file);
+        });
+        fileInput.addEventListener('change', () => {
+          const file = fileInput.files?.[0];
+          if (file) handleLmsQuestionDocumentUpload(file);
+        });
+      }
+      document.getElementById('btnClearLmsDoc')?.addEventListener('click', resetLmsDocUploadState);
+      document.getElementById('btnApplyLmsDocToQuiz')?.addEventListener('click', () => {
+        if (lastUploadedLmsDocState.parsedQuestions.length > 0) {
+          applyParsedQuestionsToQuizBuilder(lastUploadedLmsDocState.parsedQuestions, true);
+        }
+      });
+      document.getElementById('btnApplyLmsDocToDesc')?.addEventListener('click', () => {
+        if (lastUploadedLmsDocState.rawText) {
+          applyLmsDocTextToDescription(lastUploadedLmsDocState.rawText, lastUploadedLmsDocState.fileName);
+        }
+      });
+    })();
 
     document.getElementById('lmsCreateAssignmentForm')?.addEventListener('submit', async (e) => {
       e.preventDefault();
@@ -8244,6 +8300,7 @@ Video: Materi Nahwu Dasar Kelas VIII\tNahwu\tVIII\tGuru MTs Al-Khairaat Bunyu\th
           syncState: currentSyncState
         });
         e.target.reset();
+        resetLmsDocUploadState();
         quizBuilderQuestions = [{ question: '', options: ['', '', '', ''], correctIndex: 0 }];
         const taskRadio = document.getElementById('lmsTypeTask');
         if (taskRadio) taskRadio.checked = true;
@@ -9411,58 +9468,79 @@ Video: Materi Nahwu Dasar Kelas VIII\tNahwu\tVIII\tGuru MTs Al-Khairaat Bunyu\th
     function getVisibleGuruTabs() {
       return allGuruTabIds.filter(id => {
         const btn = document.getElementById(id);
-        if (!btn) return false;
+        if (!btn || btn.classList.contains('d-none')) return false;
         const parentLi = btn.closest('li');
         if (parentLi && (parentLi.classList.contains('d-none') || window.getComputedStyle(parentLi).display === 'none')) return false;
         return true;
       });
     }
 
-    function navigateGuruTabs(direction) {
+    function getCleanGuruTabTitle(btn) {
+      if (!btn) return '';
+      const clone = btn.cloneNode(true);
+      clone.querySelectorAll('.badge, i').forEach(el => el.remove());
+      return clone.textContent.replace(/\s+/g, ' ').replace(/^[0-9\s•]+/, '').trim();
+    }
+
+    function updateActiveTabLabel(explicitBtn = null) {
       const visible = getVisibleGuruTabs();
       if (visible.length === 0) return;
-      
-      let currentIndex = 0;
-      visible.forEach((id, idx) => {
-        const btn = document.getElementById(id);
-        if (btn && btn.classList.contains('active')) {
-          currentIndex = idx;
-        }
-      });
-
-      let nextIndex = currentIndex + direction;
-      if (nextIndex < 0) nextIndex = visible.length - 1;
-      if (nextIndex >= visible.length) nextIndex = 0;
-
-      const targetBtn = document.getElementById(visible[nextIndex]);
-      if (targetBtn) {
-        const tabTrigger = new bootstrap.Tab(targetBtn);
-        tabTrigger.show();
-        updateActiveTabLabel();
+      let activeBtn = explicitBtn && visible.includes(explicitBtn.id) ? explicitBtn : null;
+      if (!activeBtn) {
+        const activeId = visible.find(id => document.getElementById(id)?.classList.contains('active')) || visible[0];
+        activeBtn = activeId ? document.getElementById(activeId) : null;
+      }
+      const labelSpan = document.getElementById('currentActiveTabLabel');
+      if (labelSpan && activeBtn) {
+        labelSpan.textContent = `Menu Aktif: ${getCleanGuruTabTitle(activeBtn)}`;
       }
     }
 
-    function updateActiveTabLabel() {
+    function navigateGuruTabs(direction) {
       const visible = getVisibleGuruTabs();
-      visible.forEach(id => {
+      if (visible.length === 0) return;
+
+      let currentIndex = visible.findIndex(id => {
         const btn = document.getElementById(id);
-        if (btn && btn.classList.contains('active')) {
-          const labelSpan = document.getElementById('currentActiveTabLabel');
-          if (labelSpan) {
-            labelSpan.textContent = `Menu Aktif: ${btn.textContent.trim().replace(/^[0-9\s•]+/, '')}`;
-          }
-        }
+        return btn && btn.classList.contains('active');
       });
+      if (currentIndex === -1) currentIndex = 0;
+
+      const step = Number(direction) < 0 ? -1 : 1;
+      const nextIndex = (currentIndex + step + visible.length) % visible.length;
+
+      const targetBtn = document.getElementById(visible[nextIndex]);
+      if (!targetBtn) return;
+
+      if (typeof bootstrap !== 'undefined' && bootstrap.Tab) {
+        bootstrap.Tab.getOrCreateInstance(targetBtn).show();
+      } else {
+        targetBtn.click();
+      }
+      updateActiveTabLabel(targetBtn);
+      const navTabsTop = document.getElementById('guruTabs');
+      if (navTabsTop) {
+        navTabsTop.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
     }
 
-    document.addEventListener('DOMContentLoaded', () => {
+    window.navigateGuruTabs = navigateGuruTabs;
+    window.updateActiveTabLabel = updateActiveTabLabel;
+
+    function bindGuruTabLabelListeners() {
       document.querySelectorAll('#guruTabs button[data-bs-toggle="tab"]').forEach(btn => {
         btn.addEventListener('shown.bs.tab', () => {
-          updateActiveTabLabel();
+          updateActiveTabLabel(btn);
         });
       });
       updateActiveTabLabel();
-    });
+    }
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', bindGuruTabLabelListeners);
+    } else {
+      bindGuruTabLabelListeners();
+    }
   </script>
 </body>
 </html>
