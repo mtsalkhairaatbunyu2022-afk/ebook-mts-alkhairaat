@@ -1094,70 +1094,13 @@
       <div class="tab-pane fade" id="studentsSection" role="tabpanel">
         <div class="row g-4">
 
-          <!-- Left Column: Upload Excel / Input Manual Siswa -->
-          <div class="col-lg-5">
-            <div class="card card-custom p-4 bg-white">
-              <div class="d-flex align-items-center gap-2 mb-2">
-                <i class="bi bi-file-earmark-excel-fill text-success fs-3"></i>
-                <h5 class="fw-bold mb-0 text-dark">Unggah File Excel / CSV Siswa</h5>
-              </div>
-              <p class="text-muted small mb-2">1 File Excel (<code>.xlsx</code> / <code>.csv</code>) sekaligus membuat akun siswa &amp; mendaftarkan Akun Bersama per kelas: <strong>No</strong>, <strong>Nama Siswa</strong>, <strong>Jenjang Kelas</strong>, <strong>Kata Sandi</strong>, <strong>Email Akun Bersama</strong> (Opsional), dan <strong>Sandi Akun Bersama</strong> (Opsional).</p>
-
-              <!-- Sinkronisasi / Cadangan students.json Lama -->
-              <div id="studentJsonDropZone" class="alert alert-info border-0 bg-info-subtle text-dark py-2 px-3 mb-3 small drop-json-zone">
-                <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-1">
-                  <span class="fw-bold"><i class="bi bi-shield-check text-primary me-1"></i>Pengaman Data Siswa Lama:</span>
-                  <div class="d-flex flex-wrap gap-1">
-                    <label class="btn btn-outline-primary btn-sm py-0 px-2 fw-semibold mb-0" style="cursor: pointer;" title="Gabungkan dari file students.json cadangan di komputer">
-                      <i class="bi bi-upload me-1"></i>Impor students.json
-                      <input type="file" id="importStudentsJsonFile" accept=".json" class="d-none">
-                    </label>
-                    <button id="fetchLiveStudentsBtn" type="button" class="btn btn-primary btn-sm py-0 px-2 fw-semibold" title="Muat &amp; gabungkan data siswa dari server live">
-                      <i class="bi bi-cloud-download me-1"></i>Muat Live
-                    </button>
-                  </div>
-                </div>
-                <span class="fs-8 text-secondary d-block">Penambahan siswa baru otomatis <strong>digabungkan</strong> dengan daftar siswa lama agar data lama tetap terjaga (bisa juga tarik file <code>students.json</code> ke kotak ini).</span>
-              </div>
-
-              <!-- Download Template Button -->
-              <div class="d-flex justify-content-between align-items-center mb-2">
-                <span class="fw-semibold text-secondary small">Unduh Format Template:</span>
-                <button id="btnDownloadStudentTemplate" type="button" class="btn btn-outline-success btn-sm fw-bold shadow-sm" onclick="downloadStudentTemplateExcel()">
-                  <i class="bi bi-file-earmark-arrow-down-fill me-1"></i> Template Excel Siswa (.xlsx)
-                </button>
-              </div>
-
-              <!-- Upload Dropzone for Excel -->
-              <div id="excelStudentDropZone" class="upload-excel-box mb-3" onclick="document.getElementById('excelFileInput').click()">
-                <i class="bi bi-cloud-arrow-up-fill text-success fs-1"></i>
-                <h6 class="fw-bold text-dark mt-2 mb-1" id="excelUploadTitle">Pilih / Tarik File Excel (.xlsx / .csv)</h6>
-                <p class="text-muted fs-7 mb-0" id="excelUploadDesc">Klik atau tarik &amp; lepas file di sini (otomatis buat akun siswa &amp; sinkronkan Akun Bersama ke Cloud)</p>
-                <input type="file" id="excelFileInput" accept=".xlsx, .xls, .csv" class="d-none">
-              </div>
-
-              <div class="d-flex justify-content-between align-items-center mb-1">
-                <span class="fw-bold text-dark small">Atau Paste / Ketik Manual (<code>nama,kelas,password,email_bersama</code>):</span>
-                <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none" onclick="loadSampleStudentData()">Isi Contoh Data</button>
-              </div>
-              <p class="text-muted fs-8 mb-2">Tanpa nomor urut tetap bisa — sistem otomatis mengurutkan abjad (A–Z) tiap jenjang &amp; langsung menyimpan Akun Bersama jika diisi.</p>
-
-              <textarea id="manualStudentInput" class="form-control mb-3 fs-7" rows="5" placeholder="AQEELA ZAHRATUSSYIFA, VIII, 2026, kelas8.mtsalkhairaat@gmail.com&#10;BRAYN NUR, VII, 2027, kelas7.mtsalkhairaat@gmail.com&#10;ALGEZI ACHMAD GIFAHRI, IX, 2025, kelas9.mtsalkhairaat@gmail.com"></textarea>
-
-              <button id="processStudentDataBtn" class="btn btn-success w-100 py-2 fw-bold d-flex align-items-center justify-content-center gap-2">
-                <i class="bi bi-gear-wide-connected"></i>
-                <span>Proses & Buat Akun Siswa Massal</span>
-              </button>
-            </div>
-          </div>
-
-          <!-- Right Column: Results & Export Table for Students -->
-          <div class="col-lg-7">
+          <!-- Left Column: Results Table for Students -->
+          <div class="col-lg-7" id="studentTablePanel">
             <div class="card card-custom p-4 bg-white">
               <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
                 <div>
                   <h5 class="fw-bold mb-0 text-dark"><i class="bi bi-card-checklist text-primary me-2"></i>Daftar Akun Siswa Hasil Impor</h5>
-                  <p class="text-muted small mb-0">Otomatis urut Kelas VII → VIII → IX (sesuai abjad A–Z per jenjang) &amp; sandi sesuai jenjang.</p>
+                  <p class="text-muted small mb-0">Otomatis urut Kelas VII → VIII → IX (sesuai abjad A–Z per jenjang) &amp; tersimpan langsung ke Cloud.</p>
                 </div>
                 <div class="d-flex align-items-center gap-2">
                   <button id="toggleStudentsVisibilityBtn" type="button" class="btn btn-outline-secondary btn-sm fw-bold" onclick="toggleStudentsVisibility()" title="Tampilkan atau sembunyikan daftar siswa">
@@ -1183,7 +1126,7 @@
                 </button>
               </div>
 
-              <div class="table-responsive mb-3" style="max-height: 320px; overflow-y: auto;">
+              <div class="table-responsive mb-3" style="max-height: 360px; overflow-y: auto;">
                 <table class="table table-striped table-hover align-middle fs-7 mb-0">
                   <thead class="table-dark">
                     <tr>
@@ -1197,32 +1140,18 @@
                   </thead>
                   <tbody id="studentTableBody">
                     <tr>
-                      <td colspan="6" class="text-center text-muted py-4">Belum ada data siswa diimpor. Silakan unggah file Excel di sebelah kiri.</td>
+                      <td colspan="6" class="text-center text-muted py-4">Belum ada data siswa diimpor. Silakan unduh template, isi data, dan unggah file Excel di sebelah kanan.</td>
                     </tr>
                   </tbody>
                 </table>
               </div>
 
-              <div class="d-flex flex-wrap gap-2 mb-2">
+              <div class="d-flex flex-wrap gap-2">
                 <button id="downloadExcelStudentBtn" class="btn btn-success flex-fill py-2 fw-bold d-flex align-items-center justify-content-center gap-2">
                   <i class="bi bi-file-earmark-spreadsheet-fill fs-5"></i>
                   <span>Unduh Kartu Login Siswa (Excel)</span>
                 </button>
-                <button id="downloadStudentsJsonBtn" class="btn btn-primary flex-fill py-2 fw-bold d-flex align-items-center justify-content-center gap-2">
-                  <i class="bi bi-download fs-5"></i>
-                  <span>Unduh students.json</span>
-                </button>
-              </div>
-              <div class="d-flex flex-wrap gap-2">
-                <button id="copyStudentsJsonBtn" class="btn btn-outline-primary flex-fill py-2 fw-bold d-flex align-items-center justify-content-center gap-2">
-                  <i class="bi bi-clipboard-code fs-5"></i>
-                  <span>Salin Kode JSON Siswa</span>
-                </button>
-                <button id="copyStudentTextBtn" class="btn btn-outline-secondary flex-fill py-2 fw-bold d-flex align-items-center justify-content-center gap-2">
-                  <i class="bi bi-clipboard-check fs-5"></i>
-                  <span>Salin Teks Akun (WA)</span>
-                </button>
-                <button id="resetStudentsBtn" class="btn btn-outline-danger py-2 fw-bold d-flex align-items-center justify-content-center gap-2">
+                <button id="resetStudentsBtn" class="btn btn-outline-danger px-3 py-2 fw-bold d-flex align-items-center justify-content-center gap-2" title="Kosongkan Data Akun Siswa">
                   <i class="bi bi-trash3"></i>
                 </button>
               </div>
@@ -1238,6 +1167,65 @@
             </div>
           </div>
 
+          <!-- Right Column: Unduh Template & Unggah Excel Siswa -->
+          <div class="col-lg-5">
+            <div class="card card-custom p-4 bg-white">
+              <div class="d-flex align-items-center gap-2 mb-2">
+                <i class="bi bi-file-earmark-excel-fill text-success fs-3"></i>
+                <h5 class="fw-bold mb-0 text-dark">Unggah Template Excel Siswa</h5>
+              </div>
+              <p class="text-muted small mb-3">1 File Excel (<code>.xlsx</code> / <code>.csv</code>) berisi: <strong>No</strong>, <strong>Nama Siswa</strong>, <strong>Jenjang Kelas</strong>, <strong>Kata Sandi</strong>, <strong>Email Akun Bersama</strong> (Opsional), dan <strong>Sandi Akun Bersama</strong> (Opsional).</p>
+
+              <!-- Alur Impor Sederhana -->
+              <div class="bg-light border rounded-3 p-2 mb-3 small">
+                <div class="d-flex flex-wrap align-items-center gap-1 fw-semibold text-dark fs-8">
+                  <span class="badge bg-success-subtle text-success-emphasis">1. Unduh Template</span>
+                  <i class="bi bi-arrow-right text-muted"></i>
+                  <span class="badge bg-primary-subtle text-primary-emphasis">2. Isi &amp; Unggah Kembali</span>
+                  <i class="bi bi-arrow-right text-muted"></i>
+                  <span class="badge bg-warning-subtle text-warning-emphasis">3. Konfirmasi Simpan / Cancel</span>
+                  <i class="bi bi-arrow-right text-muted"></i>
+                  <span class="badge bg-dark-subtle text-dark">4. Muncul di Panel Kiri</span>
+                </div>
+              </div>
+
+              <!-- Step 1: Download Template Button -->
+              <div class="d-flex justify-content-between align-items-center mb-3 p-2 border rounded-3 bg-success-subtle bg-opacity-25">
+                <span class="fw-bold text-dark small"><i class="bi bi-1-circle-fill text-success me-1"></i>Unduh Template:</span>
+                <button id="btnDownloadStudentTemplate" type="button" class="btn btn-success btn-sm fw-bold shadow-sm" onclick="downloadStudentTemplateExcel()">
+                  <i class="bi bi-file-earmark-arrow-down-fill me-1"></i> Unduh Template Siswa (.xlsx)
+                </button>
+              </div>
+
+              <!-- Step 2: Upload Dropzone for Excel -->
+              <div id="excelStudentDropZone" class="upload-excel-box mb-3" onclick="document.getElementById('excelFileInput').click()">
+                <i class="bi bi-cloud-arrow-up-fill text-success fs-1"></i>
+                <h6 class="fw-bold text-dark mt-2 mb-1" id="excelUploadTitle">2. Pilih / Tarik File Template yang Sudah Diisi</h6>
+                <p class="text-muted fs-7 mb-0" id="excelUploadDesc">Klik atau tarik &amp; lepas file Excel/CSV (<code>.xlsx</code> / <code>.csv</code>) di sini</p>
+                <input type="file" id="excelFileInput" accept=".xlsx, .xls, .csv" class="d-none">
+              </div>
+
+              <!-- Step 3: Confirmation Panel (Simpan / Cancel) -->
+              <div id="studentImportConfirmBox" class="alert alert-success border border-2 border-success shadow-sm p-3 mb-0 d-none">
+                <div class="d-flex align-items-start gap-2 mb-2">
+                  <i class="bi bi-check2-circle text-success fs-4 lh-1"></i>
+                  <div>
+                    <div class="fw-bold text-dark small" id="studentImportConfirmTitle">Konfirmasi Impor Data Siswa</div>
+                    <div class="text-secondary fs-7 mt-1" id="studentImportConfirmSummary">File siap disimpan ke daftar di panel sebelah kiri.</div>
+                  </div>
+                </div>
+                <div class="d-flex gap-2 mt-2">
+                  <button id="btnConfirmStudentImport" type="button" class="btn btn-success btn-sm flex-fill fw-bold py-2">
+                    <i class="bi bi-check-lg me-1"></i> Simpan Data
+                  </button>
+                  <button id="btnCancelStudentImport" type="button" class="btn btn-outline-danger btn-sm flex-fill fw-bold py-2">
+                    <i class="bi bi-x-lg me-1"></i> Cancel
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
           <!-- Shared Class Accounts Management Card (Super Admin Only) -->
           <div class="col-12 d-none" id="classAccountsAdminCard">
             <div class="card card-custom p-4 bg-white border-start border-4 border-info">
@@ -1247,7 +1235,7 @@
                     <i class="bi bi-people-fill text-info me-1"></i> Catatan Akun Bersama Kelas (Tersimpan di Firebase Cloud)
                   </h6>
                   <p class="text-secondary small mb-0">
-                    Kelola daftar akun Gmail bersama per kelas (misal: <code>kelas7.mtsalkhairaat@gmail.com</code>) langsung di Firebase Cloud <strong>tanpa perlu push ke GitHub</strong>. <em>Catatan: Pastikan akun Gmail tersebut sudah dibuat terlebih dahulu di Google (<code>accounts.google.com</code>) agar bisa dipakai di tombol Masuk dengan Google.</em>
+                    Kelola daftar akun Gmail bersama per kelas (misal: <code>kelas7.mtsalkhairaat@gmail.com</code>) langsung di Firebase Cloud secara real-time. <em>Catatan: Pastikan akun Gmail tersebut sudah dibuat terlebih dahulu di Google (<code>accounts.google.com</code>) agar bisa dipakai di tombol Masuk dengan Google.</em>
                   </p>
                 </div>
                 <div class="d-flex flex-wrap align-items-center gap-2">
@@ -1324,47 +1312,8 @@
       <div class="tab-pane fade" id="teachersImportSection" role="tabpanel">
         <div class="row g-4">
 
-          <!-- Left Column: Upload Excel / Input Manual Guru -->
-          <div class="col-lg-5">
-            <div class="card card-custom p-4 bg-white border border-info border-2">
-              <div class="d-flex align-items-center gap-2 mb-2">
-                <i class="bi bi-person-badge-fill text-info fs-3"></i>
-                <h5 class="fw-bold mb-0 text-dark">Unggah File Excel / CSV Guru</h5>
-              </div>
-              <p class="text-muted small">1 File Excel (<code>.xlsx</code> / <code>.csv</code>) sekaligus membuat kartu login &amp; akses <strong>Multi-Guru Cloud</strong>: <strong>No</strong>, <strong>Nama Guru (Gelar Opsional)</strong>, <strong>Mata Pelajaran</strong>, <strong>Username Login</strong>, <strong>Kata Sandi</strong>, dan <strong>Email Gmail Pribadi</strong>.<br><span class="text-info fw-semibold">*Mengisi <strong>Email Gmail Pribadi</strong> otomatis mendaftarkan guru ke Portal Multi-Guru (data materi, tugas, &amp; rekap nilai Excel terpisah per akun) saat Admin Google terhubung.</span></p>
-
-              <!-- Download Template Button -->
-              <div class="d-flex justify-content-between align-items-center mb-2">
-                <span class="fw-semibold text-secondary small">Unduh Format Template:</span>
-                <button id="btnDownloadTeacherTemplate" type="button" class="btn btn-outline-info btn-sm fw-bold shadow-sm" onclick="downloadTeacherTemplateExcel()">
-                  <i class="bi bi-file-earmark-person-fill me-1"></i> Template Excel Guru (.xlsx)
-                </button>
-              </div>
-
-              <!-- Upload Dropzone for Teacher Excel -->
-              <div id="excelTeacherDropZone" class="upload-excel-box mb-3 border-info" style="background-color: #f0f9ff; border-color: #0ea5e9;" onclick="document.getElementById('excelTeacherFileInput').click()">
-                <i class="bi bi-cloud-arrow-up-fill text-info fs-1"></i>
-                <h6 class="fw-bold text-dark mt-2 mb-1" id="excelTeacherUploadTitle">Pilih / Tarik File Excel Guru (.xlsx / .csv)</h6>
-                <p class="text-muted fs-7 mb-0" id="excelTeacherUploadDesc">Klik atau tarik &amp; lepas file Excel Guru (otomatis aktifkan akun &amp; email Multi-Guru)</p>
-                <input type="file" id="excelTeacherFileInput" accept=".xlsx, .xls, .csv" class="d-none">
-              </div>
-
-              <div class="d-flex justify-content-between align-items-center mb-2">
-                <span class="fw-bold text-dark small">Atau Paste / Ketik Manual:</span>
-                <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none text-info fw-bold" onclick="loadSampleTeacherData()">Isi Contoh Data Guru</button>
-              </div>
-
-              <textarea id="manualTeacherInput" class="form-control mb-3 fs-7" rows="6" placeholder="1, Ust. Ahmad Fauzi S.Pd., Bahasa Arab &amp; Fiqih, ahmad_fauzi, guru2026, ahmadfauzi.mts@gmail.com&#10;2, Darmansyah, Informatika &amp; IPA, darmansyah, guru2026, darmansyah.mts@gmail.com&#10;3, Ustadzah Siti Aminah S.Ag., Fiqih / Akidah Akhlak / SKI, siti_aminah, guru2026, sitiaminah.mts@gmail.com"></textarea>
-
-              <button id="processTeacherDataBtn" class="btn btn-info text-white w-100 py-2 fw-bold d-flex align-items-center justify-content-center gap-2 shadow-sm">
-                <i class="bi bi-person-plus-fill fs-5"></i>
-                <span>Proses & Buat Akun Guru Massal</span>
-              </button>
-            </div>
-          </div>
-
-          <!-- Right Column: Results & Export Table for Teachers -->
-          <div class="col-lg-7">
+          <!-- Left Column: Results Table for Teachers -->
+          <div class="col-lg-7" id="teacherTablePanel">
             <div class="card card-custom p-4 bg-white">
               <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
                 <div>
@@ -1379,7 +1328,7 @@
                 </div>
               </div>
 
-              <div class="table-responsive mb-3" style="max-height: 320px; overflow-y: auto;">
+              <div class="table-responsive mb-3" style="max-height: 360px; overflow-y: auto;">
                 <table class="table table-striped table-hover align-middle fs-7 mb-0">
                   <thead class="table-dark">
                     <tr>
@@ -1394,32 +1343,18 @@
                   </thead>
                   <tbody id="teacherTableBody">
                     <tr>
-                      <td colspan="7" class="text-center text-muted py-4">Belum ada data guru diimpor. Silakan unggah file Excel Guru di sebelah kiri.</td>
+                      <td colspan="7" class="text-center text-muted py-4">Belum ada data guru diimpor. Silakan unduh template, isi data, dan unggah file Excel Guru di sebelah kanan.</td>
                     </tr>
                   </tbody>
                 </table>
               </div>
 
-              <div class="d-flex flex-wrap gap-2 mb-2">
+              <div class="d-flex flex-wrap gap-2">
                 <button id="downloadExcelTeacherBtn" class="btn btn-info text-white flex-fill py-2 fw-bold d-flex align-items-center justify-content-center gap-2">
                   <i class="bi bi-file-earmark-spreadsheet-fill fs-5"></i>
                   <span>Unduh Kartu Login Guru (Excel)</span>
                 </button>
-                <button id="downloadTeachersJsonBtn" class="btn btn-primary flex-fill py-2 fw-bold d-flex align-items-center justify-content-center gap-2">
-                  <i class="bi bi-download fs-5"></i>
-                  <span>Unduh teachers.json</span>
-                </button>
-              </div>
-              <div class="d-flex flex-wrap gap-2">
-                <button id="copyTeachersJsonBtn" class="btn btn-outline-primary flex-fill py-2 fw-bold d-flex align-items-center justify-content-center gap-2">
-                  <i class="bi bi-clipboard-code fs-5"></i>
-                  <span>Salin Kode JSON Guru</span>
-                </button>
-                <button id="copyTeacherTextBtn" class="btn btn-outline-secondary flex-fill py-2 fw-bold d-flex align-items-center justify-content-center gap-2">
-                  <i class="bi bi-clipboard-check fs-5"></i>
-                  <span>Salin Teks Akun Guru (WA)</span>
-                </button>
-                <button id="resetTeachersBtn" class="btn btn-outline-danger py-2 fw-bold d-flex align-items-center justify-content-center gap-2" title="Kosongkan Akun Guru">
+                <button id="resetTeachersBtn" class="btn btn-outline-danger px-3 py-2 fw-bold d-flex align-items-center justify-content-center gap-2" title="Kosongkan Akun Guru">
                   <i class="bi bi-trash3"></i>
                 </button>
               </div>
@@ -1427,13 +1362,72 @@
 
             <!-- Teacher Account Guidance -->
             <div class="card card-custom p-3 bg-light border-0 mt-3">
-              <h6 class="fw-bold text-dark fs-7 mb-1"><i class="bi bi-info-circle-fill text-info me-1"></i>Petunjuk & Format Akun Guru:</h6>
+              <h6 class="fw-bold text-dark fs-7 mb-1"><i class="bi bi-info-circle-fill text-info me-1"></i>Petunjuk &amp; Format Akun Guru:</h6>
               <ul class="small text-secondary mb-0 ps-3 fs-7">
                 <li><strong>Gelar Guru (OPSIONAL):</strong> Guru dengan gelar (contoh: <code>Ust. Ahmad Fauzi, S.Pd.</code>) maupun tanpa gelar (contoh: <code>Darmansyah</code>, <code>Budi Santoso</code>) dapat langsung dibuatkan akun oleh sistem.</li>
-                <li><strong>Format Mata Pelajaran:</strong> Dapat menggunakan <code>&</code> (contoh: <code>Bahasa Arab & Fiqih</code>), koma (contoh: <code>Informatika, IPA</code>), garing (contoh: <code>Fiqih / Akidah Akhlak / SKI</code>), atau <code>Semua Mapel</code>.</li>
+                <li><strong>Format Mata Pelajaran:</strong> Dapat menggunakan <code>&amp;</code> (contoh: <code>Bahasa Arab &amp; Fiqih</code>), koma (contoh: <code>Informatika, IPA</code>), garing (contoh: <code>Fiqih / Akidah Akhlak / SKI</code>), atau <code>Semua Mapel</code>.</li>
                 <li><strong>Rekap Nilai File Excel (<code>.xlsx</code>):</strong> Tidak perlu membuat link Google Spreadsheet. Guru dapat langsung mengunduh file Excel rekap nilai siswa dari tab <strong>Kelola LMS &amp; Tugas</strong> atau tombol <strong>Unduh Rekap Nilai (.xlsx)</strong> di halaman Guru.</li>
                 <li class="mt-1 text-info font-weight-bold">Akun guru ditandai dengan role <code>TEACHER</code> dan kelas <code>Mapel: [Mata Pelajaran]</code>. Guru memiliki akses penuh membaca buku pelajaran untuk seluruh kelas (VII, VIII, IX).</li>
               </ul>
+            </div>
+          </div>
+
+          <!-- Right Column: Unduh Template & Unggah Excel Guru -->
+          <div class="col-lg-5">
+            <div class="card card-custom p-4 bg-white border border-info border-2">
+              <div class="d-flex align-items-center gap-2 mb-2">
+                <i class="bi bi-person-badge-fill text-info fs-3"></i>
+                <h5 class="fw-bold mb-0 text-dark">Unggah Template Excel Guru</h5>
+              </div>
+              <p class="text-muted small mb-2">1 File Excel (<code>.xlsx</code> / <code>.csv</code>) sekaligus membuat kartu login &amp; akses <strong>Multi-Guru Cloud</strong>: <strong>No</strong>, <strong>Nama Guru</strong>, <strong>Mata Pelajaran</strong>, <strong>Username Login</strong>, <strong>Kata Sandi</strong>, dan <strong>Email Gmail Pribadi</strong>.</p>
+
+              <!-- Alur Impor Sederhana -->
+              <div class="bg-light border rounded-3 p-2 mb-3 small">
+                <div class="d-flex flex-wrap align-items-center gap-1 fw-semibold text-dark fs-8">
+                  <span class="badge bg-info-subtle text-info-emphasis">1. Unduh Template</span>
+                  <i class="bi bi-arrow-right text-muted"></i>
+                  <span class="badge bg-primary-subtle text-primary-emphasis">2. Isi &amp; Unggah Kembali</span>
+                  <i class="bi bi-arrow-right text-muted"></i>
+                  <span class="badge bg-warning-subtle text-warning-emphasis">3. Konfirmasi Simpan / Cancel</span>
+                  <i class="bi bi-arrow-right text-muted"></i>
+                  <span class="badge bg-dark-subtle text-dark">4. Muncul di Panel Kiri</span>
+                </div>
+              </div>
+
+              <!-- Step 1: Download Template Button -->
+              <div class="d-flex justify-content-between align-items-center mb-3 p-2 border rounded-3 bg-info-subtle bg-opacity-25">
+                <span class="fw-bold text-dark small"><i class="bi bi-1-circle-fill text-info me-1"></i>Unduh Template:</span>
+                <button id="btnDownloadTeacherTemplate" type="button" class="btn btn-info text-white btn-sm fw-bold shadow-sm" onclick="downloadTeacherTemplateExcel()">
+                  <i class="bi bi-file-earmark-person-fill me-1"></i> Unduh Template Guru (.xlsx)
+                </button>
+              </div>
+
+              <!-- Step 2: Upload Dropzone for Teacher Excel -->
+              <div id="excelTeacherDropZone" class="upload-excel-box mb-3 border-info" style="background-color: #f0f9ff; border-color: #0ea5e9;" onclick="document.getElementById('excelTeacherFileInput').click()">
+                <i class="bi bi-cloud-arrow-up-fill text-info fs-1"></i>
+                <h6 class="fw-bold text-dark mt-2 mb-1" id="excelTeacherUploadTitle">2. Pilih / Tarik File Template Guru yang Sudah Diisi</h6>
+                <p class="text-muted fs-7 mb-0" id="excelTeacherUploadDesc">Klik atau tarik &amp; lepas file Excel/CSV Guru (<code>.xlsx</code> / <code>.csv</code>) di sini</p>
+                <input type="file" id="excelTeacherFileInput" accept=".xlsx, .xls, .csv" class="d-none">
+              </div>
+
+              <!-- Step 3: Confirmation Panel (Simpan / Cancel) -->
+              <div id="teacherImportConfirmBox" class="alert alert-info border border-2 border-info shadow-sm p-3 mb-0 d-none">
+                <div class="d-flex align-items-start gap-2 mb-2">
+                  <i class="bi bi-check2-circle text-info fs-4 lh-1"></i>
+                  <div>
+                    <div class="fw-bold text-dark small" id="teacherImportConfirmTitle">Konfirmasi Impor Data Guru</div>
+                    <div class="text-secondary fs-7 mt-1" id="teacherImportConfirmSummary">File siap disimpan ke daftar di panel sebelah kiri.</div>
+                  </div>
+                </div>
+                <div class="d-flex gap-2 mt-2">
+                  <button id="btnConfirmTeacherImport" type="button" class="btn btn-info text-white btn-sm flex-fill fw-bold py-2">
+                    <i class="bi bi-check-lg me-1"></i> Simpan Data
+                  </button>
+                  <button id="btnCancelTeacherImport" type="button" class="btn btn-outline-danger btn-sm flex-fill fw-bold py-2">
+                    <i class="bi bi-x-lg me-1"></i> Cancel
+                  </button>
+                </div>
+              </div>
             </div>
           </div>
 
@@ -6003,7 +5997,7 @@ Video: Materi Nahwu Dasar Kelas VIII\tNahwu\tVIII\tGuru MTs Al-Khairaat Bunyu\th
       studentTableBody.innerHTML = '';
 
       if (importedStudents.length === 0) {
-        studentTableBody.innerHTML = `<tr><td colspan="6" class="text-center text-muted py-4">Belum ada data siswa diimpor. Silakan unggah file Excel di sebelah kiri.</td></tr>`;
+        studentTableBody.innerHTML = `<tr><td colspan="6" class="text-center text-muted py-4">Belum ada data siswa diimpor. Silakan unduh template, isi data, dan unggah file Excel di sebelah kanan.</td></tr>`;
         return;
       }
 
@@ -6017,7 +6011,7 @@ Video: Materi Nahwu Dasar Kelas VIII\tNahwu\tVIII\tGuru MTs Al-Khairaat Bunyu\th
               <div class="text-primary fw-bold mb-1">
                 <i class="bi bi-eye-slash-fill me-1"></i> Data Akun Siswa Disembunyikan (${importedStudents.length} Siswa Tersimpan Aman) ${pinHint}
               </div>
-              <p class="text-muted small mb-2">Daftar akun siswa otomatis disembunyikan setelah kode JSON disalin/diunduh tanpa menghapus data.</p>
+              <p class="text-muted small mb-2">Daftar akun siswa sedang disembunyikan tanpa menghapus data.</p>
               <button type="button" class="btn btn-sm btn-outline-primary fw-bold" onclick="toggleStudentsVisibility()">
                 <i class="bi ${hasOperatorPinConfigured() ? 'bi-lock-fill' : 'bi-eye-fill'} me-1"></i> Tampilkan Daftar Siswa
               </button>
@@ -6076,97 +6070,152 @@ Video: Materi Nahwu Dasar Kelas VIII\tNahwu\tVIII\tGuru MTs Al-Khairaat Bunyu\th
       });
     });
 
-    // Import Old students.json Backup File (Merge-Safe, shared by click & drag-and-drop)
-    function handleStudentsJsonFile(file, inputToReset) {
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = function(evt) {
-        try {
-          const parsed = JSON.parse(evt.target.result);
-          if (!Array.isArray(parsed)) {
-            alert('Format file JSON siswa harus berupa array [ ... ].');
+    // Pending Student Import Confirmation Flow (Unggah -> Simpan / Cancel -> Tampil di Panel Kiri)
+    let pendingStudentImport = null;
+
+    function previewStudentImportRows(rows) {
+      let colMap = null;
+      let count = 0;
+      let vii = 0;
+      let viii = 0;
+      let ix = 0;
+      const sharedGrades = new Set();
+
+      rows.forEach((row, rowIdx) => {
+        let name = '';
+        let gradeRaw = '';
+        let sharedEmailRaw = '';
+
+        if (Array.isArray(row)) {
+          const cells = row.map(c => (c === null || c === undefined ? '' : String(c).trim()));
+          if (cells.every(c => c === '')) return;
+          const lowerCells = cells.map(c => c.toLowerCase());
+          const looksLikeHeader =
+            rowIdx === 0 &&
+            (lowerCells[0] === 'no' ||
+             lowerCells[0] === 'nomor' ||
+             lowerCells.some(c => c === 'nama' || c === 'nama siswa' || c === 'jenjang kelas' || c === 'email akun bersama'));
+          if (looksLikeHeader) {
+            colMap = {
+              nameIdx: lowerCells.findIndex(c => c === 'nama' || c === 'nama siswa'),
+              gradeIdx: lowerCells.findIndex(c => c.includes('kelas') || c.includes('jenjang')),
+              sharedEmailIdx: lowerCells.findIndex(c => c.includes('email') || c.includes('akun bersama') || c.includes('google'))
+            };
             return;
           }
-          const studentOnly = parsed.filter(u => !u.role || u.role === 'STUDENT');
-          if (importedStudents.length > 0 && confirm(`Di daftar saat ini sudah ada ${importedStudents.length} siswa. Gabungkan dengan ${studentOnly.length} siswa dari file JSON agar siswa lama & baru tersimpan semua?\n\nOK = Gabungkan (Pertahankan Semua)\nBatal = Ganti Total dengan Isi File`)) {
-            importedStudents = mergeStudentItems(studentOnly, importedStudents).merged;
+          if (colMap) {
+            name = colMap.nameIdx >= 0 ? (cells[colMap.nameIdx] || '') : (cells[1] || cells[0] || '');
+            gradeRaw = colMap.gradeIdx >= 0 ? (cells[colMap.gradeIdx] || '') : (cells[2] || 'Kelas VII');
+            sharedEmailRaw = colMap.sharedEmailIdx >= 0 ? (cells[colMap.sharedEmailIdx] || '') : '';
           } else {
-            importedStudents = mergeStudentItems([], studentOnly).merged;
-          }
-          studentsExplicitlyReset = false;
-          sortAndRenumberStudents();
-          renderStudentTable();
-          saveStudentsToStorage();
-          const counts = getStudentGradeCounts();
-          alert(`✅ Berhasil memuat ${counts.all} siswa ke daftar!\n(Kelas VII: ${counts.vii} | Kelas VIII: ${counts.viii} | Kelas IX: ${counts.ix})`);
-        } catch (err) {
-          alert('Gagal membaca file students.json: ' + err.message);
-        } finally {
-          if (inputToReset) inputToReset.value = '';
-        }
-      };
-      reader.readAsText(file);
-    }
-
-    const importStudentsJsonFile = document.getElementById('importStudentsJsonFile');
-    if (importStudentsJsonFile) {
-      importStudentsJsonFile.addEventListener('change', function(e) {
-        const file = e.target.files[0];
-        if (!file) return;
-        handleStudentsJsonFile(file, e.target);
-      });
-    }
-
-    // Fetch & Merge Live students.json from Server
-    const fetchLiveStudentsBtn = document.getElementById('fetchLiveStudentsBtn');
-    if (fetchLiveStudentsBtn) {
-      fetchLiveStudentsBtn.addEventListener('click', function() {
-        const runFetchLiveStudents = async () => {
-          try {
-            const res = await fetch('/students.json?t=' + Date.now(), { cache: 'no-store' });
-            if (!res.ok) {
-              alert('File /students.json belum ditemukan di server live. Pastikan sudah di-push ke GitHub & Cloudflare.');
-              return;
-            }
-            const liveData = await res.json();
-            if (!Array.isArray(liveData)) return;
-            const liveStudents = liveData.filter(u => !u.role || u.role === 'STUDENT');
-            liveStudentsSnapshot = liveStudents;
-
-            if (importedStudents.length > 0 && confirm(`Di daftar saat ini sudah ada ${importedStudents.length} siswa. Gabungkan dengan ${liveStudents.length} siswa dari server live agar tidak ada yang hilang?\n\nOK = Gabungkan (Pertahankan Semua)\nBatal = Ganti Total dengan Data Server Live`)) {
-              importedStudents = mergeStudentItems(liveStudents, importedStudents).merged;
+            const emailIdx = cells.findIndex(c => isLikelyEmailToken(c));
+            if (emailIdx >= 0) sharedEmailRaw = cells[emailIdx];
+            const baseCells = emailIdx >= 0 ? cells.slice(0, emailIdx) : cells;
+            const col0 = baseCells[0] || '';
+            const col1 = baseCells[1] || '';
+            const col2 = baseCells[2] || '';
+            if (col0.toLowerCase() === 'no' || col1.toLowerCase() === 'nama' || col1.toLowerCase() === 'nama siswa') return;
+            if (/^\d+\.?$/.test(col0) && col1.length > 0) {
+              name = col1;
+              gradeRaw = col2 || 'Kelas VII';
             } else {
-              importedStudents = mergeStudentItems([], liveStudents).merged;
+              name = col0;
+              gradeRaw = col1 || 'Kelas VII';
             }
-            studentsExplicitlyReset = false;
-            studentsTableHidden = false;
-            try { localStorage.setItem('guru_students_hidden', 'false'); } catch (_) {}
-            explicitlyDeletedStudentIds.clear();
-            explicitlyDeletedStudentKeys.clear();
-            sortAndRenumberStudents();
-            renderStudentTable();
-            saveStudentsToStorage();
-            const counts = getStudentGradeCounts();
-            alert(`✅ Data students.json live berhasil dimuat & digabungkan! Total: ${counts.all} siswa\n(Kelas VII: ${counts.vii} | Kelas VIII: ${counts.viii} | Kelas IX: ${counts.ix})`);
-          } catch (err) {
-            alert('Gagal mengambil students.json live: ' + err.message);
           }
-        };
+        } else if (typeof row === 'object' && row !== null) {
+          name = row['Nama'] || row['NAMA'] || row['Nama Siswa'] || row['nama'] || Object.values(row)[1] || Object.values(row)[0] || '';
+          gradeRaw = row['Jenjang Kelas'] || row['Kelas'] || row['KELAS'] || row['Jenjang'] || Object.values(row)[2] || Object.values(row)[1] || 'Kelas VII';
+          sharedEmailRaw = row['Email Akun Bersama'] || row['Akun Bersama'] || row['Email Google Bersama'] || row['Email'] || '';
+        }
 
-        if (studentsTableHidden && hasOperatorPinConfigured()) {
-          requireOperatorPin('Memuat & Menampilkan Data Siswa dari Server', runFetchLiveStudents);
-        } else {
-          runFetchLiveStudents();
+        if (name && name.toString().trim() !== '' && name.toString().toLowerCase() !== 'nama' && name.toString().toLowerCase() !== 'nama siswa') {
+          const cleanGrade = normalizeGrade(gradeRaw);
+          count++;
+          if (cleanGrade === 'Kelas VII') vii++;
+          else if (cleanGrade === 'Kelas VIII') viii++;
+          else if (cleanGrade === 'Kelas IX') ix++;
+          if (isLikelyEmailToken(sharedEmailRaw)) sharedGrades.add(cleanGrade);
         }
       });
+
+      return { count, vii, viii, ix, sharedEmailCount: sharedGrades.size };
     }
+
+    function showStudentImportConfirmation(sourceLabel, rows, preview, sourceType = 'excel') {
+      pendingStudentImport = { sourceLabel, rows, preview, sourceType };
+      const box = document.getElementById('studentImportConfirmBox');
+      const titleEl = document.getElementById('studentImportConfirmTitle');
+      const summaryEl = document.getElementById('studentImportConfirmSummary');
+      if (titleEl) titleEl.textContent = `Siap Menyimpan ${preview.count} Data Siswa`;
+      if (summaryEl) {
+        const sharedText = preview.sharedEmailCount > 0 ? `<br><span class="text-primary fw-semibold"><i class="bi bi-people-fill me-1"></i>${preview.sharedEmailCount} Akun Bersama kelas ikut tersinkron ke Cloud.</span>` : '';
+        summaryEl.innerHTML = `Sumber: <strong>${escapeStudentHtml(sourceLabel)}</strong><br>Rincian: Kelas VII (${preview.vii}), Kelas VIII (${preview.viii}), Kelas IX (${preview.ix}).${sharedText}<br><span class="text-muted">Klik <strong>Simpan Data</strong> agar langsung muncul di panel sebelah kiri.</span>`;
+      }
+      if (box) {
+        box.classList.remove('d-none');
+        box.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }
+    }
+
+    function resetStudentUploadUiText() {
+      const titleEl = document.getElementById('excelUploadTitle');
+      const descEl = document.getElementById('excelUploadDesc');
+      if (titleEl) titleEl.textContent = '2. Pilih / Tarik File Template yang Sudah Diisi';
+      if (descEl) descEl.textContent = 'Klik atau tarik & lepas file Excel/CSV (.xlsx / .csv) di sini';
+    }
+
+    function confirmStudentImport() {
+      if (!pendingStudentImport || !Array.isArray(pendingStudentImport.rows)) return;
+      const { rows, sourceLabel } = pendingStudentImport;
+      const result = processStudentList(rows);
+      const counts = getStudentGradeCounts();
+
+      pendingStudentImport = null;
+      const box = document.getElementById('studentImportConfirmBox');
+      if (box) box.classList.add('d-none');
+
+      const titleEl = document.getElementById('excelUploadTitle');
+      const descEl = document.getElementById('excelUploadDesc');
+      if (titleEl) titleEl.textContent = `✅ Tersimpan: ${sourceLabel}`;
+      if (descEl) descEl.textContent = `Total di panel kiri: ${counts.all} siswa (VII: ${counts.vii}, VIII: ${counts.viii}, IX: ${counts.ix})`;
+
+      const tablePanel = document.getElementById('studentTablePanel');
+      if (tablePanel) tablePanel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+
+      const classNote = (result.classAccountsExtracted && result.classAccountsExtracted.length > 0)
+        ? `\n• Akun Bersama kelas (${result.classAccountsExtracted.map(c => `${c.gradeClass}: ${c.email}`).join(', ')}) ikut disimpan.`
+        : '';
+      alert(
+        `✅ Data siswa dari "${sourceLabel}" berhasil disimpan dan muncul di panel sebelah kiri!\n` +
+        `• Siswa baru ditambahkan: ${result.addedCount}\n` +
+        (result.updatedCount > 0 ? `• Sandi diperbarui: ${result.updatedCount}\n` : '') +
+        (result.skippedCount > 0 ? `• Siswa lama tetap terjaga: ${result.skippedCount}\n` : '') +
+        `• Total keseluruhan: ${counts.all} siswa (VII: ${counts.vii} | VIII: ${counts.viii} | IX: ${counts.ix})` +
+        classNote
+      );
+    }
+
+    function cancelStudentImport() {
+      pendingStudentImport = null;
+      const box = document.getElementById('studentImportConfirmBox');
+      if (box) box.classList.add('d-none');
+      const fileInp = document.getElementById('excelFileInput');
+      if (fileInp) fileInp.value = '';
+      resetStudentUploadUiText();
+    }
+
+    const btnConfirmStudentImport = document.getElementById('btnConfirmStudentImport');
+    if (btnConfirmStudentImport) btnConfirmStudentImport.addEventListener('click', confirmStudentImport);
+    const btnCancelStudentImport = document.getElementById('btnCancelStudentImport');
+    if (btnCancelStudentImport) btnCancelStudentImport.addEventListener('click', cancelStudentImport);
 
     // Student Excel File Upload Handler (shared by click & drag-and-drop)
     function handleStudentExcelFile(file, inputToReset) {
       if (!file) return;
 
       document.getElementById('excelUploadTitle').textContent = file.name;
-      document.getElementById('excelUploadDesc').textContent = `Membaca & menggabungkan data Excel...`;
+      document.getElementById('excelUploadDesc').textContent = `Membaca file template siswa...`;
 
       const reader = new FileReader();
       reader.onload = function(evt) {
@@ -6177,21 +6226,17 @@ Video: Materi Nahwu Dasar Kelas VIII\tNahwu\tVIII\tGuru MTs Al-Khairaat Bunyu\th
           const worksheet = workbook.Sheets[firstSheetName];
           const jsonRows = XLSX.utils.sheet_to_json(worksheet, { header: 1, raw: false, defval: '' });
 
-          const result = processStudentList(jsonRows);
-          const counts = getStudentGradeCounts();
-          document.getElementById('excelUploadDesc').textContent = `Total ${counts.all} siswa (VII: ${counts.vii}, VIII: ${counts.viii}, IX: ${counts.ix})`;
-          const classNote = (result.classAccountsExtracted && result.classAccountsExtracted.length > 0)
-            ? `\n• Akun Bersama Kelas terdeteksi (${result.classAccountsExtracted.map(c => `${c.gradeClass}: ${c.email}`).join(', ')}) dan otomatis disinkronkan ke Cloud jika Google Admin aktif.`
-            : '';
-          alert(
-            `✅ Impor dari "${file.name}" selesai!\n` +
-            `• Siswa baru ditambahkan: ${result.addedCount}\n` +
-            (result.updatedCount > 0 ? `• Sandi diperbarui: ${result.updatedCount}\n` : '') +
-            (result.skippedCount > 0 ? `• Siswa lama tetap terjaga: ${result.skippedCount}\n` : '') +
-            `• Total keseluruhan: ${counts.all} siswa (VII: ${counts.vii} | VIII: ${counts.viii} | IX: ${counts.ix})` +
-            classNote
-          );
+          const preview = previewStudentImportRows(jsonRows);
+          if (preview.count === 0) {
+            resetStudentUploadUiText();
+            alert('Tidak ditemukan baris data siswa yang valid di dalam file Excel tersebut. Pastikan Anda menggunakan template yang tersedia.');
+            return;
+          }
+
+          document.getElementById('excelUploadDesc').textContent = `${preview.count} data siswa siap dikonfirmasi (klik Simpan Data atau Cancel di bawah)`;
+          showStudentImportConfirmation(file.name, jsonRows, preview, 'excel');
         } catch (err) {
+          resetStudentUploadUiText();
           alert('Gagal membaca file Excel: ' + err.message);
         } finally {
           if (inputToReset) inputToReset.value = '';
@@ -6207,53 +6252,6 @@ Video: Materi Nahwu Dasar Kelas VIII\tNahwu\tVIII\tGuru MTs Al-Khairaat Bunyu\th
         if (!file) return;
         handleStudentExcelFile(file, e.target);
       });
-    }
-
-    // Manual Textarea Student Input Handler
-    const processStudentDataBtn = document.getElementById('processStudentDataBtn');
-    if (processStudentDataBtn) {
-      processStudentDataBtn.addEventListener('click', function() {
-        const rawText = document.getElementById('manualStudentInput').value.trim();
-        if (!rawText && importedStudents.length === 0) {
-          alert('Silakan pilih file Excel atau ketik data siswa pada kotak di atas.');
-          return;
-        }
-
-        if (rawText) {
-          const lines = rawText.split('\n');
-          const rows = lines.map(line => {
-            if (line.includes('\t')) return line.split('\t').map(s => s.trim());
-            if (line.includes('|')) return line.split('|').map(s => s.trim());
-            if (line.includes(';')) return line.split(';').map(s => s.trim());
-            return line.split(',').map(s => s.trim());
-          });
-          const result = processStudentList(rows);
-          const counts = getStudentGradeCounts();
-          document.getElementById('manualStudentInput').value = '';
-          const classNote = (result.classAccountsExtracted && result.classAccountsExtracted.length > 0)
-            ? `\n• Akun Bersama Kelas terdeteksi (${result.classAccountsExtracted.map(c => `${c.gradeClass}: ${c.email}`).join(', ')}) dan otomatis disinkronkan ke Cloud jika Google Admin aktif.`
-            : '';
-          alert(
-            `✅ Data siswa berhasil ditambahkan & diurutkan sesuai abjad per jenjang!\n` +
-            `• Siswa baru ditambahkan: ${result.addedCount}\n` +
-            (result.updatedCount > 0 ? `• Sandi diperbarui: ${result.updatedCount}\n` : '') +
-            `• Total keseluruhan: ${counts.all} siswa (VII: ${counts.vii} | VIII: ${counts.viii} | IX: ${counts.ix})` +
-            classNote
-          );
-        }
-      });
-    }
-
-    function loadSampleStudentData() {
-      document.getElementById('manualStudentInput').value = 
-`AQEELA ZAHRATUSSYIFA, VIII, 2026, kelas8.mtsalkhairaat@gmail.com
-BRAYN NUR, VII, 2027, kelas7.mtsalkhairaat@gmail.com
-EVAN SYAHPUTRA, VIII, 2026, kelas8.mtsalkhairaat@gmail.com
-HAZRAH NUR FATIYAH, VII, 2027, kelas7.mtsalkhairaat@gmail.com
-MUHAMMAD FADHIL PRASETYA, VIII, 2026, kelas8.mtsalkhairaat@gmail.com
-ALGEZI ACHMAD GIFAHRI, IX, 2025, kelas9.mtsalkhairaat@gmail.com
-ASHILAH AZZARAH, IX, 2025, kelas9.mtsalkhairaat@gmail.com
-M DARMA, IX, 2025, kelas9.mtsalkhairaat@gmail.com`;
     }
 
     // =====================================
@@ -6513,7 +6511,7 @@ M DARMA, IX, 2025, kelas9.mtsalkhairaat@gmail.com`;
       teacherTableBody.innerHTML = '';
 
       if (importedTeachers.length === 0) {
-        teacherTableBody.innerHTML = `<tr><td colspan="7" class="text-center text-muted py-4">Belum ada data guru diimpor. Silakan unggah file Excel Guru di sebelah kiri.</td></tr>`;
+        teacherTableBody.innerHTML = `<tr><td colspan="7" class="text-center text-muted py-4">Belum ada data guru diimpor. Silakan unduh template, isi data, dan unggah file Excel Guru di sebelah kanan.</td></tr>`;
         return;
       }
 
@@ -6527,7 +6525,7 @@ M DARMA, IX, 2025, kelas9.mtsalkhairaat@gmail.com`;
               <div class="text-info-emphasis fw-bold mb-1">
                 <i class="bi bi-eye-slash-fill me-1"></i> Data Akun Guru Disembunyikan (${importedTeachers.length} Guru Tersimpan Aman) ${pinHint}
               </div>
-              <p class="text-muted small mb-2">Daftar akun guru otomatis disembunyikan setelah kode JSON disalin/diunduh tanpa menghapus data.</p>
+              <p class="text-muted small mb-2">Daftar akun guru sedang disembunyikan tanpa menghapus data.</p>
               <button type="button" class="btn btn-sm btn-outline-info fw-bold" onclick="toggleTeachersVisibility()">
                 <i class="bi ${hasOperatorPinConfigured() ? 'bi-lock-fill' : 'bi-eye-fill'} me-1"></i> Tampilkan Daftar Guru
               </button>
@@ -6559,6 +6557,128 @@ M DARMA, IX, 2025, kelas9.mtsalkhairaat@gmail.com`;
       });
     }
 
+    // Pending Teacher Import Confirmation Flow (Unggah -> Simpan / Cancel -> Tampil di Panel Kiri)
+    let pendingTeacherImport = null;
+
+    function previewTeacherImportRows(rows) {
+      let tColMap = null;
+      let count = 0;
+      let emailCount = 0;
+
+      rows.forEach((row, rowIdx) => {
+        let name = '';
+        let email = '';
+
+        if (Array.isArray(row)) {
+          const rawCells = row.map(c => (c === null || c === undefined ? '' : String(c).trim()));
+          const cleanRow = rawCells.filter(c => c !== '');
+          if (cleanRow.length === 0) return;
+
+          const lowerCells = rawCells.map(c => c.toLowerCase());
+          const firstCol = cleanRow[0] || '';
+          const isHeaderRow =
+            firstCol.toLowerCase() === 'no' ||
+            firstCol.toLowerCase() === 'nomor' ||
+            firstCol.toLowerCase().includes('nama guru') ||
+            (rowIdx === 0 && lowerCells.some(c => c.includes('mata pelajaran') || c.includes('username')));
+
+          if (isHeaderRow) {
+            tColMap = {
+              nameIdx: lowerCells.findIndex(c => c.includes('nama guru') || c === 'nama'),
+              emailIdx: lowerCells.findIndex(c => c.includes('email') || c.includes('gmail'))
+            };
+            return;
+          }
+
+          if (tColMap && tColMap.nameIdx >= 0) {
+            name = rawCells[tColMap.nameIdx] || '';
+            email = tColMap.emailIdx >= 0 ? (rawCells[tColMap.emailIdx] || '') : '';
+          } else {
+            let rem = [...cleanRow];
+            if (/^\d+\.?$/.test(rem[0])) rem.shift();
+            if (rem.length === 0) return;
+            const filteredRem = [];
+            rem.forEach(token => {
+              if (!email && isLikelyEmailToken(token)) email = token.toLowerCase();
+              else if (!/^https?:\/\//i.test(token)) filteredRem.push(token);
+            });
+            if (filteredRem.length === 0) return;
+            name = filteredRem[0];
+          }
+        } else if (typeof row === 'object' && row !== null) {
+          name = row['Nama Guru (Gelar Opsional)'] || row['Nama Guru & Gelar'] || row['Nama Guru'] || row['Nama'] || row['NAMA'] || Object.values(row)[1] || Object.values(row)[0] || '';
+          email = row['Email Gmail Pribadi'] || row['Email Multi-Guru'] || row['Email Gmail'] || row['Email'] || '';
+        }
+
+        if (name && name.toString().trim() !== '' && !name.toString().toLowerCase().includes('nama guru')) {
+          count++;
+          if (isLikelyEmailToken(email)) emailCount++;
+        }
+      });
+
+      return { count, emailCount };
+    }
+
+    function showTeacherImportConfirmation(sourceLabel, rows, preview, sourceType = 'excel') {
+      pendingTeacherImport = { sourceLabel, rows, preview, sourceType };
+      const box = document.getElementById('teacherImportConfirmBox');
+      const titleEl = document.getElementById('teacherImportConfirmTitle');
+      const summaryEl = document.getElementById('teacherImportConfirmSummary');
+      if (titleEl) titleEl.textContent = `Siap Menyimpan ${preview.count} Data Guru`;
+      if (summaryEl) {
+        const emailNote = preview.emailCount > 0 ? ` (${preview.emailCount} email Multi-Guru)` : '';
+        summaryEl.innerHTML = `Sumber: <strong>${escapeStudentHtml(sourceLabel)}</strong><br>Total terdeteksi: <strong>${preview.count} guru</strong>${emailNote}.<br><span class="text-muted">Klik <strong>Simpan Data</strong> agar langsung muncul di panel sebelah kiri.</span>`;
+      }
+      if (box) {
+        box.classList.remove('d-none');
+        box.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }
+    }
+
+    function resetTeacherUploadUiText() {
+      const titleEl = document.getElementById('excelTeacherUploadTitle');
+      const descEl = document.getElementById('excelTeacherUploadDesc');
+      if (titleEl) titleEl.textContent = '2. Pilih / Tarik File Template Guru yang Sudah Diisi';
+      if (descEl) descEl.textContent = 'Klik atau tarik & lepas file Excel/CSV Guru (.xlsx / .csv) di sini';
+    }
+
+    function confirmTeacherImport() {
+      if (!pendingTeacherImport || !Array.isArray(pendingTeacherImport.rows)) return;
+      const { rows, sourceLabel } = pendingTeacherImport;
+      const tRes = processTeacherList(rows);
+
+      pendingTeacherImport = null;
+      const box = document.getElementById('teacherImportConfirmBox');
+      if (box) box.classList.add('d-none');
+
+      const titleEl = document.getElementById('excelTeacherUploadTitle');
+      const descEl = document.getElementById('excelTeacherUploadDesc');
+      if (titleEl) titleEl.textContent = `✅ Tersimpan: ${sourceLabel}`;
+      if (descEl) descEl.textContent = `Berhasil menyimpan ${tRes.totalCount} data guru (${tRes.multiGuruEmailCount} email Multi-Guru) ke panel kiri.`;
+
+      const tablePanel = document.getElementById('teacherTablePanel');
+      if (tablePanel) tablePanel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+
+      const emailNote = tRes.multiGuruEmailCount > 0
+        ? `\n• ${tRes.multiGuruEmailCount} email Gmail guru otomatis didaftarkan ke Portal Multi-Guru (jika Google Admin terhubung).`
+        : '';
+      alert(`✅ Berhasil menyimpan ${tRes.totalCount} akun guru dari "${sourceLabel}" ke panel sebelah kiri!` + emailNote);
+    }
+
+    function cancelTeacherImport() {
+      pendingTeacherImport = null;
+      const box = document.getElementById('teacherImportConfirmBox');
+      if (box) box.classList.add('d-none');
+      const fileInp = document.getElementById('excelTeacherFileInput');
+      if (fileInp) fileInp.value = '';
+      resetTeacherUploadUiText();
+    }
+
+    const btnConfirmTeacherImport = document.getElementById('btnConfirmTeacherImport');
+    if (btnConfirmTeacherImport) btnConfirmTeacherImport.addEventListener('click', confirmTeacherImport);
+    const btnCancelTeacherImport = document.getElementById('btnCancelTeacherImport');
+    if (btnCancelTeacherImport) btnCancelTeacherImport.addEventListener('click', cancelTeacherImport);
+
     // Teacher Excel File Upload Handler (shared by click & drag-and-drop)
     function handleTeacherExcelFile(file, inputToReset) {
       if (!file) return;
@@ -6575,13 +6695,17 @@ M DARMA, IX, 2025, kelas9.mtsalkhairaat@gmail.com`;
           const worksheet = workbook.Sheets[firstSheetName];
           const jsonRows = XLSX.utils.sheet_to_json(worksheet, { header: 1, raw: false, defval: '' });
 
-          const tRes = processTeacherList(jsonRows);
-          document.getElementById('excelTeacherUploadDesc').textContent = `Berhasil membaca ${tRes.totalCount} data guru (${tRes.multiGuruEmailCount} email Multi-Guru)!`;
-          const emailNote = tRes.multiGuruEmailCount > 0
-            ? `\n• ${tRes.multiGuruEmailCount} email Gmail guru otomatis didaftarkan ke Portal Multi-Guru (jika Google Admin terhubung).`
-            : '';
-          alert(`✅ Berhasil mengimpor ${tRes.totalCount} akun guru dari file Excel "${file.name}"!` + emailNote);
+          const preview = previewTeacherImportRows(jsonRows);
+          if (preview.count === 0) {
+            resetTeacherUploadUiText();
+            alert('Tidak ditemukan baris data guru yang valid di dalam file Excel tersebut. Pastikan Anda menggunakan template yang tersedia.');
+            return;
+          }
+
+          document.getElementById('excelTeacherUploadDesc').textContent = `${preview.count} data guru siap dikonfirmasi (klik Simpan Data atau Cancel di bawah)`;
+          showTeacherImportConfirmation(file.name, jsonRows, preview, 'excel');
         } catch (err) {
+          resetTeacherUploadUiText();
           alert('Gagal membaca file Excel Guru: ' + err.message);
         } finally {
           if (inputToReset) inputToReset.value = '';
@@ -6705,8 +6829,7 @@ M DARMA, IX, 2025, kelas9.mtsalkhairaat@gmail.com`;
       elementId: 'excelStudentDropZone',
       allowedExts: ['.xlsx', '.xls', '.csv'],
       onValidFile: (file) => handleStudentExcelFile(file, document.getElementById('excelFileInput')),
-      onJsonFallback: (file) => handleStudentsJsonFile(file, document.getElementById('importStudentsJsonFile')),
-      unsupportedMessage: 'Format tidak didukung. Harap tarik file Excel Siswa (.xlsx, .xls, .csv) atau students.json.'
+      unsupportedMessage: 'Format tidak didukung. Harap tarik file Excel Siswa (.xlsx, .xls, .csv).'
     });
 
     bindFileDropZone({
@@ -6732,88 +6855,9 @@ M DARMA, IX, 2025, kelas9.mtsalkhairaat@gmail.com`;
       unsupportedMessage: 'Harap tarik file JSON video (video.json) ke area ini.'
     });
 
-    bindFileDropZone({
-      elementId: 'studentJsonDropZone',
-      allowedExts: ['.json'],
-      onValidFile: (file) => handleStudentsJsonFile(file, document.getElementById('importStudentsJsonFile')),
-      unsupportedMessage: 'Harap tarik file JSON cadangan siswa (students.json) ke area ini.'
-    });
-
-    // Manual Teacher Textarea Handler
-    const processTeacherDataBtn = document.getElementById('processTeacherDataBtn');
-    if (processTeacherDataBtn) {
-      processTeacherDataBtn.addEventListener('click', function() {
-        const rawText = document.getElementById('manualTeacherInput').value.trim();
-        if (!rawText && importedTeachers.length === 0) {
-          alert('Silakan pilih file Excel Guru atau ketik data guru pada kotak di atas.');
-          return;
-        }
-
-        if (rawText) {
-          const lines = rawText.split('\n');
-          const rows = lines.map(line => {
-            if (line.includes('\t')) return line.split('\t');
-            if (line.includes('|')) return line.split('|');
-            return line.split(',');
-          });
-          const tRes = processTeacherList(rows);
-          const emailNote = tRes.multiGuruEmailCount > 0
-            ? `\n• ${tRes.multiGuruEmailCount} email Gmail guru otomatis didaftarkan ke Portal Multi-Guru (jika Google Admin terhubung).`
-            : '';
-          alert(`✅ Berhasil memproses ${tRes.totalCount} akun guru!` + emailNote);
-        }
-      });
-    }
-
-    function loadSampleTeacherData() {
-      document.getElementById('manualTeacherInput').value = 
-`1, Ust. Ahmad Fauzi S.Pd., Bahasa Arab & Fiqih, ahmad_fauzi, guru2026, ahmadfauzi.mts@gmail.com
-2, Darmansyah, Informatika & IPA, darmansyah, guru2026, darmansyah.mts@gmail.com
-3, Ustadzah Siti Aminah S.Ag., Fiqih / Akidah Akhlak / SKI, siti_aminah, guru2026, sitiaminah.mts@gmail.com
-4, Budi Santoso, Semua Mapel, budi_santoso, guru2026, budisantoso.mts@gmail.com`;
-    }
-
     // =====================================
     // EXPORT & DOWNLOAD HANDLERS
     // =====================================
-    async function ensureLiveStudentsNotLostBeforeExport() {
-      if (studentsExplicitlyReset) return;
-      if (!Array.isArray(liveStudentsSnapshot) || liveStudentsSnapshot.length === 0) {
-        try {
-          const res = await fetch('/students.json?t=' + Date.now(), { cache: 'no-store' });
-          if (res.ok) {
-            const liveData = await res.json();
-            if (Array.isArray(liveData)) {
-              liveStudentsSnapshot = liveData.filter(u => !u.role || u.role === 'STUDENT');
-            }
-          }
-        } catch (_) {}
-      }
-      if (!Array.isArray(liveStudentsSnapshot) || liveStudentsSnapshot.length === 0) return;
-
-      const currentKeys = new Set(importedStudents.map(getStudentIdentityKey));
-      const missingLiveStudents = liveStudentsSnapshot.filter(stu => {
-        if (stu.id && explicitlyDeletedStudentIds.has(stu.id)) return false;
-        const key = getStudentIdentityKey(stu);
-        if (explicitlyDeletedStudentKeys.has(key)) return false;
-        const idMatch = stu.id && importedStudents.some(s => s.id === stu.id);
-        const keyMatch = currentKeys.has(key);
-        return !idMatch && !keyMatch;
-      });
-
-      if (missingLiveStudents.length > 0) {
-        const msg =
-          `⚠️ PERHATIAN: Terdapat ${missingLiveStudents.length} siswa lama yang sudah ada di server (students.json) tetapi belum masuk di daftar ini.\n\n` +
-          `Jika tidak digabungkan, data siswa lama akan TERHAPUS saat kode students.json ini ditempel ke GitHub!\n\n` +
-          `Klik OK untuk MENGGABUNGKAN otomatis siswa lama + siswa baru sekarang.\nKlik Batal jika Anda memang sengaja ingin menghapusnya.`;
-        if (confirm(msg)) {
-          importedStudents = mergeStudentItems(missingLiveStudents, importedStudents).merged;
-          sortAndRenumberStudents();
-          renderStudentTable();
-          saveStudentsToStorage();
-        }
-      }
-    }
 
     const LS_OPERATOR_PIN_HASH = 'guru_operator_pin_hash';
     let operatorPinModalInstance = null;
@@ -7119,89 +7163,6 @@ M DARMA, IX, 2025, kelas9.mtsalkhairaat@gmail.com`;
       }
     }
 
-    async function performDownloadStudentsJson() {
-      await ensureLiveStudentsNotLostBeforeExport();
-      sortAndRenumberStudents();
-      const jsonText = JSON.stringify(importedStudents, null, 2);
-      const blob = new Blob([jsonText], { type: 'application/json' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = 'students.json';
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      URL.revokeObjectURL(url);
-      setStudentsTableHidden(true);
-      maybePromptOperatorPinSetupAfterHide();
-    }
-
-    function downloadStudentsJson() {
-      if (studentsTableHidden && hasOperatorPinConfigured()) {
-        requireOperatorPin('Mengunduh File students.json', performDownloadStudentsJson);
-      } else {
-        performDownloadStudentsJson();
-      }
-    }
-
-    function performDownloadTeachersJson() {
-      const jsonText = JSON.stringify(importedTeachers, null, 2);
-      const blob = new Blob([jsonText], { type: 'application/json' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = 'teachers.json';
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      URL.revokeObjectURL(url);
-      setTeachersTableHidden(true);
-      maybePromptOperatorPinSetupAfterHide();
-    }
-
-    function downloadTeachersJson() {
-      if (teachersTableHidden && hasOperatorPinConfigured()) {
-        requireOperatorPin('Mengunduh File teachers.json', performDownloadTeachersJson);
-      } else {
-        performDownloadTeachersJson();
-      }
-    }
-
-    async function performCopyStudentsJson() {
-      await ensureLiveStudentsNotLostBeforeExport();
-      sortAndRenumberStudents();
-      const jsonText = JSON.stringify(importedStudents, null, 2);
-      await navigator.clipboard.writeText(jsonText);
-      setStudentsTableHidden(true);
-      const counts = getStudentGradeCounts();
-      alert(`📋 Kode students.json berhasil disalin (${counts.all} siswa — VII: ${counts.vii}, VIII: ${counts.viii}, IX: ${counts.ix})!\nAman untuk langsung ditempel menimpa file public/students.json di GitHub.\n\n🔒 Data akun siswa di layar Portal Admin otomatis disembunyikan tanpa menghapus data.`);
-      maybePromptOperatorPinSetupAfterHide();
-    }
-
-    function copyStudentsJson() {
-      if (studentsTableHidden && hasOperatorPinConfigured()) {
-        requireOperatorPin('Salin Kode students.json', performCopyStudentsJson);
-      } else {
-        performCopyStudentsJson();
-      }
-    }
-
-    async function performCopyTeachersJson() {
-      const jsonText = JSON.stringify(importedTeachers, null, 2);
-      await navigator.clipboard.writeText(jsonText);
-      setTeachersTableHidden(true);
-      alert('📋 Kode teachers.json berhasil disalin ke clipboard!\n\n🔒 Data akun guru di layar Portal Admin otomatis disembunyikan tanpa menghapus data.');
-      maybePromptOperatorPinSetupAfterHide();
-    }
-
-    function copyTeachersJson() {
-      if (teachersTableHidden && hasOperatorPinConfigured()) {
-        requireOperatorPin('Salin Kode teachers.json', performCopyTeachersJson);
-      } else {
-        performCopyTeachersJson();
-      }
-    }
-
     // Download Excel Student Credentials Button
     const downloadExcelStudentBtn = document.getElementById('downloadExcelStudentBtn');
     if (downloadExcelStudentBtn) {
@@ -7261,22 +7222,6 @@ M DARMA, IX, 2025, kelas9.mtsalkhairaat@gmail.com`;
       });
     }
 
-    // Download students.json File
-    const downloadStudentsBtn = document.getElementById('downloadStudentsJsonBtn');
-    if (downloadStudentsBtn) downloadStudentsBtn.addEventListener('click', downloadStudentsJson);
-
-    // Download teachers.json File
-    const downloadTeachersBtn = document.getElementById('downloadTeachersJsonBtn');
-    if (downloadTeachersBtn) downloadTeachersBtn.addEventListener('click', downloadTeachersJson);
-
-    // Copy JSON Code Students
-    const copyStuBtn = document.getElementById('copyStudentsJsonBtn');
-    if (copyStuBtn) copyStuBtn.addEventListener('click', copyStudentsJson);
-
-    // Copy JSON Code Teachers
-    const copyTchBtn = document.getElementById('copyTeachersJsonBtn');
-    if (copyTchBtn) copyTchBtn.addEventListener('click', copyTeachersJson);
-
     // Reset Students Data
     const resetStudentsBtn = document.getElementById('resetStudentsBtn');
     if (resetStudentsBtn) {
@@ -7314,56 +7259,6 @@ M DARMA, IX, 2025, kelas9.mtsalkhairaat@gmail.com`;
           requireOperatorPin('Mengosongkan Data Akun Guru', doResetTeachers);
         } else {
           doResetTeachers();
-        }
-      });
-    }
-
-    // Copy Student Credentials Text (WA)
-    const copyStudentTextBtn = document.getElementById('copyStudentTextBtn');
-    if (copyStudentTextBtn) {
-      copyStudentTextBtn.addEventListener('click', function() {
-        const doCopyStudentText = () => {
-          if (importedStudents.length === 0) {
-            alert('Belum ada data siswa untuk disalin.');
-            return;
-          }
-          let text = "📋 *DAFTAR AKUN LOGIN SISWA MTS AL-KHAIRAAT BUNYU*\n\n";
-          importedStudents.forEach(s => {
-            text += `${s.no}. *${s.nama}* (${s.kelas})\n   👉 Username: ${s.username}\n   🔑 Password: ${s.password}\n\n`;
-          });
-          navigator.clipboard.writeText(text).then(() => {
-            alert('📋 Daftar akun login siswa berhasil disalin! Bisa langsung dibagikan ke WhatsApp Wali Kelas.');
-          });
-        };
-        if (studentsTableHidden && hasOperatorPinConfigured()) {
-          requireOperatorPin('Salin Teks Akun Siswa (WA)', doCopyStudentText);
-        } else {
-          doCopyStudentText();
-        }
-      });
-    }
-
-    // Copy Teacher Credentials Text (WA)
-    const copyTeacherTextBtn = document.getElementById('copyTeacherTextBtn');
-    if (copyTeacherTextBtn) {
-      copyTeacherTextBtn.addEventListener('click', function() {
-        const doCopyTeacherText = () => {
-          if (importedTeachers.length === 0) {
-            alert('Belum ada data guru untuk disalin.');
-            return;
-          }
-          let text = "👨‍🏫 *DAFTAR AKUN LOGIN GURU MTS AL-KHAIRAAT BUNYU*\n\n";
-          importedTeachers.forEach(t => {
-            text += `${t.no}. *${t.nama}* (${t.subject || t.kelas})\n   👉 Username: ${t.username}\n   🔑 Password: ${t.password}${t.email ? `\n   📧 Email Multi-Guru: ${t.email}` : ''}\n\n`;
-          });
-          navigator.clipboard.writeText(text).then(() => {
-            alert('📋 Daftar akun login guru berhasil disalin! Bisa langsung dibagikan ke WhatsApp Dewan Guru.');
-          });
-        };
-        if (teachersTableHidden && hasOperatorPinConfigured()) {
-          requireOperatorPin('Salin Teks Akun Guru (WA)', doCopyTeacherText);
-        } else {
-          doCopyTeacherText();
         }
       });
     }
