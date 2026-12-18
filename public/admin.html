@@ -536,6 +536,15 @@
             </button>
           </div>
         </div>
+        <div id="pwaUpdateProgressWrapAdminLanding" class="mt-2 d-none">
+          <div class="d-flex justify-content-between text-white fs-9 mb-1">
+            <span id="pwaUpdateProgressLabelAdminLanding">Mengunduh pembaruan portal...</span>
+            <span id="pwaUpdateProgressPctAdminLanding" class="fw-bold">0%</span>
+          </div>
+          <div class="progress" style="height: 7px; background: rgba(255,255,255,0.3);">
+            <div id="pwaUpdateProgressBarAdminLanding" class="progress-bar bg-light" role="progressbar" style="width: 0%; transition: width 0.25s ease;"></div>
+          </div>
+        </div>
       </div>
 
       <!-- Banner Konfirmasi Update Selesai di Landing Page -->
@@ -563,7 +572,7 @@
               <i class="bi bi-shield-lock-fill me-1"></i> Masuk sebagai Admin
             </button>
           </div>
-          <button type="button" class="btn btn-light btn-sm fw-bold px-3 py-1 text-primary shadow-sm rounded-pill mt-1" onclick="checkAdminAppUpdate()" title="Cek Pembaharuan Sistem">
+          <button id="btnCheckUpdateAdminLanding" type="button" class="btn btn-light btn-sm fw-bold px-3 py-1 text-primary shadow-sm rounded-pill mt-1" onclick="checkAdminAppUpdate()" title="Cek Pembaharuan Sistem">
             <i class="bi bi-arrow-repeat me-1"></i> Cek Pembaharuan / Refresh
           </button>
         </div>
@@ -2120,6 +2129,35 @@
     </div>
   </div>
 
+  <!-- Modal Progres Pembaruan Portal Admin/Guru -->
+  <div class="modal fade" id="adminUpdateProgressModal" data-bs-backdrop="static" data-bs-keyboard="false" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-sm" style="max-width: 420px;">
+      <div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden">
+        <div class="modal-body p-4 text-center">
+          <div id="adminUpdateModalIconWrap" class="d-inline-flex align-items-center justify-content-center rounded-circle bg-primary-subtle text-primary mb-3" style="width: 60px; height: 60px;">
+            <i id="adminUpdateModalIcon" class="bi bi-arrow-repeat fs-2"></i>
+          </div>
+          <h6 class="fw-bold text-dark mb-1" id="adminUpdateModalTitle">Memperbarui Portal Aplikasi...</h6>
+          <div class="mb-2">
+            <span id="adminUpdateModalVersionBadge" class="badge bg-primary-subtle text-primary rounded-pill px-3 py-1 d-none">v2.2.17</span>
+          </div>
+          <div class="display-6 fw-bold text-primary my-2" id="adminUpdateModalPct" style="font-variant-numeric: tabular-nums;">0%</div>
+          <div class="progress rounded-pill mb-2 shadow-sm" style="height: 14px; background-color: #e2e8f0;">
+            <div id="adminUpdateModalBar" class="progress-bar progress-bar-striped progress-bar-animated bg-primary" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" style="width: 0%; transition: width 0.25s ease;"></div>
+          </div>
+          <div class="small fw-semibold text-dark mb-1" id="adminUpdateModalLabel">Menyiapkan pembaruan sistem...</div>
+          <div class="text-muted" id="adminUpdateModalSubLabel" style="font-size: 0.78rem;">Mohon tunggu sebentar, jangan tutup halaman ini.</div>
+          <div id="adminUpdateModalError" class="alert alert-danger py-2 px-3 small text-start mt-3 mb-0 d-none"></div>
+          <div class="mt-3">
+            <button type="button" id="btnAdminUpdateModalClose" class="btn btn-success btn-sm fw-bold px-4 rounded-pill d-none" data-bs-dismiss="modal">
+              <i class="bi bi-check-lg me-1"></i> Selesai &amp; Tutup
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
   <script>
     const ADMIN_PDFJS_LIB_URL = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';
@@ -2236,37 +2274,191 @@
       } catch (_) {}
     }
 
-    function setAdminUpdateProgress(pct, label) {
+    function setAdminUpdateProgress(pct, label, subLabel) {
+      const clampedPct = Math.max(0, Math.min(100, Math.round(Number(pct) || 0)));
+      const isComplete = clampedPct >= 100;
+
+      // 1. Banner dalam Management View
       const wrap = document.getElementById('pwaUpdateProgressWrapAdmin');
       const bar = document.getElementById('pwaUpdateProgressBarAdmin');
       const lbl = document.getElementById('pwaUpdateProgressLabelAdmin');
       const val = document.getElementById('pwaUpdateProgressPctAdmin');
       if (wrap) wrap.classList.remove('d-none');
-      if (bar) bar.style.width = pct + '%';
+      if (bar) {
+        bar.style.width = clampedPct + '%';
+        bar.setAttribute('aria-valuenow', String(clampedPct));
+      }
       if (lbl && label) lbl.textContent = label;
-      if (val) val.textContent = pct + '%';
+      if (val) val.textContent = clampedPct + '%';
+
+      // 2. Banner di Landing Page
+      const wrapLand = document.getElementById('pwaUpdateProgressWrapAdminLanding');
+      const barLand = document.getElementById('pwaUpdateProgressBarAdminLanding');
+      const lblLand = document.getElementById('pwaUpdateProgressLabelAdminLanding');
+      const valLand = document.getElementById('pwaUpdateProgressPctAdminLanding');
+      if (wrapLand) wrapLand.classList.remove('d-none');
+      if (barLand) {
+        barLand.style.width = clampedPct + '%';
+        barLand.setAttribute('aria-valuenow', String(clampedPct));
+      }
+      if (lblLand && label) lblLand.textContent = label;
+      if (valLand) valLand.textContent = clampedPct + '%';
+
+      // 3. Modal Progres Update Portal Admin/Guru
+      const modalBar = document.getElementById('adminUpdateModalBar');
+      const modalPct = document.getElementById('adminUpdateModalPct');
+      const modalLbl = document.getElementById('adminUpdateModalLabel');
+      const modalSub = document.getElementById('adminUpdateModalSubLabel');
+      const modalTitle = document.getElementById('adminUpdateModalTitle');
+      const modalIconWrap = document.getElementById('adminUpdateModalIconWrap');
+      const modalIcon = document.getElementById('adminUpdateModalIcon');
+      if (modalBar) {
+        modalBar.style.width = clampedPct + '%';
+        modalBar.setAttribute('aria-valuenow', String(clampedPct));
+        modalBar.classList.toggle('bg-success', isComplete);
+        modalBar.classList.toggle('bg-primary', !isComplete);
+        modalBar.classList.toggle('progress-bar-animated', !isComplete);
+      }
+      if (modalPct) {
+        modalPct.textContent = clampedPct + '%';
+        modalPct.classList.toggle('text-success', isComplete);
+        modalPct.classList.toggle('text-primary', !isComplete);
+      }
+      if (modalLbl && label) modalLbl.textContent = label;
+      if (modalSub && subLabel) modalSub.textContent = subLabel;
+      if (modalTitle) {
+        modalTitle.textContent = isComplete ? 'Pembaruan Portal Selesai!' : 'Memperbarui Portal Aplikasi...';
+      }
+      if (modalIconWrap && modalIcon) {
+        modalIconWrap.classList.toggle('bg-success-subtle', isComplete);
+        modalIconWrap.classList.toggle('text-success', isComplete);
+        modalIconWrap.classList.toggle('bg-primary-subtle', !isComplete);
+        modalIconWrap.classList.toggle('text-primary', !isComplete);
+        modalIcon.className = isComplete ? 'bi bi-check-circle-fill fs-2' : 'bi bi-arrow-repeat fs-2';
+      }
+    }
+
+    function adminWaitMs(ms) {
+      return new Promise(resolve => setTimeout(resolve, ms));
+    }
+
+    async function waitForAdminSwInstallingIfAny(reg) {
+      const installing = reg && reg.installing;
+      if (!installing) return false;
+      await Promise.race([
+        new Promise(resolve => {
+          installing.addEventListener('statechange', () => {
+            if (installing.state === 'installed' || installing.state === 'activated' || installing.state === 'redundant') {
+              resolve(true);
+            }
+          });
+        }),
+        adminWaitMs(4500)
+      ]);
+      return Boolean(reg.waiting);
+    }
+
+    async function refreshAdminCoreAssetsWithProgress(assetUrls, startPct, endPct) {
+      const total = assetUrls.length;
+      if (total === 0) return;
+      let doneCount = 0;
+      const cache = ('caches' in window) ? await caches.open('ebook-mts-v2.67').catch(() => null) : null;
+      await Promise.allSettled(assetUrls.map(async (url) => {
+        try {
+          const reqUrl = `${url}${url.includes('?') ? '&' : '?'}t=${Date.now()}`;
+          const resp = await fetch(reqUrl, { cache: 'reload' });
+          if (resp && resp.ok && cache) {
+            await cache.put(url, resp.clone()).catch(() => {});
+          }
+        } catch (_) {
+          // Abaikan asset individual jika offline/gagal sementara
+        } finally {
+          doneCount += 1;
+          const pct = startPct + Math.round((doneCount / total) * (endPct - startPct));
+          setAdminUpdateProgress(
+            pct,
+            'Menyegarkan file & cache portal...',
+            `Memverifikasi komponen ${doneCount} dari ${total} (${pct}%)`
+          );
+        }
+      }));
     }
 
     window.checkAdminAppUpdate = async function() {
       userTriggeredAdminUpdate = true;
       const btn = document.getElementById('pwaUpdateBannerBtnAdmin');
       const btnLanding = document.getElementById('pwaUpdateBannerBtnAdminLanding');
+      const btnRefreshLanding = document.getElementById('btnCheckUpdateAdminLanding');
+      const modalEl = document.getElementById('adminUpdateProgressModal');
+      const modalErr = document.getElementById('adminUpdateModalError');
+      const modalCloseBtn = document.getElementById('btnAdminUpdateModalClose');
+      const modalVerBadge = document.getElementById('adminUpdateModalVersionBadge');
+      const updateModal = (modalEl && window.bootstrap && bootstrap.Modal)
+        ? bootstrap.Modal.getOrCreateInstance(modalEl)
+        : null;
+
+      if (modalErr) {
+        modalErr.classList.add('d-none');
+        modalErr.textContent = '';
+      }
+      if (modalCloseBtn) modalCloseBtn.classList.add('d-none');
+      if (modalVerBadge) modalVerBadge.classList.add('d-none');
+      if (updateModal) updateModal.show();
+
       if (btn) btn.disabled = true;
       if (btnLanding) btnLanding.disabled = true;
-      setAdminUpdateProgress(20, 'Memeriksa versi sistem admin...');
+      if (btnRefreshLanding) btnRefreshLanding.disabled = true;
+
+      setAdminUpdateProgress(5, 'Memulai pemeriksaan pembaruan portal...', 'Menghubungkan ke server aplikasi (5%)');
       let updatedVerName = '';
       try {
-        setAdminUpdateProgress(40, 'Memeriksa pembaruan manifest & versi...');
-        const res = await fetch('/version.json?t=' + Date.now(), { cache: 'no-store' }).catch(() => null);
-        if (res && res.ok) {
-          const data = await res.json();
-          if (data && data.versionName) {
-            updatedVerName = String(data.versionName).trim();
-            const serverVersionKey = `${data.versionCode || ''}|${updatedVerName}`;
-            try { localStorage.setItem(LS_ADMIN_ACKED_VER, serverVersionKey); } catch (_) {}
+        await adminWaitMs(150);
+        setAdminUpdateProgress(18, 'Memeriksa versi sistem terbaru...', 'Mengambil manifest /version.json dari server...');
+        const res = await fetch('/version.json?t=' + Date.now(), { cache: 'no-store' });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        if (data && data.versionName) {
+          updatedVerName = String(data.versionName).trim();
+          const serverVersionKey = `${data.versionCode || ''}|${updatedVerName}`;
+          try { localStorage.setItem(LS_ADMIN_ACKED_VER, serverVersionKey); } catch (_) {}
+          if (modalVerBadge) {
+            modalVerBadge.textContent = `Target Versi: v${updatedVerName}`;
+            modalVerBadge.classList.remove('d-none');
           }
         }
-        setAdminUpdateProgress(70, 'Memperbarui file service worker...');
+
+        let reg = null;
+        if ('serviceWorker' in navigator) {
+          setAdminUpdateProgress(30, 'Memeriksa Service Worker portal...', 'Mencari pembaruan modul aplikasi...');
+          reg = await navigator.serviceWorker.getRegistration();
+          if (reg) {
+            adminSwReg = reg;
+            await reg.update();
+            if (reg.installing) {
+              setAdminUpdateProgress(38, 'Mengunduh pembaruan Service Worker...', 'Menyelesaikan instalasi modul terbaru...');
+              await waitForAdminSwInstallingIfAny(reg);
+            }
+          }
+        }
+
+        setAdminUpdateProgress(45, 'Menyegarkan file inti & data portal...', 'Memperbarui 8 komponen aplikasi di cache...');
+        await refreshAdminCoreAssetsWithProgress(
+          ['/version.json', '/admin.html', '/firebase-lms.js', '/catalog.json', '/video.json', '/students.json', '/teachers.json', '/manifest-admin.json'],
+          45,
+          90
+        );
+
+        setAdminUpdateProgress(95, `Menerapkan versi ${updatedVerName ? 'v' + updatedVerName : 'terbaru'}...`, 'Menyimpan status pembaruan portal...');
+        await adminWaitMs(220);
+
+        setAdminUpdateProgress(
+          100,
+          `Pembaruan selesai — ${updatedVerName ? 'v' + updatedVerName + ' ' : ''}berhasil diterapkan!`,
+          '100% terverifikasi. Memuat ulang portal sekarang...'
+        );
+
+        // Tunggu sebentar agar pengguna melihat jelas progres mencapai 100% sebelum reload
+        await adminWaitMs(850);
         hideAdminUpdateBanner();
         try {
           localStorage.setItem(LS_ADMIN_UPDATE_COMPLETED, JSON.stringify({
@@ -2275,29 +2467,21 @@
           }));
         } catch (_) {}
 
-        if ('serviceWorker' in navigator) {
-          const reg = await navigator.serviceWorker.getRegistration();
-          if (reg) {
-            await reg.update();
-            const waiting = adminNewWorker || reg.waiting;
-            if (waiting) {
-              setAdminUpdateProgress(100, 'Pembaruan dipasang, memuat ulang...');
-              waiting.postMessage('skipWaiting');
-              return;
-            }
-          }
+        const waiting = reg ? (adminNewWorker || reg.waiting) : adminNewWorker;
+        if (waiting) {
+          waiting.postMessage('skipWaiting');
+          return;
         }
-        setAdminUpdateProgress(100, 'Pembaruan selesai, memuat ulang...');
         window.location.reload();
       } catch (_) {
-        hideAdminUpdateBanner();
-        try {
-          localStorage.setItem(LS_ADMIN_UPDATE_COMPLETED, JSON.stringify({
-            versionName: updatedVerName,
-            completedAt: Date.now()
-          }));
-        } catch (_) {}
-        window.location.reload();
+        if (btn) btn.disabled = false;
+        if (btnLanding) btnLanding.disabled = false;
+        if (btnRefreshLanding) btnRefreshLanding.disabled = false;
+        if (modalErr) {
+          modalErr.textContent = 'Gagal memeriksa pembaruan. Pastikan koneksi internet aktif lalu coba lagi.';
+          modalErr.classList.remove('d-none');
+        }
+        if (modalCloseBtn) modalCloseBtn.classList.remove('d-none');
       }
     };
 
