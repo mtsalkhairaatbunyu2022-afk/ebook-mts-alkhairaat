@@ -1,5 +1,5 @@
 {
-  "versionCode": 24,
-  "versionName": "2.2.23",
-  "releaseNotes": "Penegakan keamanan akun guru: Menghapus pengecualian hardcoded email guru sehingga akun guru yang telah dihapus di Portal Admin langsung ditolak sistem dengan notifikasi resmi dan dikeluarkan otomatis."
+  "versionCode": 25,
+  "versionName": "2.2.24",
+  "releaseNotes": "Pembaruan Pantau Akses Aktif Portal Admin: Menampilkan hanya akses Guru & Siswa (tanpa mencatat atau menampilkan akun Admin)."
 }
