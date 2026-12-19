@@ -1,5 +1,5 @@
 {
-  "versionCode": 20,
-  "versionName": "2.2.19",
-  "releaseNotes": "Pembaruan sistem: Tombol Update Aplikasi langsung di Dashboard Admin & Guru dengan indikator persentase lingkaran & bar (0%–100%) seragam dengan tampilan Android."
+  "versionCode": 21,
+  "versionName": "2.2.20",
+  "releaseNotes": "Pembaruan Portal Admin: Penambahan formulir pembuatan user & password akun siswa dan guru secara manual (tanpa Excel) dengan sinkronisasi Cloud otomatis."
 }

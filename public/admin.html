@@ -1184,6 +1184,48 @@
                 </div>
               </div>
             </div>
+
+            <!-- Tambah Akun Siswa Manual -->
+            <div class="card card-custom p-4 bg-white border border-primary border-2 mt-3" id="manualStudentCard">
+              <div class="d-flex align-items-center gap-2 mb-2">
+                <i class="bi bi-person-plus-fill text-primary fs-4"></i>
+                <h5 class="fw-bold mb-0 text-dark">Tambah Akun Siswa Manual</h5>
+              </div>
+              <p class="text-muted small mb-3">Buat satu akun siswa secara langsung tanpa file Excel. Otomatis urut di tabel kanan &amp; tersinkron ke Cloud.</p>
+              <form id="manualStudentForm" onsubmit="saveManualStudent(event)">
+                <div class="mb-2">
+                  <label for="manualStudentName" class="form-label fw-bold small mb-1">Nama Lengkap Siswa *</label>
+                  <input type="text" id="manualStudentName" class="form-control form-control-sm" required placeholder="Cth: MUHAMMAD RIZKY">
+                </div>
+                <div class="mb-2">
+                  <label for="manualStudentGrade" class="form-label fw-bold small mb-1">Jenjang Kelas *</label>
+                  <select id="manualStudentGrade" class="form-select form-select-sm" required>
+                    <option value="Kelas VII">Kelas VII</option>
+                    <option value="Kelas VIII">Kelas VIII</option>
+                    <option value="Kelas IX">Kelas IX</option>
+                  </select>
+                </div>
+                <div class="mb-2">
+                  <label for="manualStudentUsername" class="form-label fw-bold small mb-1">Username Login</label>
+                  <input type="text" id="manualStudentUsername" class="form-control form-control-sm" placeholder="Otomatis mengikuti Nama Siswa">
+                  <div class="form-text fs-9">Biarkan otomatis atau isi username khusus sesuai kebutuhan.</div>
+                </div>
+                <div class="mb-3">
+                  <label for="manualStudentPassword" class="form-label fw-bold small mb-1">Kata Sandi / Password *</label>
+                  <div class="input-group input-group-sm">
+                    <input type="text" id="manualStudentPassword" class="form-control font-monospace" required value="2027" placeholder="Cth: 2027, siswa7, MTsVII26">
+                    <button type="button" class="btn btn-outline-secondary" onclick="applyDefaultManualStudentPassword()" title="Gunakan sandi bawaan kelas">
+                      <i class="bi bi-magic"></i>
+                    </button>
+                  </div>
+                  <div class="form-text fs-9">Bebas angka, huruf, atau gabungan. Default: VII=<code>2027</code>, VIII=<code>2026</code>, IX=<code>2025</code>.</div>
+                </div>
+                <button type="submit" id="btnSaveManualStudent" class="btn btn-primary btn-sm w-100 fw-bold py-2">
+                  <i class="bi bi-person-check-fill me-1"></i> Simpan Akun Siswa
+                </button>
+                <div id="manualStudentFeedback" class="small mt-2 d-none"></div>
+              </form>
+            </div>
           </div>
 
           <!-- Right Column: Results Table for Students -->
@@ -1191,10 +1233,13 @@
             <div class="card card-custom p-4 bg-white">
               <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
                 <div>
-                  <h5 class="fw-bold mb-0 text-dark"><i class="bi bi-card-checklist text-primary me-2"></i>Daftar Akun Siswa Hasil Impor</h5>
+                  <h5 class="fw-bold mb-0 text-dark"><i class="bi bi-card-checklist text-primary me-2"></i>Daftar Akun Siswa (Impor &amp; Manual)</h5>
                   <p class="text-muted small mb-0">Otomatis urut Kelas VII → VIII → IX (sesuai abjad A–Z per jenjang) &amp; tersimpan langsung ke Cloud.</p>
                 </div>
-                <div class="d-flex align-items-center gap-2">
+                <div class="d-flex flex-wrap align-items-center gap-2">
+                  <button id="btnFocusManualStudent" type="button" class="btn btn-primary btn-sm fw-bold" onclick="focusManualStudentForm()" title="Buat akun siswa baru secara manual">
+                    <i class="bi bi-person-plus-fill me-1"></i> + Tambah Manual
+                  </button>
                   <button id="toggleStudentsVisibilityBtn" type="button" class="btn btn-outline-secondary btn-sm fw-bold" onclick="toggleStudentsVisibility()" title="Tampilkan atau sembunyikan daftar siswa">
                     <i class="bi bi-eye-slash me-1"></i> Sembunyikan
                   </button>
@@ -1402,6 +1447,43 @@
                 </div>
               </div>
             </div>
+
+            <!-- Tambah Akun Guru Manual -->
+            <div class="card card-custom p-4 bg-white border border-success border-2 mt-3" id="manualTeacherCard">
+              <div class="d-flex align-items-center gap-2 mb-2">
+                <i class="bi bi-person-plus-fill text-success fs-4"></i>
+                <h5 class="fw-bold mb-0 text-dark">Tambah Akun Guru Manual</h5>
+              </div>
+              <p class="text-muted small mb-3">Buat user &amp; password guru secara langsung tanpa file Excel. Opsional isi Email Gmail untuk mengaktifkan akses Portal Multi-Guru.</p>
+              <form id="manualTeacherForm" onsubmit="saveManualTeacher(event)">
+                <div class="mb-2">
+                  <label for="manualTeacherName" class="form-label fw-bold small mb-1">Nama Lengkap Guru (Gelar Opsional) *</label>
+                  <input type="text" id="manualTeacherName" class="form-control form-control-sm" required placeholder="Cth: Ust. Ahmad Fauzi, S.Pd.">
+                </div>
+                <div class="mb-2">
+                  <label for="manualTeacherSubject" class="form-label fw-bold small mb-1">Mata Pelajaran *</label>
+                  <input type="text" id="manualTeacherSubject" class="form-control form-control-sm" required placeholder="Cth: Matematika / Bahasa Arab &amp; Fiqih / Semua Mapel">
+                </div>
+                <div class="mb-2">
+                  <label for="manualTeacherUsername" class="form-label fw-bold small mb-1">Username Login</label>
+                  <input type="text" id="manualTeacherUsername" class="form-control form-control-sm" placeholder="Otomatis dari nama (cth: ahmad_fauzi)">
+                </div>
+                <div class="mb-2">
+                  <label for="manualTeacherPassword" class="form-label fw-bold small mb-1">Kata Sandi / Password *</label>
+                  <input type="text" id="manualTeacherPassword" class="form-control form-control-sm font-monospace" required value="guru2026" placeholder="Cth: guru2026">
+                  <div class="form-text fs-9">Bebas angka, huruf, atau gabungan keduanya.</div>
+                </div>
+                <div class="mb-3">
+                  <label for="manualTeacherEmail" class="form-label fw-bold small mb-1">Email Gmail Pribadi (Multi-Guru, Opsional)</label>
+                  <input type="email" id="manualTeacherEmail" class="form-control form-control-sm" placeholder="Cth: ahmadfauzi.mts@gmail.com">
+                  <div class="form-text fs-9">Jika diisi, otomatis aktif di izin Portal Multi-Guru Cloud.</div>
+                </div>
+                <button type="submit" id="btnSaveManualTeacher" class="btn btn-success btn-sm w-100 fw-bold py-2">
+                  <i class="bi bi-person-check-fill me-1"></i> Simpan Akun Guru
+                </button>
+                <div id="manualTeacherFeedback" class="small mt-2 d-none"></div>
+              </form>
+            </div>
           </div>
 
           <!-- Right Column: Results Table for Teachers -->
@@ -1409,10 +1491,13 @@
             <div class="card card-custom p-4 bg-white">
               <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
                 <div>
-                  <h5 class="fw-bold mb-0 text-dark"><i class="bi bi-person-check-fill text-info me-2"></i>Daftar Akun Guru Hasil Impor</h5>
+                  <h5 class="fw-bold mb-0 text-dark"><i class="bi bi-person-check-fill text-info me-2"></i>Daftar Akun Guru (Impor &amp; Manual)</h5>
                   <p class="text-muted small mb-0">Akun guru memiliki akses membaca buku &amp; kelola Portal Multi-Guru jika Email Gmail diisi.</p>
                 </div>
-                <div class="d-flex align-items-center gap-2">
+                <div class="d-flex flex-wrap align-items-center gap-2">
+                  <button id="btnFocusManualTeacher" type="button" class="btn btn-success btn-sm fw-bold" onclick="focusManualTeacherForm()" title="Buat akun guru baru secara manual">
+                    <i class="bi bi-person-plus-fill me-1"></i> + Tambah Manual
+                  </button>
                   <button id="toggleTeachersVisibilityBtn" type="button" class="btn btn-outline-secondary btn-sm fw-bold" onclick="toggleTeachersVisibility()" title="Tampilkan atau sembunyikan daftar guru">
                     <i class="bi bi-eye-slash me-1"></i> Sembunyikan
                   </button>
@@ -2179,7 +2264,7 @@
           </div>
           <h6 class="fw-bold text-dark mb-1" id="adminUpdateModalTitle">Memperbarui Portal Aplikasi...</h6>
           <div class="mb-2">
-            <span id="adminUpdateModalVersionBadge" class="badge bg-primary-subtle text-primary rounded-pill px-3 py-1 d-none">v2.2.19</span>
+            <span id="adminUpdateModalVersionBadge" class="badge bg-primary-subtle text-primary rounded-pill px-3 py-1 d-none">v2.2.20</span>
           </div>
           <div class="progress rounded-pill mb-2 shadow-sm" style="height: 12px; background-color: #e2e8f0;">
             <div id="adminUpdateModalBar" class="progress-bar progress-bar-striped progress-bar-animated bg-primary" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" style="width: 0%; transition: width 0.25s ease;"></div>
@@ -2246,7 +2331,7 @@
     let adminNewWorker = null;
     let adminSwReg = null;
     let userTriggeredAdminUpdate = false;
-    const ADMIN_LOCAL_VERSION = "2.2.19";
+    const ADMIN_LOCAL_VERSION = "2.2.20";
     const LS_ADMIN_ACKED_VER = "admin_acked_version_key";
     const LS_ADMIN_PENDING_UPDATE = "admin_pending_update_notice";
     const LS_ADMIN_UPDATE_COMPLETED = "admin_update_completed_notice";
@@ -2496,7 +2581,7 @@
       if (!('caches' in window)) return null;
       try {
         const names = await caches.keys();
-        const activeName = names.filter(n => n.startsWith('ebook-mts-v')).sort().pop() || 'ebook-mts-v2.69';
+        const activeName = names.filter(n => n.startsWith('ebook-mts-v')).sort().pop() || 'ebook-mts-v2.70';
         return await caches.open(activeName);
       } catch (_) {
         return null;
@@ -6135,6 +6220,143 @@
       }
     };
 
+    // =====================================
+    // MANUAL SINGLE STUDENT ACCOUNT FORM
+    // =====================================
+    let manualStudentUsernameTouched = false;
+    let manualStudentPasswordTouched = false;
+
+    function showManualFeedback(elementId, message, isError = false) {
+      const el = document.getElementById(elementId);
+      if (!el) return;
+      el.className = `alert ${isError ? 'alert-danger' : 'alert-success'} py-2 px-3 small mb-0 mt-2`;
+      el.textContent = message;
+      el.classList.remove('d-none');
+      clearTimeout(el.__hideTimer);
+      el.__hideTimer = setTimeout(() => {
+        el.classList.add('d-none');
+      }, 5000);
+    }
+
+    window.applyDefaultManualStudentPassword = function() {
+      const gradeEl = document.getElementById('manualStudentGrade');
+      const passEl = document.getElementById('manualStudentPassword');
+      if (!gradeEl || !passEl) return;
+      passEl.value = getPasswordForGrade(gradeEl.value || 'Kelas VII');
+      manualStudentPasswordTouched = false;
+    };
+
+    window.focusManualStudentForm = function() {
+      const card = document.getElementById('manualStudentCard');
+      const nameInput = document.getElementById('manualStudentName');
+      if (card) card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      if (nameInput) setTimeout(() => nameInput.focus(), 250);
+    };
+
+    window.saveManualStudent = function(event) {
+      if (event) event.preventDefault();
+      const nameEl = document.getElementById('manualStudentName');
+      const gradeEl = document.getElementById('manualStudentGrade');
+      const userEl = document.getElementById('manualStudentUsername');
+      const passEl = document.getElementById('manualStudentPassword');
+
+      const cleanNama = (nameEl?.value || '').trim();
+      const cleanKelas = normalizeGrade(gradeEl?.value || 'Kelas VII');
+      const cleanUsername = (userEl?.value || '').trim() || cleanNama;
+      const cleanPassword = (passEl?.value || '').trim();
+
+      if (!cleanNama || !cleanPassword) {
+        showManualFeedback('manualStudentFeedback', 'Nama siswa dan kata sandi wajib diisi.', true);
+        return;
+      }
+
+      const candidate = { nama: cleanNama, kelas: cleanKelas, username: cleanUsername };
+      const candidateKey = getStudentIdentityKey(candidate);
+      const lowerUser = cleanUsername.toLowerCase();
+      const existingIndex = importedStudents.findIndex(s =>
+        getStudentIdentityKey(s) === candidateKey ||
+        String(s.username || '').trim().toLowerCase() === lowerUser
+      );
+
+      let actionText = 'ditambahkan';
+      if (existingIndex >= 0) {
+        const existing = importedStudents[existingIndex];
+        const ok = confirm(
+          `Akun siswa "${existing.nama}" (${existing.kelas} / username: ${existing.username}) sudah ada.\n\nPerbarui data & kata sandi akun tersebut?`
+        );
+        if (!ok) return;
+        const updated = {
+          ...existing,
+          nama: cleanNama,
+          kelas: cleanKelas,
+          username: cleanUsername,
+          password: cleanPassword,
+          role: 'STUDENT'
+        };
+        delete updated.passwordHash;
+        importedStudents[existingIndex] = updated;
+        if (updated.id) explicitlyDeletedStudentIds.delete(updated.id);
+        explicitlyDeletedStudentKeys.delete(candidateKey);
+        actionText = 'diperbarui';
+      } else {
+        const slug = cleanNama.toLowerCase().replace(/[^a-z0-9]/g, '_').replace(/_+/g, '_').replace(/^_|_$/g, '') || 'siswa';
+        const newStudent = {
+          id: `stu_${slug}_${Date.now().toString(36).slice(-4)}${Math.floor(Math.random() * 100)}`,
+          no: importedStudents.length + 1,
+          nama: cleanNama,
+          kelas: cleanKelas,
+          role: 'STUDENT',
+          username: cleanUsername,
+          password: cleanPassword
+        };
+        explicitlyDeletedStudentIds.delete(newStudent.id);
+        explicitlyDeletedStudentKeys.delete(candidateKey);
+        importedStudents.push(newStudent);
+      }
+
+      studentsExplicitlyReset = false;
+      studentsTableHidden = false;
+      try { localStorage.setItem('guru_students_hidden', 'false'); } catch (_) {}
+
+      sortAndRenumberStudents();
+      renderStudentTable();
+      saveStudentsToStorage();
+
+      if (nameEl) nameEl.value = '';
+      if (userEl) userEl.value = '';
+      if (passEl) passEl.value = getPasswordForGrade(cleanKelas);
+      manualStudentUsernameTouched = false;
+      manualStudentPasswordTouched = false;
+      if (nameEl) nameEl.focus();
+
+      showManualFeedback('manualStudentFeedback', `Akun siswa "${cleanNama}" (${cleanKelas}) berhasil ${actionText} & disinkronkan.`);
+    };
+
+    (function initManualStudentFormListeners() {
+      const nameEl = document.getElementById('manualStudentName');
+      const gradeEl = document.getElementById('manualStudentGrade');
+      const userEl = document.getElementById('manualStudentUsername');
+      const passEl = document.getElementById('manualStudentPassword');
+      if (nameEl && userEl) {
+        nameEl.addEventListener('input', () => {
+          if (!manualStudentUsernameTouched) userEl.value = nameEl.value;
+        });
+        userEl.addEventListener('input', () => {
+          manualStudentUsernameTouched = userEl.value.trim().length > 0 && userEl.value !== nameEl.value;
+        });
+      }
+      if (gradeEl && passEl) {
+        gradeEl.addEventListener('change', () => {
+          if (!manualStudentPasswordTouched) {
+            passEl.value = getPasswordForGrade(gradeEl.value || 'Kelas VII');
+          }
+        });
+        passEl.addEventListener('input', () => {
+          manualStudentPasswordTouched = passEl.value.trim() !== getPasswordForGrade(gradeEl.value || 'Kelas VII');
+        });
+      }
+    })();
+
     function deleteStudent(index) {
       if (index < 0 || index >= importedStudents.length) return;
       const target = importedStudents[index];
@@ -6661,6 +6883,138 @@
         bootstrap.Modal.getOrCreateInstance(modalEl).hide();
       }
     };
+
+    // =====================================
+    // MANUAL SINGLE TEACHER ACCOUNT FORM
+    // =====================================
+    let manualTeacherUsernameTouched = false;
+
+    function buildTeacherUsernameSlug(name) {
+      return String(name || '')
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '_')
+        .replace(/^_+|_+$/g, '');
+    }
+
+    window.focusManualTeacherForm = function() {
+      const card = document.getElementById('manualTeacherCard');
+      const nameInput = document.getElementById('manualTeacherName');
+      if (card) card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      if (nameInput) setTimeout(() => nameInput.focus(), 250);
+    };
+
+    window.saveManualTeacher = function(event) {
+      if (event) event.preventDefault();
+      const nameEl = document.getElementById('manualTeacherName');
+      const subjEl = document.getElementById('manualTeacherSubject');
+      const userEl = document.getElementById('manualTeacherUsername');
+      const passEl = document.getElementById('manualTeacherPassword');
+      const emailEl = document.getElementById('manualTeacherEmail');
+
+      const cleanNama = (nameEl?.value || '').trim();
+      const cleanSubject = (subjEl?.value || '').trim() || 'Semua Mapel';
+      const cleanUsername = ((userEl?.value || '').trim() || buildTeacherUsernameSlug(cleanNama)).toLowerCase().replace(/\s+/g, '_');
+      const cleanPassword = (passEl?.value || '').trim();
+      const cleanEmail = (emailEl?.value || '').trim().toLowerCase();
+
+      if (!cleanNama || !cleanUsername || !cleanPassword) {
+        showManualFeedback('manualTeacherFeedback', 'Nama guru, username, dan kata sandi wajib diisi.', true);
+        return;
+      }
+      if (cleanEmail && !isLikelyEmailToken(cleanEmail)) {
+        showManualFeedback('manualTeacherFeedback', 'Format Email Gmail tidak valid.', true);
+        return;
+      }
+
+      const existingIndex = importedTeachers.findIndex(t =>
+        String(t.username || '').trim().toLowerCase() === cleanUsername.toLowerCase() ||
+        String(t.nama || '').trim().toLowerCase() === cleanNama.toLowerCase()
+      );
+
+      let actionText = 'ditambahkan';
+      let oldEmail = '';
+      let savedTeacherObj = null;
+
+      if (existingIndex >= 0) {
+        const existing = importedTeachers[existingIndex];
+        const ok = confirm(
+          `Akun guru "${existing.nama}" (username: ${existing.username}) sudah ada.\n\nPerbarui data & kata sandi akun tersebut?`
+        );
+        if (!ok) return;
+        oldEmail = String(existing.email || '').trim().toLowerCase();
+        savedTeacherObj = {
+          ...existing,
+          nama: cleanNama,
+          subject: cleanSubject,
+          kelas: 'Mapel: ' + cleanSubject,
+          username: cleanUsername,
+          password: cleanPassword,
+          email: cleanEmail,
+          role: 'TEACHER'
+        };
+        delete savedTeacherObj.passwordHash;
+        importedTeachers[existingIndex] = savedTeacherObj;
+        actionText = 'diperbarui';
+      } else {
+        savedTeacherObj = {
+          id: `tch_${cleanUsername}_${Date.now().toString(36).slice(-4)}${Math.floor(Math.random() * 100)}`,
+          no: importedTeachers.length + 1,
+          nama: cleanNama,
+          username: cleanUsername,
+          kelas: 'Mapel: ' + cleanSubject,
+          role: 'TEACHER',
+          subject: cleanSubject,
+          email: cleanEmail,
+          password: cleanPassword,
+          rekapUrl: ''
+        };
+        importedTeachers.push(savedTeacherObj);
+      }
+
+      importedTeachers.forEach((t, idx) => { t.no = idx + 1; });
+      teachersTableHidden = false;
+      try { localStorage.setItem('guru_teachers_hidden', 'false'); } catch (_) {}
+
+      renderTeacherTable();
+      saveTeachersToStorage();
+
+      if (cleanEmail && cleanEmail.includes('@')) {
+        if (typeof window.cloudAdminUpdateSingleMultiTeacher === 'function') {
+          window.cloudAdminUpdateSingleMultiTeacher(oldEmail, cleanEmail, cleanNama, cleanSubject);
+        } else {
+          window.__pendingImportedMultiTeachers = [
+            ...(Array.isArray(window.__pendingImportedMultiTeachers) ? window.__pendingImportedMultiTeachers : []),
+            savedTeacherObj
+          ];
+        }
+      }
+
+      if (nameEl) nameEl.value = '';
+      if (subjEl) subjEl.value = '';
+      if (userEl) userEl.value = '';
+      if (passEl) passEl.value = 'guru2026';
+      if (emailEl) emailEl.value = '';
+      manualTeacherUsernameTouched = false;
+      if (nameEl) nameEl.focus();
+
+      showManualFeedback(
+        'manualTeacherFeedback',
+        `Akun guru "${cleanNama}" (${cleanUsername}) berhasil ${actionText} & disinkronkan${cleanEmail ? ' + izin Multi-Guru diaktifkan' : ''}.`
+      );
+    };
+
+    (function initManualTeacherFormListeners() {
+      const nameEl = document.getElementById('manualTeacherName');
+      const userEl = document.getElementById('manualTeacherUsername');
+      if (nameEl && userEl) {
+        nameEl.addEventListener('input', () => {
+          if (!manualTeacherUsernameTouched) userEl.value = buildTeacherUsernameSlug(nameEl.value);
+        });
+        userEl.addEventListener('input', () => {
+          manualTeacherUsernameTouched = userEl.value.trim().length > 0 && userEl.value !== buildTeacherUsernameSlug(nameEl.value);
+        });
+      }
+    })();
 
     function deleteTeacher(index) {
       if (confirm(`Hapus akun guru "${importedTeachers[index].nama}"?`)) {
