@@ -1,5 +1,5 @@
 {
-  "versionCode": 21,
-  "versionName": "2.2.20",
-  "releaseNotes": "Pembaruan Portal Admin: Penambahan formulir pembuatan user & password akun siswa dan guru secara manual (tanpa Excel) dengan sinkronisasi Cloud otomatis."
+  "versionCode": 23,
+  "versionName": "2.2.22",
+  "releaseNotes": "Perbaikan tampilan dashboard Guru: Menghilangkan kata 'Admin' pada tombol & banner Hubungkan Google saat masuk sebagai Guru."
 }

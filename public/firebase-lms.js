@@ -707,7 +707,7 @@ export function observeActiveSchoolAccounts(onData, onError) {
     q,
     (snapshot) => {
       const list = snapshot.docs.map((d) => ({ id: d.id, ...d.data() }));
-      onData(list);
+      onData(list, snapshot.metadata);
     },
     (err) => {
       if (onError) onError(err);
@@ -1178,7 +1178,7 @@ export async function verifyTeacherCardCredentials(usernameInput, passwordInput)
     teachers.find((t) => String(t.nama || "").trim().toLowerCase() === cleanInput);
 
   if (!matched) {
-    throw new Error("Username guru tidak terdaftar di daftar Admin atau sudah dihapus.");
+    throw new Error("Akun guru tidak terdaftar di Portal Admin atau telah dihapus oleh Admin.");
   }
 
   const expectedHash = String(matched.passwordHash || "").trim().toLowerCase();
@@ -1197,6 +1197,33 @@ export async function verifyTeacherCardCredentials(usernameInput, passwordInput)
     username: String(matched.username || matched.nama || "").trim(),
     subject: String(matched.subject || matched.kelas || "Semua Mapel").trim(),
     kelas: String(matched.kelas || "Semua Mapel").trim()
+  };
+}
+
+export async function checkTeacherCardStillActive(teacherCard) {
+  const user = auth.currentUser;
+  if (!user || !teacherCard) return null;
+  const cleanUser = String(teacherCard.username || "").trim().toLowerCase();
+  const cleanName = String(teacherCard.nama || "").trim().toLowerCase();
+  if (!cleanUser && !cleanName) return null;
+
+  const snap = await getDocs(query(collection(db, "school_accounts"), where("active", "==", true)));
+  const teachers = snap.docs
+    .map((d) => ({ id: d.id, ...d.data() }))
+    .filter((acc) => String(acc.role || "").toUpperCase() === "TEACHER");
+
+  const matched =
+    (cleanUser && teachers.find((t) => String(t.username || "").trim().toLowerCase() === cleanUser)) ||
+    (cleanName && teachers.find((t) => String(t.nama || "").trim().toLowerCase() === cleanName)) ||
+    null;
+
+  if (!matched) return null;
+  return {
+    id: matched.id,
+    nama: String(matched.nama || matched.username || teacherCard.nama || "Guru").trim(),
+    username: String(matched.username || matched.nama || teacherCard.username || "").trim(),
+    subject: String(matched.subject || matched.kelas || teacherCard.subject || "Semua Mapel").trim(),
+    kelas: String(matched.kelas || teacherCard.kelas || "Semua Mapel").trim()
   };
 }
 

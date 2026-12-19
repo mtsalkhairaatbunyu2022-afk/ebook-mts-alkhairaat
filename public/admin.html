@@ -699,7 +699,7 @@
     <div id="globalCloudAutoSyncBanner" class="alert alert-warning border-warning shadow-sm rounded-3 mb-3 py-2 px-3">
       <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
         <div class="small fw-semibold" id="globalCloudAutoSyncText">
-          <i class="bi bi-cloud-slash-fill me-1"></i> Mode Lokal: Klik <strong>Hubungkan Google Admin</strong> agar setiap tambah/edit/hapus buku, video, siswa, &amp; guru otomatis tersinkron ke aplikasi tanpa GitHub.
+          <i class="bi bi-cloud-slash-fill me-1"></i> Mode Lokal: Klik <strong>Hubungkan Google (Guru)</strong> agar materi &amp; tugas Anda tersinkron ke Cloud.
         </div>
         <div class="d-flex flex-wrap gap-2 align-items-center">
           <span id="globalCloudLiveProgress" class="small fw-bold text-primary d-none"></span>
@@ -710,7 +710,7 @@
             <i class="bi bi-arrow-clockwise me-1"></i> Refresh &amp; Cek Cloud
           </button>
           <button id="btnGlobalCloudLogin" type="button" class="btn btn-success btn-sm fw-bold">
-            <i class="bi bi-google me-1"></i> Hubungkan Google (Admin / Guru)
+            <i class="bi bi-google me-1"></i> Hubungkan Google (Guru)
           </button>
         </div>
       </div>
@@ -723,6 +723,14 @@
         <div class="progress rounded-pill" style="height: 10px; background-color: rgba(13, 110, 253, 0.14);">
           <div id="dashboardUpdateInlineProgressBar" class="progress-bar progress-bar-striped progress-bar-animated bg-primary" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" style="width: 0%; transition: width 0.25s ease;"></div>
         </div>
+      </div>
+    </div>
+
+    <!-- Global Access Notice (always visible regardless of active tab or hidden workspace) -->
+    <div id="globalPortalAccessNotice" class="alert alert-danger border-danger shadow-sm rounded-3 mb-3 py-2 px-3 d-none" role="alert">
+      <div class="d-flex align-items-center justify-content-between gap-2 flex-wrap">
+        <div class="small fw-bold" id="globalPortalAccessNoticeText"></div>
+        <button type="button" class="btn-close btn-sm" aria-label="Tutup" onclick="document.getElementById('globalPortalAccessNotice').classList.add('d-none')"></button>
       </div>
     </div>
 
@@ -1687,7 +1695,7 @@
             </div>
             <div class="d-flex flex-wrap gap-2">
               <button id="btnCloudGoogleLogin" type="button" class="btn btn-success fw-bold px-3 shadow-sm">
-                <i class="bi bi-google me-1"></i> Masuk Google (Admin / Guru)
+                <i class="bi bi-google me-1"></i> Masuk Google (Guru)
               </button>
               <button id="btnCloudGoogleLogout" type="button" class="btn btn-outline-danger fw-bold px-3 d-none">
                 <i class="bi bi-box-arrow-right me-1"></i> Keluar Google
@@ -2264,7 +2272,7 @@
           </div>
           <h6 class="fw-bold text-dark mb-1" id="adminUpdateModalTitle">Memperbarui Portal Aplikasi...</h6>
           <div class="mb-2">
-            <span id="adminUpdateModalVersionBadge" class="badge bg-primary-subtle text-primary rounded-pill px-3 py-1 d-none">v2.2.20</span>
+            <span id="adminUpdateModalVersionBadge" class="badge bg-primary-subtle text-primary rounded-pill px-3 py-1 d-none">v2.2.22</span>
           </div>
           <div class="progress rounded-pill mb-2 shadow-sm" style="height: 12px; background-color: #e2e8f0;">
             <div id="adminUpdateModalBar" class="progress-bar progress-bar-striped progress-bar-animated bg-primary" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" style="width: 0%; transition: width 0.25s ease;"></div>
@@ -2331,7 +2339,7 @@
     let adminNewWorker = null;
     let adminSwReg = null;
     let userTriggeredAdminUpdate = false;
-    const ADMIN_LOCAL_VERSION = "2.2.20";
+    const ADMIN_LOCAL_VERSION = "2.2.22";
     const LS_ADMIN_ACKED_VER = "admin_acked_version_key";
     const LS_ADMIN_PENDING_UPDATE = "admin_pending_update_notice";
     const LS_ADMIN_UPDATE_COMPLETED = "admin_update_completed_notice";
@@ -2581,7 +2589,7 @@
       if (!('caches' in window)) return null;
       try {
         const names = await caches.keys();
-        const activeName = names.filter(n => n.startsWith('ebook-mts-v')).sort().pop() || 'ebook-mts-v2.70';
+        const activeName = names.filter(n => n.startsWith('ebook-mts-v')).sort().pop() || 'ebook-mts-v2.72';
         return await caches.open(activeName);
       } catch (_) {
         return null;
@@ -7022,9 +7030,17 @@
         importedTeachers.forEach((t, idx) => t.no = idx + 1);
         renderTeacherTable();
         saveTeachersToStorage();
-        if (window.__adminBootCompleted && target && typeof window.cloudAdminDeleteAccount === 'function') {
+        if (target && typeof window.cloudAdminDeleteAccount === 'function' && window.__adminBootCompleted) {
           const accId = target.id || ('teacher_' + String(target.username || target.nama || '').trim());
           window.cloudAdminDeleteAccount(accId);
+        }
+        if (target && typeof window.cloudAdminRevokeMultiTeacherEmails === 'function') {
+          const emailsToRevoke = target.email ? [target.email] : [];
+          const namesToRevoke = target.nama ? [target.nama] : [];
+          window.cloudAdminRevokeMultiTeacherEmails(emailsToRevoke, namesToRevoke);
+        }
+        if (typeof window.cloudAdminIsVerifiedAdmin === 'function' && !window.cloudAdminIsVerifiedAdmin()) {
+          alert('⚠️ Akun guru baru dihapus di penyimpanan lokal perangkat ini. Hubungkan Google Admin agar penghapusan tersinkron ke Cloud dan langsung memblokir akses login guru.');
         }
       }
     }
@@ -7763,10 +7779,19 @@
     if (resetTeachersBtn) {
       resetTeachersBtn.addEventListener('click', function() {
         const doResetTeachers = () => {
-          if (confirm('Apakah Anda yakin ingin mengosongkan seluruh data akun guru?')) {
+          if (confirm('Apakah Anda yakin ingin mengosongkan seluruh data akun guru (termasuk mencabut akses Multi-Guru terkait)?')) {
+            const oldTeachers = Array.isArray(importedTeachers) ? [...importedTeachers] : [];
+            const emailsToRevoke = oldTeachers.map(t => t && t.email).filter(Boolean);
+            const namesToRevoke = oldTeachers.map(t => t && t.nama).filter(Boolean);
             importedTeachers = [];
             renderTeacherTable();
             saveTeachersToStorage();
+            if ((emailsToRevoke.length > 0 || namesToRevoke.length > 0) && typeof window.cloudAdminRevokeMultiTeacherEmails === 'function') {
+              window.cloudAdminRevokeMultiTeacherEmails(emailsToRevoke, namesToRevoke);
+            }
+            if (typeof window.cloudAdminIsVerifiedAdmin === 'function' && !window.cloudAdminIsVerifiedAdmin()) {
+              alert('⚠️ Data guru baru dikosongkan lokal. Hubungkan Google Admin agar penghapusan tersinkron ke Cloud dan memblokir login guru.');
+            }
           }
         };
         if (teachersTableHidden && hasOperatorPinConfigured()) {
@@ -7950,6 +7975,7 @@
       syncSharedAccountPolicy,
       saveMultiTeacherRoster,
       verifyTeacherCardCredentials,
+      checkTeacherCardStillActive,
       observeActiveSchoolAccounts,
       upsertAccessSession,
       observeMyAccessSession,
@@ -8036,16 +8062,36 @@
       } catch (_) {}
     }
 
+    let pendingForcedLogoutNotice = '';
+    const globalAccessNoticeEl = document.getElementById('globalPortalAccessNotice');
+    const globalAccessNoticeTextEl = document.getElementById('globalPortalAccessNoticeText');
+
+    function showGlobalAccessNotice(msg) {
+      if (!globalAccessNoticeEl || !globalAccessNoticeTextEl) return;
+      globalAccessNoticeTextEl.textContent = msg;
+      globalAccessNoticeEl.classList.remove('d-none');
+    }
+
+    function clearGlobalAccessNotice() {
+      if (!globalAccessNoticeEl || !globalAccessNoticeTextEl) return;
+      globalAccessNoticeTextEl.textContent = '';
+      globalAccessNoticeEl.classList.add('d-none');
+    }
+
     function showCloudAdminError(msg) {
-      if (!errBox) return;
-      errBox.textContent = msg;
-      errBox.classList.remove('d-none');
+      if (errBox) {
+        errBox.textContent = msg;
+        errBox.classList.remove('d-none');
+      }
+      showGlobalAccessNotice(msg);
     }
 
     function clearCloudAdminError() {
-      if (!errBox) return;
-      errBox.textContent = '';
-      errBox.classList.add('d-none');
+      if (errBox) {
+        errBox.textContent = '';
+        errBox.classList.add('d-none');
+      }
+      clearGlobalAccessNotice();
     }
 
     function esc(str) {
@@ -8232,15 +8278,41 @@
       tbody.querySelectorAll('.btn-remove-multi-teacher').forEach(btn => {
         btn.addEventListener('click', async () => {
           const targetEmail = String(btn.getAttribute('data-email') || '').trim().toLowerCase();
-          if (!targetEmail || !confirm(`Cabut akses Portal Admin untuk akun guru ${targetEmail}? Data materi yang sudah dibuat guru tersebut tetap aman.`)) return;
+          if (!targetEmail || !confirm(`Cabut akses Portal Guru untuk akun ${targetEmail}?\n\nAkun guru terkait di daftar kartu login juga akan dihapus agar tidak bisa masuk lagi.`)) return;
           try {
+            const oldProfile = String((currentSyncState?.teacherProfiles || {})[targetEmail] || '').trim();
+            const oldNamePart = oldProfile.split('—')[0].trim().toLowerCase();
             const nextEmails = (currentSyncState?.allowedTeacherEmails || []).filter(e => String(e || '').trim().toLowerCase() !== targetEmail);
             const nextProfiles = { ...(currentSyncState?.teacherProfiles || {}) };
             delete nextProfiles[targetEmail];
             await saveMultiTeacherRoster({ allowedTeacherEmails: nextEmails, teacherProfiles: nextProfiles });
             currentSyncState = { ...(currentSyncState || {}), allowedTeacherEmails: nextEmails, teacherProfiles: nextProfiles };
             renderMultiTeachers(currentSyncState);
-            if (syncFeedback) syncFeedback.textContent = `✅ Akses guru ${targetEmail} telah dicabut.`;
+
+            // Also remove matching teacher card(s) from importedTeachers & school_accounts so they cannot log in via shared Google account
+            if (Array.isArray(importedTeachers) && importedTeachers.length > 0) {
+              const removedTeachers = [];
+              importedTeachers = importedTeachers.filter(t => {
+                const tEmail = String(t?.email || '').trim().toLowerCase();
+                const tName = String(t?.nama || '').trim().toLowerCase();
+                const isMatch = (tEmail && tEmail === targetEmail) || (oldNamePart && oldNamePart !== targetEmail && tName === oldNamePart);
+                if (isMatch) {
+                  removedTeachers.push(t);
+                  return false;
+                }
+                return true;
+              });
+              if (removedTeachers.length > 0) {
+                importedTeachers.forEach((t, idx) => { t.no = idx + 1; });
+                renderTeacherTable();
+                saveTeachersToStorage();
+                for (const rem of removedTeachers) {
+                  const accId = rem.id || ('teacher_' + String(rem.username || rem.nama || '').trim());
+                  try { await deleteSchoolAccountFromCloud(accId); } catch (_) {}
+                }
+              }
+            }
+            if (syncFeedback) syncFeedback.textContent = `✅ Akses guru ${targetEmail} telah dicabut dari Portal Multi-Guru & daftar login.`;
           } catch (err) {
             showCloudAdminError(err.message || 'Gagal mencabut akses guru.');
           }
@@ -8560,7 +8632,53 @@
       });
     }
 
+    const PORTAL_ENTRY_ROLE_KEY = 'mts_portal_entry_role';
+
+    function setPortalEntryRole(role) {
+      const normalized = role === 'ADMIN' ? 'ADMIN' : 'TEACHER';
+      try {
+        sessionStorage.setItem(PORTAL_ENTRY_ROLE_KEY, normalized);
+      } catch (_) {}
+      return normalized;
+    }
+
+    function getPortalEntryRole() {
+      try {
+        const val = sessionStorage.getItem(PORTAL_ENTRY_ROLE_KEY);
+        if (val === 'ADMIN' || val === 'TEACHER') return val;
+      } catch (_) {}
+      return 'TEACHER';
+    }
+
+    function getLocalLoginButtonLabel() {
+      return getPortalEntryRole() === 'ADMIN' ? 'Hubungkan Google (Admin)' : 'Hubungkan Google (Guru)';
+    }
+
+    function applyLocalModeRoleLabels() {
+      const isAdminEntry = getPortalEntryRole() === 'ADMIN';
+      const globalBtnLabel = isAdminEntry ? 'Hubungkan Google (Admin)' : 'Hubungkan Google (Guru)';
+      const lmsBtnLabel = isAdminEntry ? 'Masuk Google (Admin)' : 'Masuk Google (Guru)';
+      if (btnGlobalLogin) {
+        btnGlobalLogin.innerHTML = `<i class="bi bi-google me-1"></i> ${globalBtnLabel}`;
+      }
+      if (btnLogin) {
+        btnLogin.innerHTML = `<i class="bi bi-google me-1"></i> ${lmsBtnLabel}`;
+      }
+      if (globalBannerText) {
+        globalBannerText.innerHTML = isAdminEntry
+          ? `<i class="bi bi-cloud-slash-fill me-1"></i> Mode Lokal: Klik <strong>${globalBtnLabel}</strong> agar data siswa, guru &amp; sistem tersinkron ke Cloud.`
+          : `<i class="bi bi-cloud-slash-fill me-1"></i> Mode Lokal: Klik <strong>${globalBtnLabel}</strong> agar materi &amp; tugas Anda tersinkron ke Cloud.`;
+      }
+      if (statusText) {
+        statusText.innerHTML = isAdminEntry
+          ? `Silakan masuk dengan akun Admin Utama (<code>${ADMIN_EMAIL}</code>).`
+          : `Silakan masuk dengan akun Google Guru terdaftar atau akun bersama sekolah (<code>mtsalkhairaatbunyu2022@gmail.com</code>).`;
+      }
+    }
+
     window.handleLandingLogin = async function(role) {
+      setPortalEntryRole(role);
+      applyLocalModeRoleLabels();
       clearCloudAdminError();
       try {
         const user = await signInGoogle({ selectAccount: true });
@@ -9213,7 +9331,9 @@
       const user = auth.currentUser;
       const syncState = currentSyncState || (user ? await fetchSyncStateOnce() : null);
       if (!isPortalManager(user, syncState)) {
-        alert(`⚠️ Cloud belum terhubung!\n\nPerubahan saat ini baru tersimpan di browser laptop ini saja.\nSilakan klik tombol "Hubungkan Google (Admin / Guru)" (${ADMIN_EMAIL} atau email Guru terdaftar) agar perubahan tersimpan di Cloud dan bisa diverifikasi.`);
+        const loginLabel = getLocalLoginButtonLabel();
+        const hint = getPortalEntryRole() === 'ADMIN' ? ADMIN_EMAIL : 'email Guru terdaftar';
+        alert(`⚠️ Cloud belum terhubung!\n\nPerubahan saat ini baru tersimpan di browser laptop ini saja.\nSilakan klik tombol "${loginLabel}" (${hint}) agar perubahan tersimpan di Cloud dan bisa diverifikasi.`);
         return;
       }
 
@@ -9430,7 +9550,7 @@
     window.cloudAdminAutoSyncCatalog = function () {
       const user = auth.currentUser;
       if (!isPortalManager(user, currentSyncState)) {
-        setGlobalSyncProgress('⚠️ Tersimpan di browser ini saja — klik Hubungkan Google (Admin / Guru) agar tersimpan di Cloud.');
+        setGlobalSyncProgress(`⚠️ Tersimpan di browser ini saja — klik ${getLocalLoginButtonLabel()} agar tersimpan di Cloud.`);
         return;
       }
       if (currentPortalRole === 'TEACHER_GATE') {
@@ -9492,6 +9612,50 @@
           showCloudAdminError(e.message || 'Gagal sinkronisasi otomatis akun.');
         }
       }, 300);
+    };
+
+    window.cloudAdminIsVerifiedAdmin = function () {
+      return isVerifiedAdmin(auth.currentUser);
+    };
+
+    window.cloudAdminRevokeMultiTeacherEmails = async function (emailsList = [], teacherNamesList = []) {
+      const user = auth.currentUser;
+      if (!isVerifiedAdmin(user)) return false;
+      const emailTargets = new Set((Array.isArray(emailsList) ? emailsList : []).map(e => String(e || '').trim().toLowerCase()).filter(Boolean));
+      const nameTargets = new Set((Array.isArray(teacherNamesList) ? teacherNamesList : []).map(n => String(n || '').trim().toLowerCase()).filter(Boolean));
+      if (emailTargets.size === 0 && nameTargets.size === 0) return false;
+      try {
+        const latestState = await fetchSyncStateOnce();
+        const profiles = { ...(latestState.teacherProfiles || {}) };
+        let changed = false;
+        const nextEmails = (latestState.allowedTeacherEmails || []).filter(raw => {
+          const em = String(raw || '').trim().toLowerCase();
+          if (!em) return false;
+          if (emailTargets.has(em)) {
+            delete profiles[em];
+            changed = true;
+            return false;
+          }
+          const profLabel = String(profiles[em] || '').trim();
+          const profName = profLabel.split('—')[0].trim().toLowerCase();
+          if (profName && nameTargets.has(profName)) {
+            delete profiles[em];
+            changed = true;
+            return false;
+          }
+          return true;
+        });
+        if (!changed) return false;
+        await saveMultiTeacherRoster({ allowedTeacherEmails: nextEmails, teacherProfiles: profiles });
+        currentSyncState = { ...(latestState || {}), allowedTeacherEmails: nextEmails, teacherProfiles: profiles };
+        renderMultiTeachers(currentSyncState);
+        if (syncFeedback) syncFeedback.textContent = '✅ Akses Multi-Guru untuk akun yang dihapus telah ikut dicabut dari Cloud.';
+        return true;
+      } catch (err) {
+        console.warn('Revoke multi-teacher email failed:', err);
+        showCloudAdminError(err.message || 'Gagal mencabut izin Multi-Guru dari Cloud.');
+        return false;
+      }
     };
 
     window.cloudAdminDeleteAccount = async function (accountId) {
@@ -9835,8 +9999,9 @@
       clearTeacherCardSession();
       window.__activePortalTeacher = null;
       resetIsolatedTeacherMemory();
-      showCloudAdminError(reasonText);
-      alert(reasonText);
+      pendingForcedLogoutNotice = reasonText || '⛔ Akun guru Anda tidak terdaftar di Portal Admin atau telah dihapus.';
+      showCloudAdminError(pendingForcedLogoutNotice);
+      alert(pendingForcedLogoutNotice);
       try {
         await signOutGoogle();
       } catch (_) {}
@@ -9851,6 +10016,7 @@
 
       window.__activePortalTeacher = teacherCard;
       saveTeacherCardSession(teacherCard, user.uid);
+      setPortalEntryRole('TEACHER');
       currentPortalRole = 'TEACHER';
       applyPortalRoleVisibility('TEACHER');
 
@@ -9901,18 +10067,19 @@
       } else {
         // Live guard for shared Google account teachers: if Admin deletes their username from school_accounts, lock them out immediately!
         const cleanTchUser = String(teacherCard.username || '').trim().toLowerCase();
-        let seenAccountsList = false;
+        let seenServerSnapshot = false;
         unsubActiveAccountsWatch = observeActiveSchoolAccounts(
-          (accounts) => {
+          (accounts, metadata) => {
             if (!Array.isArray(accounts)) return;
-            if (accounts.length > 0) seenAccountsList = true;
-            if (!seenAccountsList && !currentSyncState?.accountsAuthoritative) return;
+            const fromServer = !metadata?.fromCache;
+            if (fromServer || accounts.length > 0) seenServerSnapshot = true;
+            if (!seenServerSnapshot && !currentSyncState?.accountsAuthoritative) return;
             const stillRegistered = accounts.some(a =>
               String(a.role || '').toUpperCase() === 'TEACHER' &&
               String(a.username || a.nama || '').trim().toLowerCase() === cleanTchUser
             );
             if (!stillRegistered) {
-              handleForcedSessionRemoval(`⛔ Akun Guru "${teacherCard.nama}" (${teacherCard.username}) telah dihapus oleh Admin dari sistem.`);
+              handleForcedSessionRemoval(`⛔ Akun Guru "${teacherCard.nama}" (${teacherCard.username}) tidak terdaftar di Portal Admin atau telah dihapus oleh Admin.`);
             }
           },
           (err) => console.warn('Active teacher roster watch warning:', err)
@@ -10020,7 +10187,13 @@
 
     watchAuth(async (user) => {
       stopListeners();
-      clearCloudAdminError();
+      if (pendingForcedLogoutNotice) {
+        const preservedMsg = pendingForcedLogoutNotice;
+        pendingForcedLogoutNotice = '';
+        showCloudAdminError(preservedMsg);
+      } else {
+        clearCloudAdminError();
+      }
       setGlobalSyncProgress('');
       currentSyncState = null;
       currentPortalRole = 'NONE';
@@ -10037,12 +10210,7 @@
         globalBanner?.classList.remove('alert-success', 'border-success', 'alert-danger', 'border-danger');
         globalBanner?.classList.add('alert-warning', 'border-warning');
         btnGlobalLogin?.classList.remove('d-none');
-        if (globalBannerText) {
-          globalBannerText.innerHTML = `<i class="bi bi-cloud-slash-fill me-1"></i> Mode Lokal: Klik <strong>Hubungkan Google (Admin / Guru)</strong> agar materi &amp; tugas Anda tersinkron ke Cloud.`;
-        }
-        if (statusText) {
-          statusText.innerHTML = `Silakan masuk dengan akun Admin (<code>${ADMIN_EMAIL}</code>) atau akun Google Guru / bersama (<code>mtsalkhairaatbunyu2022@gmail.com</code>).`;
-        }
+        applyLocalModeRoleLabels();
         return;
       }
 
@@ -10093,6 +10261,7 @@
       btnGlobalLogin?.classList.add('d-none');
 
       if (isSuper) {
+        setPortalEntryRole('ADMIN');
         currentPortalRole = 'SUPER_ADMIN';
         applyPortalRoleVisibility('SUPER_ADMIN');
         if (globalBannerText) {
@@ -10234,8 +10403,36 @@
 
       const savedCard = getSavedTeacherCardSession(user.uid);
       if (savedCard && !savedCard.isPersonalGoogle) {
-        await activateVerifiedTeacherWorkspace(user, syncState, savedCard);
-        return;
+        let verifiedCard = null;
+        let checkFailedOffline = false;
+        try {
+          verifiedCard = await checkTeacherCardStillActive(savedCard);
+        } catch (chkErr) {
+          console.warn('Teacher card live re-check warning:', chkErr);
+          checkFailedOffline = true;
+        }
+        if (verifiedCard) {
+          await activateVerifiedTeacherWorkspace(user, syncState, verifiedCard);
+          return;
+        }
+        if (!checkFailedOffline) {
+          clearTeacherCardSession();
+          const deletedMsg = `⛔ Akun guru "${savedCard.nama}" (${savedCard.username}) tidak terdaftar di Portal Admin atau telah dihapus oleh Admin.`;
+          currentPortalRole = 'TEACHER_GATE';
+          applyPortalRoleVisibility('TEACHER_GATE');
+          const gateEmailEl = document.getElementById('teacherGateGoogleEmail');
+          if (gateEmailEl) gateEmailEl.textContent = user.email || '-';
+          const errGate = document.getElementById('portalTeacherGateError');
+          if (errGate) {
+            errGate.textContent = deletedMsg;
+            errGate.classList.remove('d-none');
+          }
+          showCloudAdminError(deletedMsg);
+          if (globalBannerText) {
+            globalBannerText.innerHTML = `<i class="bi bi-shield-exclamation me-1"></i> <strong>Akses Ditolak:</strong> ${esc(deletedMsg)}`;
+          }
+          return;
+        }
       }
 
       currentPortalRole = 'TEACHER_GATE';
