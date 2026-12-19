@@ -1,5 +1,5 @@
 {
-  "versionCode": 25,
-  "versionName": "2.2.24",
-  "releaseNotes": "Pembaruan Pantau Akses Aktif Portal Admin: Menampilkan hanya akses Guru & Siswa (tanpa mencatat atau menampilkan akun Admin)."
+  "versionCode": 26,
+  "versionName": "2.2.25",
+  "releaseNotes": "Perbaikan Pantau Akses Aktif Portal Admin: Memperbaiki aturan Firestore & pencatatan sesi aktif guru/siswa di HP dan desktop agar tampil real-time."
 }

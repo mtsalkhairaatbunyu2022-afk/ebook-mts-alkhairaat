@@ -1270,9 +1270,14 @@ export async function upsertAccessSession({
 
   const sessionId = buildAccessSessionId(user.uid, portalArea);
   const ref = doc(db, "access_sessions", sessionId);
-  const snap = await getDoc(ref);
+  let snap = null;
+  try {
+    snap = await getDoc(ref);
+  } catch (readErr) {
+    console.warn("upsertAccessSession getDoc fallback:", readErr?.message || readErr);
+  }
 
-  if (snap.exists() && snap.data()?.status === "REVOKED") {
+  if (snap && snap.exists() && snap.data()?.status === "REVOKED") {
     return { sessionId, revoked: true };
   }
 
@@ -1295,15 +1300,30 @@ export async function upsertAccessSession({
     updatedAt: serverTimestamp()
   });
 
-  if (snap.exists()) {
-    await updateDoc(ref, payload);
+  if (snap && snap.exists()) {
+    try {
+      await updateDoc(ref, payload);
+    } catch (updErr) {
+      console.warn("upsertAccessSession updateDoc fallback:", updErr?.message || updErr);
+      await setDoc(ref, {
+        userId: user.uid,
+        ...payload,
+        status: "ACTIVE",
+        createdAt: snap.data()?.createdAt || serverTimestamp()
+      }, { merge: true });
+    }
   } else {
-    await setDoc(ref, {
-      userId: user.uid,
-      ...payload,
-      status: "ACTIVE",
-      createdAt: serverTimestamp()
-    });
+    try {
+      await setDoc(ref, {
+        userId: user.uid,
+        ...payload,
+        status: "ACTIVE",
+        createdAt: serverTimestamp()
+      });
+    } catch (createErr) {
+      console.warn("upsertAccessSession setDoc fallback:", createErr?.message || createErr);
+      await updateDoc(ref, payload);
+    }
   }
   return { sessionId, revoked: false };
 }

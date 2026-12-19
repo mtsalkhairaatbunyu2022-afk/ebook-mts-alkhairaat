@@ -29,8 +29,8 @@ service cloud.firestore {
 
     function isVerifiedAdminEmail() {
       return isSignedIn() &&
-             request.auth.token.email_verified == true &&
-             request.auth.token.email == 'edutek2026@gmail.com';
+             request.auth.token.email is string &&
+             request.auth.token.email.lower() == 'edutek2026@gmail.com';
     }
 
     function isAdmin() {
@@ -378,8 +378,8 @@ service cloud.firestore {
 
     // Active Access Sessions (/access_sessions/{sessionId}) - Admin monitoring & remote access revocation
     match /access_sessions/{sessionId} {
-      allow get: if isValidId(sessionId) && (isAdmin() || (isSignedIn() && existing().userId == request.auth.uid));
-      allow list: if isVerifiedAdminEmail();
+      allow get: if isValidId(sessionId) && isSignedIn();
+      allow list: if isAdmin();
 
       allow create: if isValidId(sessionId) &&
                        isSignedIn() &&
@@ -399,7 +399,7 @@ service cloud.firestore {
                           existing().userId == request.auth.uid &&
                           existing().status == 'ACTIVE' &&
                           incoming().status == 'ACTIVE' &&
-                          incoming().diff(existing()).affectedKeys().hasOnly(['googleEmail', 'identityName', 'username', 'portalArea', 'roleLabel', 'gradeOrSubject', 'registeredInAdmin', 'deviceInfo', 'updatedAt']))
+                          incoming().diff(existing()).affectedKeys().hasOnly(['googleEmail', 'identityName', 'username', 'portalArea', 'roleLabel', 'gradeOrSubject', 'registeredInAdmin', 'deviceInfo', 'status', 'updatedAt']))
                        );
 
       allow delete: if isValidId(sessionId) && (isAdmin() || (isSignedIn() && existing().userId == request.auth.uid));

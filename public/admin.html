@@ -2272,7 +2272,7 @@
           </div>
           <h6 class="fw-bold text-dark mb-1" id="adminUpdateModalTitle">Memperbarui Portal Aplikasi...</h6>
           <div class="mb-2">
-            <span id="adminUpdateModalVersionBadge" class="badge bg-primary-subtle text-primary rounded-pill px-3 py-1 d-none">v2.2.24</span>
+            <span id="adminUpdateModalVersionBadge" class="badge bg-primary-subtle text-primary rounded-pill px-3 py-1 d-none">v2.2.25</span>
           </div>
           <div class="progress rounded-pill mb-2 shadow-sm" style="height: 12px; background-color: #e2e8f0;">
             <div id="adminUpdateModalBar" class="progress-bar progress-bar-striped progress-bar-animated bg-primary" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" style="width: 0%; transition: width 0.25s ease;"></div>
@@ -2339,7 +2339,7 @@
     let adminNewWorker = null;
     let adminSwReg = null;
     let userTriggeredAdminUpdate = false;
-    const ADMIN_LOCAL_VERSION = "2.2.24";
+    const ADMIN_LOCAL_VERSION = "2.2.25";
     const LS_ADMIN_ACKED_VER = "admin_acked_version_key";
     const LS_ADMIN_PENDING_UPDATE = "admin_pending_update_notice";
     const LS_ADMIN_UPDATE_COMPLETED = "admin_update_completed_notice";
@@ -2589,7 +2589,7 @@
       if (!('caches' in window)) return null;
       try {
         const names = await caches.keys();
-        const activeName = names.filter(n => n.startsWith('ebook-mts-v')).sort().pop() || 'ebook-mts-v2.74';
+        const activeName = names.filter(n => n.startsWith('ebook-mts-v')).sort().pop() || 'ebook-mts-v2.75';
         return await caches.open(activeName);
       } catch (_) {
         return null;
@@ -10063,6 +10063,7 @@
         });
       } catch (sessErr) {
         console.warn('Teacher access session tracking warning:', sessErr);
+        showCloudAdminError('Peringatan pencatatan sesi aktif guru: ' + (sessErr?.message || sessErr));
       }
 
       if (teacherCard.isPersonalGoogle) {
@@ -10382,7 +10383,10 @@
         unsubTasks = observePortalAssignments(renderPublishedTasks, (err) => showCloudAdminError(err.message), currentSyncState);
         unsubSubs = observeAllSubmissionsForAdmin(renderAdminSubmissions, (err) => showCloudAdminError(err.message), currentSyncState);
         unsubClassAccs = observeClassAccounts(renderClassAccounts, (err) => showCloudAdminError(err.message));
-        unsubAccessSessions = observeAllAccessSessionsForAdmin(renderAccessMonitor, (err) => console.warn('Monitor akses warning:', err));
+        unsubAccessSessions = observeAllAccessSessionsForAdmin(renderAccessMonitor, (err) => {
+          console.warn('Monitor akses warning:', err);
+          showCloudAdminError('Gagal memuat pantau akses aktif: ' + (err?.message || err));
+        });
         return;
       }
 
