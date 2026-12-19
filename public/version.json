@@ -1,5 +1,5 @@
 {
-  "versionCode": 23,
-  "versionName": "2.2.22",
-  "releaseNotes": "Perbaikan tampilan dashboard Guru: Menghilangkan kata 'Admin' pada tombol & banner Hubungkan Google saat masuk sebagai Guru."
+  "versionCode": 24,
+  "versionName": "2.2.23",
+  "releaseNotes": "Penegakan keamanan akun guru: Menghapus pengecualian hardcoded email guru sehingga akun guru yang telah dihapus di Portal Admin langsung ditolak sistem dengan notifikasi resmi dan dikeluarkan otomatis."
 }

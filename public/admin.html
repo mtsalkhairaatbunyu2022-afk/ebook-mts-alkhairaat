@@ -2272,7 +2272,7 @@
           </div>
           <h6 class="fw-bold text-dark mb-1" id="adminUpdateModalTitle">Memperbarui Portal Aplikasi...</h6>
           <div class="mb-2">
-            <span id="adminUpdateModalVersionBadge" class="badge bg-primary-subtle text-primary rounded-pill px-3 py-1 d-none">v2.2.22</span>
+            <span id="adminUpdateModalVersionBadge" class="badge bg-primary-subtle text-primary rounded-pill px-3 py-1 d-none">v2.2.23</span>
           </div>
           <div class="progress rounded-pill mb-2 shadow-sm" style="height: 12px; background-color: #e2e8f0;">
             <div id="adminUpdateModalBar" class="progress-bar progress-bar-striped progress-bar-animated bg-primary" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" style="width: 0%; transition: width 0.25s ease;"></div>
@@ -2339,7 +2339,7 @@
     let adminNewWorker = null;
     let adminSwReg = null;
     let userTriggeredAdminUpdate = false;
-    const ADMIN_LOCAL_VERSION = "2.2.22";
+    const ADMIN_LOCAL_VERSION = "2.2.23";
     const LS_ADMIN_ACKED_VER = "admin_acked_version_key";
     const LS_ADMIN_PENDING_UPDATE = "admin_pending_update_notice";
     const LS_ADMIN_UPDATE_COMPLETED = "admin_update_completed_notice";
@@ -2589,7 +2589,7 @@
       if (!('caches' in window)) return null;
       try {
         const names = await caches.keys();
-        const activeName = names.filter(n => n.startsWith('ebook-mts-v')).sort().pop() || 'ebook-mts-v2.72';
+        const activeName = names.filter(n => n.startsWith('ebook-mts-v')).sort().pop() || 'ebook-mts-v2.73';
         return await caches.open(activeName);
       } catch (_) {
         return null;
@@ -7985,7 +7985,7 @@
       observeSyncState
     } from '/firebase-lms.js';
 
-    const SHARED_TEACHER_GOOGLE_EMAIL = 'mtsalkhairaatbunyu2022@gmail.com';
+    const SHARED_TEACHER_GOOGLE_EMAIL = '';
     const btnLogin = document.getElementById('btnCloudGoogleLogin');
     const btnLogout = document.getElementById('btnCloudGoogleLogout');
     const statusText = document.getElementById('cloudAdminStatusText');
@@ -8021,7 +8021,9 @@
     const PORTAL_TEACHER_SESSION_KEY = 'mts_portal_active_teacher_card';
 
     function isUsingSharedTeacherGoogle(user = auth.currentUser) {
-      return String(user?.email || '').trim().toLowerCase() === SHARED_TEACHER_GOOGLE_EMAIL;
+      if (!user) return false;
+      const em = String(user.email || '').trim().toLowerCase();
+      return Boolean(SHARED_TEACHER_GOOGLE_EMAIL && em === SHARED_TEACHER_GOOGLE_EMAIL);
     }
 
     function getTeacherContextPayload() {
@@ -8672,7 +8674,7 @@
       if (statusText) {
         statusText.innerHTML = isAdminEntry
           ? `Silakan masuk dengan akun Admin Utama (<code>${ADMIN_EMAIL}</code>).`
-          : `Silakan masuk dengan akun Google Guru terdaftar atau akun bersama sekolah (<code>mtsalkhairaatbunyu2022@gmail.com</code>).`;
+          : `Silakan masuk dengan akun Google Guru yang telah didaftarkan oleh Admin Utama (${ADMIN_EMAIL}).`;
       }
     }
 
@@ -8688,7 +8690,11 @@
         const isTeacher = !isSuper && isVerifiedTeacher(user, syncState);
 
         if (!isSuper && !isTeacher) {
-          alert(`Akun ${user.email || ''} belum terdaftar sebagai Guru Pengelola maupun Admin Utama (${ADMIN_EMAIL}).\n\nMinta Admin utama mendaftarkan email ini terlebih dahulu di tab Impor Massal Guru atau Kelola Akses Multi-Guru.`);
+          const rejectMsg = `⛔ Akses Ditolak: Akun Google (${user.email || ''}) belum terdaftar sebagai Guru Pengelola di Portal Admin atau telah dihapus oleh Admin Utama (${ADMIN_EMAIL}).\n\nHubungi Admin Utama untuk mendaftarkan akun Anda.`;
+          pendingForcedLogoutNotice = rejectMsg;
+          showCloudAdminError(rejectMsg);
+          alert(rejectMsg);
+          try { await signOutGoogle(); } catch (_) {}
           return;
         }
         if (role === 'ADMIN' && !isSuper) {
@@ -10239,13 +10245,19 @@
         globalBanner?.classList.remove('alert-success', 'border-success', 'alert-warning', 'border-warning');
         globalBanner?.classList.add('alert-danger', 'border-danger');
         btnGlobalLogin?.classList.remove('d-none');
+        const rejectMsg = `⛔ Akses Ditolak: Akun (${user.email}) belum terdaftar sebagai Guru Pengelola di Portal Admin atau telah dihapus oleh Admin Utama (${ADMIN_EMAIL}).`;
         if (globalBannerText) {
-          globalBannerText.innerHTML = `<i class="bi bi-exclamation-triangle-fill me-1"></i> Akun <strong>${esc(user.email)}</strong> belum terdaftar sebagai Guru Pengelola ataupun Admin (${ADMIN_EMAIL}).`;
+          globalBannerText.innerHTML = `<i class="bi bi-exclamation-triangle-fill me-1"></i> ${esc(rejectMsg)}`;
         }
         if (statusText) {
-          statusText.innerHTML = `Masuk sebagai <strong>${esc(user.email)}</strong> (Belum Diotorisasi).`;
+          statusText.innerHTML = `Masuk sebagai <strong>${esc(user.email)}</strong> (Belum Diotorisasi / Telah Dihapus).`;
         }
-        showCloudAdminError(`Akun ${user.email} belum terdaftar sebagai Guru Pengelola ataupun Admin (${ADMIN_EMAIL}). Minta Admin utama mendaftarkan akun ini terlebih dahulu.`);
+        pendingForcedLogoutNotice = rejectMsg;
+        showCloudAdminError(rejectMsg);
+        alert(rejectMsg);
+        try {
+          await signOutGoogle();
+        } catch (_) {}
         return;
       }
 

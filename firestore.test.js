@@ -635,7 +635,12 @@ test("Shared Google teacher account (mtsalkhairaatbunyu2022@gmail.com) & access_
   const aliceDb = testEnv.authenticatedContext(ALICE_UID, { email: "kelas7.mtsalkhairaat@gmail.com", email_verified: true }).firestore();
   const now = new Date(Date.now() - 5000);
 
-  // Shared teacher creates catalog item and assignment with teacherUsername tag
+  // Shared teacher creates catalog item and assignment with teacherUsername tag (must be in allowedTeacherEmails)
+  await adminDb.collection("app_config").doc("sync_state").set({
+    allowedTeacherEmails: [sharedEmail],
+    updatedAt: now
+  }, { merge: true });
+
   await assertSucceeds(
     sharedDb.collection("catalog").doc("cat_guru_a_ipa").set({
       userId: sharedTeacherUid,

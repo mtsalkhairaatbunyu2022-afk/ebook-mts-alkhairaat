@@ -41,14 +41,11 @@ service cloud.firestore {
     function isVerifiedTeacher() {
       return isSignedIn() &&
              request.auth.token.email_verified == true &&
-             request.auth.token.email is string && (
-               request.auth.token.email.lower() == 'mtsalkhairaatbunyu2022@gmail.com' || (
-                 exists(/databases/$(database)/documents/app_config/sync_state) &&
-                 ('allowedTeacherEmails' in get(/databases/$(database)/documents/app_config/sync_state).data) &&
-                 get(/databases/$(database)/documents/app_config/sync_state).data.allowedTeacherEmails is list &&
-                 request.auth.token.email.lower() in get(/databases/$(database)/documents/app_config/sync_state).data.allowedTeacherEmails
-               )
-             );
+             request.auth.token.email is string &&
+             exists(/databases/$(database)/documents/app_config/sync_state) &&
+             ('allowedTeacherEmails' in get(/databases/$(database)/documents/app_config/sync_state).data) &&
+             get(/databases/$(database)/documents/app_config/sync_state).data.allowedTeacherEmails is list &&
+             request.auth.token.email.lower() in get(/databases/$(database)/documents/app_config/sync_state).data.allowedTeacherEmails;
     }
 
     // 3. Entity Validation Blueprints

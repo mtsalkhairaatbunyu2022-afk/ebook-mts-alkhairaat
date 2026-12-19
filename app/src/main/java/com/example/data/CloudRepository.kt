@@ -89,7 +89,6 @@ class CloudRepository(
         if (!user.isEmailVerified) return false
         val email = user.email?.trim()?.lowercase().orEmpty()
         if (email.isEmpty()) return false
-        if (email == "mtsalkhairaatbunyu2022@gmail.com") return true
         return syncState?.allowedTeacherEmails?.any { it.trim().equals(email, ignoreCase = true) } == true
     }
 
