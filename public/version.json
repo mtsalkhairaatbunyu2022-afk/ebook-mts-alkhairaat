@@ -1,5 +1,5 @@
 {
-  "versionCode": 30,
-  "versionName": "2.2.29",
-  "releaseNotes": "Menampilkan kolom Akun Google Bersama dan Password Akun Google pada Daftar Akun Siswa (termasuk form tambah manual, modal edit, dan unduhan Excel) di Portal Admin."
+  "versionCode": 31,
+  "versionName": "2.2.30",
+  "releaseNotes": "Semua template dan ekspor Excel (.xlsx) kini dilengkapi border/tabel rapi, header berwarna tebal, lebar kolom otomatis, dan baris input kosong siap isi."
 }

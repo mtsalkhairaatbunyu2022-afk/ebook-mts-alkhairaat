@@ -43,8 +43,8 @@
   <!-- CSS Frameworks -->
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css">
-  <!-- SheetJS for direct Excel (.xlsx) Rekap Nilai export -->
-  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <!-- SheetJS with Style (xlsx-js-style) for bordered Excel (.xlsx) Rekap Nilai export -->
+  <script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
   
   <style>
     :root {
@@ -1915,7 +1915,7 @@
           </div>
           <h6 class="fw-bold text-dark mb-1" id="appUpdateModalTitle">Memperbarui Aplikasi...</h6>
           <div class="mb-2">
-            <span id="appUpdateModalVersionBadge" class="badge bg-primary-subtle text-primary rounded-pill px-3 py-1 d-none">v2.2.29</span>
+            <span id="appUpdateModalVersionBadge" class="badge bg-primary-subtle text-primary rounded-pill px-3 py-1 d-none">v2.2.30</span>
           </div>
           <div class="progress rounded-pill mb-2 shadow-sm" style="height: 12px; background-color: #e2e8f0;">
             <div id="appUpdateModalBar" class="progress-bar progress-bar-striped progress-bar-animated bg-primary" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" style="width: 0%; transition: width 0.25s ease;"></div>
@@ -1947,7 +1947,7 @@
     const LS_UPDATE_COMPLETED_KEY = "app_update_completed_notice";
     const LS_ACKED_VERSION_KEY = "app_acked_version_key";
     const LS_ACKED_CONTENT_SIG_KEY = "app_acked_content_sig";
-    const APP_LOCAL_VERSION = "2.2.29";
+    const APP_LOCAL_VERSION = "2.2.30";
     let userTriggeredAppUpdate = false;
 
     function showAppUpdateSuccessBanner(versionName) {
@@ -4353,7 +4353,7 @@
       if ('caches' in window) {
         try {
           const names = await caches.keys();
-          const activeName = names.filter(n => n.startsWith('ebook-mts-v')).sort().pop() || 'ebook-mts-v2.79';
+          const activeName = names.filter(n => n.startsWith('ebook-mts-v')).sort().pop() || 'ebook-mts-v2.80';
           cache = await caches.open(activeName);
         } catch (_) {
           cache = null;
@@ -5073,6 +5073,46 @@
           { wch: 15 }, { wch: 18 }, { wch: 30 }, { wch: 25 },
           { wch: 14 }, { wch: 42 }, { wch: 20 }
         ];
+        if (ws['!ref']) {
+          const range = XLSX.utils.decode_range(ws['!ref']);
+          const headerRgb = '1E3A8A';
+          const borderRgb = '64748B';
+          const centerCols = new Set([0, 2, 4, 5]);
+          ws['!rows'] = [];
+          for (let r = range.s.r; r <= range.e.r; r++) {
+            const isHeader = r === range.s.r;
+            const isLast = r === range.e.r;
+            const isZebra = !isHeader && ((r - range.s.r) % 2 === 0);
+            ws['!rows'][r] = { hpt: isHeader ? 28 : 21 };
+            for (let c = range.s.c; c <= range.e.c; c++) {
+              const addr = XLSX.utils.encode_cell({ r, c });
+              if (!ws[addr]) ws[addr] = { t: 's', v: '' };
+              ws[addr].s = isHeader
+                ? {
+                    font: { name: 'Calibri', sz: 11, bold: true, color: { rgb: 'FFFFFF' } },
+                    fill: { patternType: 'solid', fgColor: { rgb: headerRgb } },
+                    alignment: { vertical: 'center', horizontal: 'center', wrapText: true },
+                    border: {
+                      top: { style: 'medium', color: { rgb: headerRgb } },
+                      bottom: { style: 'medium', color: { rgb: headerRgb } },
+                      left: { style: c === range.s.c ? 'medium' : 'thin', color: { rgb: c === range.s.c ? headerRgb : 'CBD5E1' } },
+                      right: { style: c === range.e.c ? 'medium' : 'thin', color: { rgb: c === range.e.c ? headerRgb : 'CBD5E1' } }
+                    }
+                  }
+                : {
+                    font: { name: 'Calibri', sz: 11, color: { rgb: '0F172A' } },
+                    fill: { patternType: 'solid', fgColor: { rgb: isZebra ? 'F8FAFC' : 'FFFFFF' } },
+                    alignment: { vertical: 'center', horizontal: centerCols.has(c - range.s.c) ? 'center' : 'left', wrapText: true },
+                    border: {
+                      top: { style: 'thin', color: { rgb: borderRgb } },
+                      bottom: { style: isLast ? 'medium' : 'thin', color: { rgb: isLast ? headerRgb : borderRgb } },
+                      left: { style: c === range.s.c ? 'medium' : 'thin', color: { rgb: c === range.s.c ? headerRgb : borderRgb } },
+                      right: { style: c === range.e.c ? 'medium' : 'thin', color: { rgb: c === range.e.c ? headerRgb : borderRgb } }
+                    }
+                  };
+            }
+          }
+        }
         const wb = XLSX.utils.book_new();
         XLSX.utils.book_append_sheet(wb, ws, "Rekap_Nilai_Siswa");
         XLSX.writeFile(wb, `Rekap_Nilai_${teacherSlug}_${today}.xlsx`);

@@ -32,8 +32,8 @@
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css">
   <!-- PDF.js for automatic PDF metadata & page count extraction -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
-  <!-- SheetJS for Excel (.xlsx, .xls, .csv) parsing & export -->
-  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <!-- SheetJS with Style (xlsx-js-style) for Excel (.xlsx, .xls, .csv) parsing & bordered styled export -->
+  <script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
   <!-- Mammoth.js for Word (.docx) client-side text extraction -->
   <script src="https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js"></script>
   <style>
@@ -2567,7 +2567,7 @@
           </div>
           <h6 class="fw-bold text-dark mb-1" id="adminUpdateModalTitle">Memperbarui Portal Aplikasi...</h6>
           <div class="mb-2">
-            <span id="adminUpdateModalVersionBadge" class="badge bg-primary-subtle text-primary rounded-pill px-3 py-1 d-none">v2.2.29</span>
+            <span id="adminUpdateModalVersionBadge" class="badge bg-primary-subtle text-primary rounded-pill px-3 py-1 d-none">v2.2.30</span>
           </div>
           <div class="progress rounded-pill mb-2 shadow-sm" style="height: 12px; background-color: #e2e8f0;">
             <div id="adminUpdateModalBar" class="progress-bar progress-bar-striped progress-bar-animated bg-primary" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" style="width: 0%; transition: width 0.25s ease;"></div>
@@ -2634,7 +2634,7 @@
     let adminNewWorker = null;
     let adminSwReg = null;
     let userTriggeredAdminUpdate = false;
-    const ADMIN_LOCAL_VERSION = "2.2.29";
+    const ADMIN_LOCAL_VERSION = "2.2.30";
     const LS_ADMIN_ACKED_VER = "admin_acked_version_key";
     const LS_ADMIN_PENDING_UPDATE = "admin_pending_update_notice";
     const LS_ADMIN_UPDATE_COMPLETED = "admin_update_completed_notice";
@@ -2884,7 +2884,7 @@
       if (!('caches' in window)) return null;
       try {
         const names = await caches.keys();
-        const activeName = names.filter(n => n.startsWith('ebook-mts-v')).sort().pop() || 'ebook-mts-v2.79';
+        const activeName = names.filter(n => n.startsWith('ebook-mts-v')).sort().pop() || 'ebook-mts-v2.80';
         return await caches.open(activeName);
       } catch (_) {
         return null;
@@ -5259,6 +5259,90 @@
       }
     }
 
+    function applyExcelTableBorders(ws, options = {}) {
+      if (!ws || !ws['!ref'] || typeof XLSX === 'undefined' || !XLSX.utils) return ws;
+      const range = XLSX.utils.decode_range(ws['!ref']);
+      const extraBlankRows = Math.max(0, Number(options.extraBlankRows || 0));
+      const startRow = range.s.r;
+      const startCol = range.s.c;
+      const lastRow = range.e.r + extraBlankRows;
+      const lastCol = range.e.c;
+      const headerRgb = String(options.headerColor || '1E3A8A').replace('#', '').toUpperCase();
+      const borderRgb = String(options.borderColor || '64748B').replace('#', '').toUpperCase();
+      const zebraRgb = String(options.zebraColor || 'F8FAFC').replace('#', '').toUpperCase();
+      const centerCols = new Set(Array.isArray(options.centerCols) ? options.centerCols : []);
+
+      const colMaxLen = [];
+      for (let c = startCol; c <= lastCol; c++) {
+        colMaxLen[c] = 10;
+      }
+
+      for (let r = startRow; r <= lastRow; r++) {
+        const isHeader = r === startRow;
+        const isLast = r === lastRow;
+        const isZebra = !isHeader && ((r - startRow) % 2 === 0);
+
+        for (let c = startCol; c <= lastCol; c++) {
+          const addr = XLSX.utils.encode_cell({ r, c });
+          if (!ws[addr]) {
+            ws[addr] = { t: 's', v: '' };
+          }
+          const cell = ws[addr];
+          const textLen = cell.v !== undefined && cell.v !== null ? String(cell.v).length : 0;
+          if (textLen > (colMaxLen[c] || 0)) {
+            colMaxLen[c] = textLen;
+          }
+
+          if (isHeader) {
+            cell.s = {
+              font: { name: 'Calibri', sz: 11, bold: true, color: { rgb: 'FFFFFF' } },
+              fill: { patternType: 'solid', fgColor: { rgb: headerRgb } },
+              alignment: { vertical: 'center', horizontal: 'center', wrapText: true },
+              border: {
+                top: { style: 'medium', color: { rgb: headerRgb } },
+                bottom: { style: 'medium', color: { rgb: headerRgb } },
+                left: { style: c === startCol ? 'medium' : 'thin', color: { rgb: c === startCol ? headerRgb : 'CBD5E1' } },
+                right: { style: c === lastCol ? 'medium' : 'thin', color: { rgb: c === lastCol ? headerRgb : 'CBD5E1' } }
+              }
+            };
+          } else {
+            cell.s = {
+              font: { name: 'Calibri', sz: 11, color: { rgb: '0F172A' } },
+              fill: { patternType: 'solid', fgColor: { rgb: isZebra ? zebraRgb : 'FFFFFF' } },
+              alignment: { vertical: 'center', horizontal: centerCols.has(c - startCol) ? 'center' : 'left', wrapText: true },
+              border: {
+                top: { style: 'thin', color: { rgb: borderRgb } },
+                bottom: { style: isLast ? 'medium' : 'thin', color: { rgb: isLast ? headerRgb : borderRgb } },
+                left: { style: c === startCol ? 'medium' : 'thin', color: { rgb: c === startCol ? headerRgb : borderRgb } },
+                right: { style: c === lastCol ? 'medium' : 'thin', color: { rgb: c === lastCol ? headerRgb : borderRgb } }
+              }
+            };
+          }
+        }
+      }
+
+      ws['!ref'] = XLSX.utils.encode_range({ s: { r: startRow, c: startCol }, e: { r: lastRow, c: lastCol } });
+
+      if (!options.keepCols) {
+        const existingCols = Array.isArray(ws['!cols']) ? ws['!cols'] : [];
+        ws['!cols'] = [];
+        for (let c = startCol; c <= lastCol; c++) {
+          const colIdx = c - startCol;
+          const prevWch = existingCols[colIdx]?.wch || 0;
+          const computed = Math.min(48, Math.max(centerCols.has(colIdx) && colIdx === 0 ? 7 : 14, (colMaxLen[c] || 10) + 4));
+          ws['!cols'][colIdx] = { wch: Math.max(prevWch, computed) };
+        }
+      }
+
+      ws['!rows'] = [];
+      for (let r = startRow; r <= lastRow; r++) {
+        ws['!rows'][r] = { hpt: r === startRow ? 28 : 21 };
+      }
+
+      return ws;
+    }
+    window.applyExcelTableBorders = applyExcelTableBorders;
+
     function downloadExcelWorkbook(workbook, filename, csvRowsFallback) {
       console.log("downloadExcelWorkbook called for:", filename);
       try {
@@ -5323,6 +5407,7 @@
       if (typeof XLSX !== 'undefined' && XLSX.utils) {
         try {
           const worksheet = XLSX.utils.json_to_sheet(templateData);
+          applyExcelTableBorders(worksheet, { headerColor: '15803D', extraBlankRows: 15, centerCols: [2] });
           const workbook = XLSX.utils.book_new();
           XLSX.utils.book_append_sheet(workbook, worksheet, "Template Buku");
           downloadExcelWorkbook(workbook, "Template_Impor_Buku_MTs_AlKhairaat.xlsx", csvRows);
@@ -5816,6 +5901,7 @@
       if (typeof XLSX !== 'undefined' && XLSX.utils) {
         try {
           const worksheet = XLSX.utils.json_to_sheet(templateData);
+          applyExcelTableBorders(worksheet, { headerColor: 'B91C1C', extraBlankRows: 15, centerCols: [2] });
           const workbook = XLSX.utils.book_new();
           XLSX.utils.book_append_sheet(workbook, worksheet, 'Template Video');
           downloadExcelWorkbook(workbook, 'Template_Impor_Video_MTs_AlKhairaat.xlsx', csvRows);
@@ -6104,6 +6190,7 @@
       if (typeof XLSX !== 'undefined' && XLSX.utils) {
         try {
           const worksheet = XLSX.utils.json_to_sheet(templateData);
+          applyExcelTableBorders(worksheet, { headerColor: '15803D', extraBlankRows: 20, centerCols: [0, 2, 3] });
           const workbook = XLSX.utils.book_new();
           XLSX.utils.book_append_sheet(workbook, worksheet, "Template Siswa");
           downloadExcelWorkbook(workbook, "Template_Impor_Siswa_MTs_AlKhairaat.xlsx", csvRows);
@@ -6135,6 +6222,7 @@
       if (typeof XLSX !== 'undefined' && XLSX.utils) {
         try {
           const worksheet = XLSX.utils.json_to_sheet(templateData);
+          applyExcelTableBorders(worksheet, { headerColor: '0E7490', extraBlankRows: 15, centerCols: [0, 4] });
           const workbook = XLSX.utils.book_new();
           XLSX.utils.book_append_sheet(workbook, worksheet, "Template Guru");
           downloadExcelWorkbook(workbook, "Template_Impor_Guru_MTs_AlKhairaat.xlsx", csvRows);
@@ -8091,6 +8179,7 @@
             };
           });
           const worksheet = XLSX.utils.json_to_sheet(excelData);
+          applyExcelTableBorders(worksheet, { headerColor: '15803D', extraBlankRows: 0, centerCols: [0, 2, 4] });
           const workbook = XLSX.utils.book_new();
           XLSX.utils.book_append_sheet(workbook, worksheet, 'Kartu Login Siswa');
           downloadExcelWorkbook(workbook, 'Kartu_Login_Siswa_MTs_AlKhairaat.xlsx');
@@ -8121,6 +8210,7 @@
             'Email Gmail Pribadi': t.email || '-'
           }));
           const worksheet = XLSX.utils.json_to_sheet(excelData);
+          applyExcelTableBorders(worksheet, { headerColor: '0E7490', extraBlankRows: 0, centerCols: [0, 4] });
           const workbook = XLSX.utils.book_new();
           XLSX.utils.book_append_sheet(workbook, worksheet, 'Kartu Login Guru');
           downloadExcelWorkbook(workbook, 'Kartu_Login_Guru_MTs_AlKhairaat.xlsx');
@@ -8878,6 +8968,9 @@
         { wch: 20 }  // Waktu
       ];
 
+      if (typeof window.applyExcelTableBorders === 'function') {
+        window.applyExcelTableBorders(ws, { headerColor: '1E3A8A', extraBlankRows: 0, centerCols: [0, 2, 4, 5], keepCols: true });
+      }
       const wb = XLSX.utils.book_new();
       XLSX.utils.book_append_sheet(wb, ws, "Rekap_Nilai_Siswa");
       const today = new Date().toISOString().slice(0, 10);
