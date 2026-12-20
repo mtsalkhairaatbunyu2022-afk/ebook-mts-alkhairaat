@@ -1,5 +1,5 @@
 {
-  "versionCode": 32,
-  "versionName": "2.2.31",
-  "releaseNotes": "Menyatukan menu Ketik Manual dan Tempel Tugas ke dalam 1 kotak teks di Portal Guru (LMS & Tugas) tepat sebelum tombol Terbitkan Tugas ke Siswa."
+  "versionCode": 34,
+  "versionName": "2.2.33",
+  "releaseNotes": "Menaikkan batas isi teks tugas LMS menjadi 50.000 karakter dan batas kuis interaktif menjadi 100 soal agar cukup untuk 50+ soal PG atau campuran PG, isian singkat, dan essay."
 }

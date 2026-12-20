@@ -533,12 +533,12 @@ class CloudRepository(
             val cleanTitle = title.trim().take(200)
             val cleanSubject = subject.trim().take(100)
             val cleanGrade = gradeClass.trim().ifBlank { "Semua Kelas" }.take(60)
-            val cleanDesc = description.trim().take(2500)
+            val cleanDesc = description.trim().take(50000)
             val cleanTeacher = teacherName.trim().ifBlank { "Guru MTs Al-Khairaat" }.take(120)
             val safeType = if (assignmentType.equals("QUIZ", ignoreCase = true)) "QUIZ" else "TASK"
             val safeDuration = durationMinutes.coerceIn(0, 180)
             val normalizedQuestions = if (safeType == "QUIZ") {
-                quizQuestions.take(50).mapNotNull { q ->
+                quizQuestions.take(100).mapNotNull { q ->
                     val qText = q.question.trim().take(500)
                     val opts = (0..3).map { i -> q.options.getOrNull(i).orEmpty().trim().take(250) }
                     if (qText.isEmpty() || opts.any { it.isEmpty() }) null

@@ -728,7 +728,7 @@ export async function fetchSchoolAccountsFromCloud() {
 export function normalizeQuizQuestions(rawQuestions) {
   if (!Array.isArray(rawQuestions)) return [];
   return rawQuestions
-    .slice(0, 50)
+    .slice(0, 100)
     .map((q) => {
       const question = String(q?.question || "").trim().slice(0, 500);
       const rawOpts = Array.isArray(q?.options) ? q.options : [];
@@ -765,7 +765,7 @@ export async function saveLmsAssignment({
   const cleanTitle = String(title || "").trim().slice(0, 200);
   const cleanSubject = String(subject || "").trim().slice(0, 100);
   const cleanGrade = String(gradeClass || "Semua Kelas").trim().slice(0, 60) || "Semua Kelas";
-  const cleanDesc = String(description || "").trim().slice(0, 2500);
+  const cleanDesc = String(description || "").trim().slice(0, 50000);
   const cleanTeacher = String(teacherName || user.displayName || "Guru MTs Al-Khairaat").trim().slice(0, 120) || "Guru";
   const cleanTeacherUsername = String(teacherUsername || "").trim().slice(0, 120) || undefined;
   const safeType = String(assignmentType || "TASK").toUpperCase() === "QUIZ" ? "QUIZ" : "TASK";
@@ -781,7 +781,16 @@ export async function saveLmsAssignment({
 
   const docId = id ? sanitizeDocId(id, "task") : `task_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
   const ref = doc(db, "lms_assignments", docId);
-  const snap = await getDoc(ref);
+  let existsDoc = false;
+  if (id) {
+    try {
+      const snap = await getDoc(ref);
+      existsDoc = snap.exists();
+    } catch (readErr) {
+      console.warn("saveLmsAssignment getDoc fallback (will create):", readErr?.message || readErr);
+      existsDoc = false;
+    }
+  }
 
   const payloadBase = stripUndefined({
     title: cleanTitle,
@@ -800,7 +809,7 @@ export async function saveLmsAssignment({
     updatedAt: serverTimestamp()
   });
 
-  if (snap.exists()) {
+  if (existsDoc) {
     await updateDoc(ref, payloadBase);
   } else {
     await setDoc(ref, {
@@ -998,9 +1007,14 @@ export async function submitStudentAssignment({
   const studentSlug = sanitizeDocId(cleanStudentName, "std").slice(0, 40);
   const subId = sanitizeDocId(`${user.uid}_${studentSlug}_${cleanAssignmentId}`, "sub").slice(0, 128);
   const ref = doc(db, "lms_submissions", subId);
-  const snap = await getDoc(ref);
+  let snap = null;
+  try {
+    snap = await getDoc(ref);
+  } catch (readErr) {
+    console.warn("submitStudentAssignment getDoc fallback (will create):", readErr?.message || readErr);
+  }
 
-  if (snap.exists()) {
+  if (snap && snap.exists()) {
     const existing = snap.data();
     if (existing.status === "GRADED") {
       throw new Error("Tugas ini sudah dinilai oleh guru dan tidak dapat diubah lagi.");
@@ -1055,9 +1069,14 @@ export async function submitStudentQuizAttempt({
   const studentSlug = sanitizeDocId(cleanStudentName, "std").slice(0, 40);
   const subId = sanitizeDocId(`${user.uid}_${studentSlug}_${cleanAssignmentId}`, "sub").slice(0, 128);
   const ref = doc(db, "lms_submissions", subId);
-  const snap = await getDoc(ref);
+  let snap = null;
+  try {
+    snap = await getDoc(ref);
+  } catch (readErr) {
+    console.warn("submitStudentQuizAttempt getDoc fallback (will create):", readErr?.message || readErr);
+  }
 
-  if (snap.exists()) {
+  if (snap && snap.exists()) {
     const existing = snap.data();
     if (existing.status === "GRADED") {
       throw new Error("Kuis ini sudah Anda kerjakan dan nilainya sudah tersimpan.");

@@ -2139,7 +2139,7 @@
                     <label for="lmsTaskDesc" class="form-label fs-8 fw-bold text-dark mb-0">
                       <i class="bi bi-pencil-square text-primary me-1"></i> Isi Tugas / Instruksi (Ketik atau Tempel) *
                     </label>
-                    <span id="lmsTaskDescCharCount" class="badge bg-white text-secondary border" style="font-size: 11px;">0 / 2.500</span>
+                    <span id="lmsTaskDescCharCount" class="badge bg-white text-secondary border" style="font-size: 11px;">0 / 50.000</span>
                   </div>
                   <div class="btn-group btn-group-sm w-100 mb-2" role="group" aria-label="Pilih cara menulis tugas">
                     <input type="radio" class="btn-check" name="lmsTaskInputMode" id="lmsInputModeManual" value="MANUAL" checked>
@@ -2164,7 +2164,7 @@
                       </button>
                     </div>
                   </div>
-                  <textarea id="lmsTaskDesc" rows="5" maxlength="2500" class="form-control form-control-sm bg-white" placeholder="Ketik langsung soal, instruksi pengerjaan, atau petunjuk kuis di sini..." required></textarea>
+                  <textarea id="lmsTaskDesc" rows="7" maxlength="50000" class="form-control form-control-sm bg-white" placeholder="Ketik langsung 50+ soal pilihan ganda (PG), isian singkat, essay, atau campuran..." required></textarea>
                   <div id="lmsPasteQuizHelper" class="d-flex flex-wrap align-items-center justify-content-between gap-2 mt-2 d-none">
                     <small class="text-muted" style="font-size: 11px;">Menempel soal pilihan ganda? Otomatis konversi ke daftar kuis.</small>
                     <button type="button" id="btnConvertDescToQuiz" class="btn btn-outline-success btn-sm py-0 px-2 fw-bold">
@@ -2605,7 +2605,7 @@
           </div>
           <h6 class="fw-bold text-dark mb-1" id="adminUpdateModalTitle">Memperbarui Portal Aplikasi...</h6>
           <div class="mb-2">
-            <span id="adminUpdateModalVersionBadge" class="badge bg-primary-subtle text-primary rounded-pill px-3 py-1 d-none">v2.2.31</span>
+            <span id="adminUpdateModalVersionBadge" class="badge bg-primary-subtle text-primary rounded-pill px-3 py-1 d-none">v2.2.33</span>
           </div>
           <div class="progress rounded-pill mb-2 shadow-sm" style="height: 12px; background-color: #e2e8f0;">
             <div id="adminUpdateModalBar" class="progress-bar progress-bar-striped progress-bar-animated bg-primary" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" style="width: 0%; transition: width 0.25s ease;"></div>
@@ -2672,7 +2672,7 @@
     let adminNewWorker = null;
     let adminSwReg = null;
     let userTriggeredAdminUpdate = false;
-    const ADMIN_LOCAL_VERSION = "2.2.31";
+    const ADMIN_LOCAL_VERSION = "2.2.33";
     const LS_ADMIN_ACKED_VER = "admin_acked_version_key";
     const LS_ADMIN_PENDING_UPDATE = "admin_pending_update_notice";
     const LS_ADMIN_UPDATE_COMPLETED = "admin_update_completed_notice";
@@ -2922,7 +2922,7 @@
       if (!('caches' in window)) return null;
       try {
         const names = await caches.keys();
-        const activeName = names.filter(n => n.startsWith('ebook-mts-v')).sort().pop() || 'ebook-mts-v2.81';
+        const activeName = names.filter(n => n.startsWith('ebook-mts-v')).sort().pop() || 'ebook-mts-v2.83';
         return await caches.open(activeName);
       } catch (_) {
         return null;
@@ -9386,8 +9386,8 @@
 
     document.getElementById('btnAddQuizQuestion')?.addEventListener('click', () => {
       syncQuizInputsFromDom();
-      if (quizBuilderQuestions.length >= 50) {
-        alert('Maksimal 50 soal per kuis interaktif.');
+      if (quizBuilderQuestions.length >= 100) {
+        alert('Maksimal 100 soal per kuis interaktif.');
         return;
       }
       quizBuilderQuestions.push({ question: '', options: ['', '', '', ''], correctIndex: 0 });
@@ -9508,7 +9508,7 @@
 
       syncQuizInputsFromDom();
       const nonEmptyExisting = quizBuilderQuestions.filter(q => q.question.trim().length > 0);
-      quizBuilderQuestions = [...nonEmptyExisting, ...parsed].slice(0, 50);
+      quizBuilderQuestions = [...nonEmptyExisting, ...parsed].slice(0, 100);
       renderQuizBuilderQuestions();
       document.getElementById('lmsQuizBulkInput').value = '';
       document.getElementById('lmsQuizBulkPasteBox')?.classList.add('d-none');
@@ -9540,7 +9540,7 @@
       const nonEmptyExisting = replaceEmptyOnly
         ? quizBuilderQuestions.filter(q => q.question.trim().length > 0)
         : [];
-      quizBuilderQuestions = [...nonEmptyExisting, ...parsedQuestions].slice(0, 50);
+      quizBuilderQuestions = [...nonEmptyExisting, ...parsedQuestions].slice(0, 100);
       renderQuizBuilderQuestions();
     }
 
@@ -9549,8 +9549,8 @@
       const countEl = document.getElementById('lmsTaskDescCharCount');
       if (!descEl || !countEl) return;
       const len = descEl.value.length;
-      countEl.textContent = `${len.toLocaleString('id-ID')} / 2.500`;
-      countEl.className = len >= 2400
+      countEl.textContent = `${len.toLocaleString('id-ID')} / 50.000`;
+      countEl.className = len >= 48000
         ? 'badge bg-warning-subtle text-warning-emphasis border border-warning-subtle'
         : 'badge bg-white text-secondary border';
     }
@@ -9586,7 +9586,7 @@
       if (!descEl) return;
       const clean = String(rawText || '').replace(/\r\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
       if (!clean) return;
-      const maxLen = 2400;
+      const maxLen = 49000;
       const snippet = clean.length > maxLen ? `${clean.slice(0, maxLen).trim()}\n... (lanjutan soal ada di dokumen ${fileName})` : clean;
       descEl.value = snippet;
       const pasteRadio = document.getElementById('lmsInputModePaste');
@@ -9719,8 +9719,8 @@
           if (descEl && !descEl.value.trim()) {
             applyLmsDocTextToDescription(rawText, name);
           }
-          const truncNote = rawText.length > 2400
-            ? ` (naskah > 2.400 karakter; untuk soal lengkap panjang disarankan tempel link Google Drive di kolom PDF).`
+          const truncNote = rawText.length > 49000
+            ? ` (naskah > 49.000 karakter; untuk soal lengkap panjang disarankan tempel link Google Drive di kolom PDF).`
             : '';
           if (statusEl) {
             statusEl.innerHTML = `<span class="text-primary fw-semibold"><i class="bi bi-file-earmark-check-fill me-1"></i>${esc(extraInfo)} terbaca (${rawText.length.toLocaleString('id-ID')} karakter, format uraian/esai).</span>${truncNote ? `<span class="text-muted">${truncNote}</span>` : ''}${imgWarning}`;
@@ -9798,12 +9798,12 @@
             const nextVal = descEl.value.trim()
               ? `${descEl.value.trim()}\n\n${clipText.trim()}`
               : clipText.trim();
-            descEl.value = nextVal.slice(0, 2500);
+            descEl.value = nextVal.slice(0, 50000);
             updateLmsTaskDescCharCount();
             descEl.focus();
             showLmsTaskPasteFeedback(
-              nextVal.length > 2500
-                ? 'Teks berhasil ditempel (dipotong otomatis di batas 2.500 karakter).'
+              nextVal.length > 50000
+                ? 'Teks berhasil ditempel (dipotong otomatis di batas 50.000 karakter).'
                 : '✅ Teks tugas berhasil ditempel ke kotak teks!'
             );
             return;

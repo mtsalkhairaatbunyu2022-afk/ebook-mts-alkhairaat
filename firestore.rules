@@ -118,11 +118,11 @@ service cloud.firestore {
              data.title is string && data.title.size() >= 1 && data.title.size() <= 200 &&
              data.subject is string && data.subject.size() >= 1 && data.subject.size() <= 100 &&
              data.gradeClass is string && data.gradeClass.size() >= 1 && data.gradeClass.size() <= 60 &&
-             data.description is string && data.description.size() >= 1 && data.description.size() <= 2500 &&
+             data.description is string && data.description.size() >= 1 && data.description.size() <= 50000 &&
              (!('assignmentType' in data) || data.assignmentType in ['TASK', 'QUIZ']) &&
              (!('durationMinutes' in data) || (data.durationMinutes is int && data.durationMinutes >= 0 && data.durationMinutes <= 180)) &&
-             (!('quizQuestions' in data) || (data.quizQuestions is list && data.quizQuestions.size() >= 1 && data.quizQuestions.size() <= 50)) &&
-             (!('assignmentType' in data) || data.assignmentType != 'QUIZ' || ('quizQuestions' in data && data.quizQuestions is list && data.quizQuestions.size() >= 1 && data.quizQuestions.size() <= 50)) &&
+             (!('quizQuestions' in data) || (data.quizQuestions is list && data.quizQuestions.size() >= 1 && data.quizQuestions.size() <= 100)) &&
+             (!('assignmentType' in data) || data.assignmentType != 'QUIZ' || ('quizQuestions' in data && data.quizQuestions is list && data.quizQuestions.size() >= 1 && data.quizQuestions.size() <= 100)) &&
              (!('attachmentUrl' in data) || (data.attachmentUrl is string && data.attachmentUrl.size() <= 1000)) &&
              (!('youtubeUrl' in data) || (data.youtubeUrl is string && data.youtubeUrl.size() <= 1000)) &&
              (!('dueDateText' in data) || (data.dueDateText is string && data.dueDateText.size() <= 80)) &&
@@ -254,7 +254,7 @@ service cloud.firestore {
 
     // Shared Catalog (/catalog/{bookId})
     match /catalog/{bookId} {
-      allow get: if isValidId(bookId) && isSignedIn() && (existing().published == true || existing().userId == request.auth.uid || isAdmin());
+      allow get: if isValidId(bookId) && isSignedIn() && (resource == null || existing().published == true || existing().userId == request.auth.uid || isAdmin());
       allow list: if isSignedIn() && (resource.data.published == true || resource.data.userId == request.auth.uid || isVerifiedAdminEmail());
 
       allow create: if isValidId(bookId) &&
@@ -276,7 +276,7 @@ service cloud.firestore {
 
     // School Accounts Roster (/school_accounts/{accountId}) - Hashed password only; signed-in devices can read active accounts for card login
     match /school_accounts/{accountId} {
-      allow get: if isValidId(accountId) && isSignedIn() && (existing().active == true || existing().ownerUid == request.auth.uid || isAdmin());
+      allow get: if isValidId(accountId) && isSignedIn() && (resource == null || existing().active == true || existing().ownerUid == request.auth.uid || isAdmin());
       allow list: if isSignedIn() && (resource.data.active == true || resource.data.ownerUid == request.auth.uid || isVerifiedAdminEmail());
 
       allow create: if isValidId(accountId) &&
@@ -298,7 +298,7 @@ service cloud.firestore {
 
     // LMS Assignments (/lms_assignments/{assignmentId})
     match /lms_assignments/{assignmentId} {
-      allow get: if isValidId(assignmentId) && isSignedIn() && (existing().published == true || existing().userId == request.auth.uid || isAdmin());
+      allow get: if isValidId(assignmentId) && isSignedIn() && (resource == null || existing().published == true || existing().userId == request.auth.uid || isAdmin());
       allow list: if isSignedIn() && (resource.data.published == true || resource.data.userId == request.auth.uid || isVerifiedAdminEmail());
 
       allow create: if isValidId(assignmentId) &&
@@ -321,6 +321,7 @@ service cloud.firestore {
     // LMS Submissions (/lms_submissions/{submissionId})
     match /lms_submissions/{submissionId} {
       allow get: if isValidId(submissionId) && isSignedIn() && (
+        resource == null ||
         existing().userId == request.auth.uid ||
         isAdmin() ||
         (isVerifiedTeacher() && (('teacherUid' in existing() && existing().teacherUid == request.auth.uid) || get(/databases/$(database)/documents/lms_assignments/$(existing().assignmentId)).data.userId == request.auth.uid))
