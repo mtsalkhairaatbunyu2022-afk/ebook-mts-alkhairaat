@@ -3,9 +3,12 @@ package com.example.ui
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import com.example.ui.theme.tactileBounce
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.horizontalScroll
@@ -369,11 +372,14 @@ fun WelcomeDashboardScreen(
 
                     Spacer(modifier = Modifier.height(14.dp))
 
+                    val studentBtnInteraction = remember { MutableInteractionSource() }
                     Button(
                         onClick = onLoginWithCard,
+                        interactionSource = studentBtnInteraction,
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(48.dp)
+                            .tactileBounce(studentBtnInteraction)
                             .testTag("btn_masuk_akun_siswa"),
                         shape = RoundedCornerShape(12.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF1E3A8A))
@@ -463,11 +469,14 @@ fun WelcomeDashboardScreen(
 
                     Spacer(modifier = Modifier.height(14.dp))
 
+                    val teacherBtnInteraction = remember { MutableInteractionSource() }
                     Button(
                         onClick = onLoginWithCard,
+                        interactionSource = teacherBtnInteraction,
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(48.dp)
+                            .tactileBounce(teacherBtnInteraction)
                             .testTag("btn_masuk_akun_guru"),
                         shape = RoundedCornerShape(12.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFD97706))
@@ -495,14 +504,17 @@ fun WelcomeDashboardScreen(
             Spacer(modifier = Modifier.height(16.dp))
 
             // Tombol Tutup Aplikasi (Keluar total ke layar utama HP)
+            val exitBtnInteraction = remember { MutableInteractionSource() }
             OutlinedButton(
                 onClick = {
                     (context as? android.app.Activity)?.finishAffinity()
                 },
+                interactionSource = exitBtnInteraction,
                 modifier = Modifier
+                    .tactileBounce(exitBtnInteraction)
                     .testTag("btn_tutup_aplikasi")
-                    .height(44.dp),
-                shape = RoundedCornerShape(22.dp),
+                    .height(48.dp),
+                shape = RoundedCornerShape(24.dp),
                 border = BorderStroke(1.5.dp, Color(0xFFDC2626)),
                 colors = ButtonDefaults.outlinedButtonColors(
                     contentColor = Color(0xFFDC2626)
@@ -1416,13 +1428,18 @@ fun BookGridCard(
     val downloadTask = activeDownloads.find { it.bookId == book.id }
     val isVideoItem = book.category.equals("Video", ignoreCase = true) || book.fileUrl.contains("youtube.com") || book.fileUrl.contains("youtu.be")
 
+    val cardInteraction = remember { MutableInteractionSource() }
     Card(
         elevation = CardDefaults.cardElevation(defaultElevation = 3.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         modifier = Modifier
             .fillMaxWidth()
+            .tactileBounce(cardInteraction, hoverScale = 1.022f, pressScale = 0.965f, hoverLift = (-3).dp)
             .testTag("book_item_${book.id}")
-            .clickable { onBookSelected(book) },
+            .clickable(
+                interactionSource = cardInteraction,
+                indication = LocalIndication.current
+            ) { onBookSelected(book) },
         shape = RoundedCornerShape(14.dp),
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
     ) {

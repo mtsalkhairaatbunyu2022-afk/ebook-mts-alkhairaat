@@ -3,12 +3,14 @@ package com.example.ui
 import android.app.Activity
 import android.content.Context
 import android.util.Log
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
+import com.example.ui.theme.tactileBounce
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AccountCircle
 import androidx.compose.material3.Button
@@ -179,6 +181,8 @@ fun GoogleSignInButton(
     val credentialManager = remember(context) { CredentialManager.create(context) }
     var isLoading by remember { mutableStateOf(false) }
 
+    val interactionSource = remember { MutableInteractionSource() }
+
     Button(
         onClick = {
             isLoading = true
@@ -200,6 +204,7 @@ fun GoogleSignInButton(
             )
         },
         enabled = !isLoading,
+        interactionSource = interactionSource,
         shape = RoundedCornerShape(12.dp),
         colors = ButtonDefaults.buttonColors(
             containerColor = MaterialTheme.colorScheme.primary,
@@ -208,6 +213,7 @@ fun GoogleSignInButton(
         modifier = modifier
             .fillMaxWidth()
             .height(48.dp)
+            .tactileBounce(interactionSource)
             .testTag("btn_google_sign_in")
     ) {
         if (isLoading) {

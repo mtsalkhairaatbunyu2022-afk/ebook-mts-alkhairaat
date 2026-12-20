@@ -502,6 +502,177 @@
     #mainManagementView.d-none {
       display: none !important;
     }
+    /* Universal Tactile Button & Hover Animation System (Desktop & Mobile) */
+    button:not(:disabled):not(.disabled),
+    .btn:not(:disabled):not(.disabled),
+    a.btn:not(.disabled),
+    label.btn:not(.disabled),
+    input[type="button"]:not(:disabled),
+    input[type="submit"]:not(:disabled),
+    .nav-tabs .nav-link:not(:disabled):not(.disabled),
+    .nav-chip:not(:disabled):not(.disabled),
+    .landing-exit-btn:not(:disabled),
+    .enter-btn:not(:disabled),
+    [role="button"]:not([aria-disabled="true"]):not(.disabled) {
+      transition:
+        transform 0.2s cubic-bezier(0.22, 1, 0.36, 1),
+        box-shadow 0.22s ease,
+        filter 0.18s ease,
+        background-color 0.2s ease,
+        border-color 0.2s ease,
+        color 0.2s ease;
+      -webkit-tap-highlight-color: transparent;
+      will-change: transform;
+    }
+    button:not(:disabled):not(.disabled) i,
+    .btn:not(:disabled):not(.disabled) i,
+    a.btn:not(.disabled) i,
+    .nav-tabs .nav-link i,
+    .landing-exit-btn i,
+    .enter-btn i {
+      display: inline-block;
+      transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    @media (hover: hover) and (pointer: fine) {
+      button:not(:disabled):not(.disabled):not(.btn-close):not(.translate-middle):not(.position-absolute):hover,
+      .btn:not(:disabled):not(.disabled):not(.btn-close):not(.translate-middle):not(.position-absolute):hover,
+      a.btn:not(.disabled):not(.translate-middle):not(.position-absolute):hover,
+      label.btn:not(.disabled):not(.translate-middle):not(.position-absolute):hover,
+      input[type="button"]:not(:disabled):hover,
+      input[type="submit"]:not(:disabled):hover,
+      .nav-chip:not(:disabled):not(.disabled):hover,
+      [role="button"]:not([aria-disabled="true"]):not(.disabled):not(.translate-middle):not(.position-absolute):hover {
+        transform: translateY(-2px) scale(1.028);
+        filter: brightness(1.05) saturate(1.06);
+        box-shadow: 0 8px 20px rgba(15, 23, 42, 0.18);
+        cursor: pointer;
+      }
+      .nav-tabs .nav-link:not(:disabled):not(.disabled):hover {
+        transform: translateY(-2px);
+        background-color: rgba(30, 58, 138, 0.06);
+        border-radius: 10px 10px 0 0;
+        box-shadow: 0 4px 12px rgba(30, 58, 138, 0.1);
+        cursor: pointer;
+      }
+      button:not(:disabled):not(.disabled):not(.btn-close):hover i,
+      .btn:not(:disabled):not(.disabled):not(.btn-close):hover i,
+      a.btn:not(.disabled):hover i,
+      .nav-tabs .nav-link:hover i,
+      .landing-exit-btn:hover i,
+      .enter-btn:hover i {
+        transform: scale(1.14);
+      }
+      .btn-close:not(:disabled):hover {
+        transform: rotate(90deg) scale(1.16);
+        opacity: 1;
+      }
+      .btn-link:not(:disabled):hover {
+        box-shadow: none;
+        transform: translateY(-1px) scale(1.02);
+      }
+      .btn-group > .btn:hover {
+        z-index: 3;
+      }
+    }
+    button:not(:disabled):not(.disabled):not(.btn-close):not(.translate-middle):not(.position-absolute):active,
+    .btn:not(:disabled):not(.disabled):not(.btn-close):not(.translate-middle):not(.position-absolute):active,
+    a.btn:not(.disabled):not(.translate-middle):not(.position-absolute):active,
+    label.btn:not(:disabled):not(.translate-middle):not(.position-absolute):active,
+    input[type="button"]:not(:disabled):active,
+    input[type="submit"]:not(:disabled):active,
+    .nav-tabs .nav-link:not(:disabled):not(.disabled):active,
+    .nav-chip:not(:disabled):not(.disabled):active,
+    [role="button"]:not([aria-disabled="true"]):not(.disabled):not(.translate-middle):not(.position-absolute):active {
+      transform: translateY(0px) scale(0.95) !important;
+      filter: brightness(0.95);
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.16) !important;
+      transition-duration: 0.08s;
+    }
+    .btn-close:not(:disabled):active {
+      transform: rotate(90deg) scale(0.88);
+    }
+    button:focus-visible,
+    .btn:focus-visible,
+    a.btn:focus-visible,
+    .nav-tabs .nav-link:focus-visible,
+    .landing-exit-btn:focus-visible,
+    .enter-btn:focus-visible,
+    [role="button"]:focus-visible {
+      outline: 2.5px solid rgba(37, 99, 235, 0.55);
+      outline-offset: 2px;
+    }
+    .book-card:active {
+      transform: translateY(0px) scale(0.985) !important;
+      transition-duration: 0.09s;
+    }
+    /* Non-intrusive fixed FX overlay layer for ripple, sheen & cursor spotlight */
+    .mts-btn-fx-host {
+      position: fixed;
+      pointer-events: none;
+      overflow: hidden;
+      z-index: 2000;
+      margin: 0;
+      padding: 0;
+      border: 0;
+      background: transparent;
+    }
+    .mts-btn-ripple {
+      position: absolute;
+      border-radius: 50%;
+      pointer-events: none;
+      transform: translate(-50%, -50%) scale(0);
+      background: radial-gradient(circle, rgba(255, 255, 255, 0.55) 0%, rgba(255, 255, 255, 0.18) 55%, rgba(255, 255, 255, 0) 75%);
+      animation: mtsBtnRippleAnim 0.55s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    .mts-btn-ripple.is-dark-ink {
+      background: radial-gradient(circle, rgba(30, 58, 138, 0.28) 0%, rgba(30, 58, 138, 0.12) 55%, rgba(30, 58, 138, 0) 75%);
+    }
+    @keyframes mtsBtnRippleAnim {
+      0% { transform: translate(-50%, -50%) scale(0); opacity: 0.95; }
+      100% { transform: translate(-50%, -50%) scale(2.6); opacity: 0; }
+    }
+    .mts-btn-sheen {
+      position: absolute;
+      top: -20%;
+      left: -60%;
+      width: 48%;
+      height: 140%;
+      pointer-events: none;
+      background: linear-gradient(110deg, rgba(255,255,255,0) 0%, rgba(255,255,255,0.38) 50%, rgba(255,255,255,0) 100%);
+      transform: skewX(-22deg);
+      animation: mtsBtnSheenSweep 0.62s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    @keyframes mtsBtnSheenSweep {
+      0% { left: -60%; opacity: 0.9; }
+      100% { left: 135%; opacity: 0; }
+    }
+    .mts-btn-spotlight {
+      position: fixed;
+      pointer-events: none;
+      overflow: hidden;
+      z-index: 1999;
+      opacity: 0;
+      transition: opacity 0.16s ease;
+    }
+    .mts-btn-spotlight-dot {
+      position: absolute;
+      width: 110px;
+      height: 110px;
+      border-radius: 50%;
+      transform: translate(-50%, -50%);
+      background: radial-gradient(circle, rgba(255, 255, 255, 0.28) 0%, rgba(255, 255, 255, 0.08) 45%, rgba(255, 255, 255, 0) 72%);
+      pointer-events: none;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      button, .btn, a.btn, label.btn, .nav-tabs .nav-link, .nav-chip, .landing-exit-btn, .enter-btn, [role="button"],
+      button i, .btn i, a.btn i, .nav-tabs .nav-link i {
+        transition: none !important;
+        animation: none !important;
+      }
+      .mts-btn-ripple, .mts-btn-sheen, .mts-btn-spotlight {
+        display: none !important;
+      }
+    }
   </style>
 </head>
 <body>
@@ -2272,7 +2443,7 @@
           </div>
           <h6 class="fw-bold text-dark mb-1" id="adminUpdateModalTitle">Memperbarui Portal Aplikasi...</h6>
           <div class="mb-2">
-            <span id="adminUpdateModalVersionBadge" class="badge bg-primary-subtle text-primary rounded-pill px-3 py-1 d-none">v2.2.25</span>
+            <span id="adminUpdateModalVersionBadge" class="badge bg-primary-subtle text-primary rounded-pill px-3 py-1 d-none">v2.2.26</span>
           </div>
           <div class="progress rounded-pill mb-2 shadow-sm" style="height: 12px; background-color: #e2e8f0;">
             <div id="adminUpdateModalBar" class="progress-bar progress-bar-striped progress-bar-animated bg-primary" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" style="width: 0%; transition: width 0.25s ease;"></div>
@@ -2339,7 +2510,7 @@
     let adminNewWorker = null;
     let adminSwReg = null;
     let userTriggeredAdminUpdate = false;
-    const ADMIN_LOCAL_VERSION = "2.2.25";
+    const ADMIN_LOCAL_VERSION = "2.2.26";
     const LS_ADMIN_ACKED_VER = "admin_acked_version_key";
     const LS_ADMIN_PENDING_UPDATE = "admin_pending_update_notice";
     const LS_ADMIN_UPDATE_COMPLETED = "admin_update_completed_notice";
@@ -2589,7 +2760,7 @@
       if (!('caches' in window)) return null;
       try {
         const names = await caches.keys();
-        const activeName = names.filter(n => n.startsWith('ebook-mts-v')).sort().pop() || 'ebook-mts-v2.75';
+        const activeName = names.filter(n => n.startsWith('ebook-mts-v')).sort().pop() || 'ebook-mts-v2.76';
         return await caches.open(activeName);
       } catch (_) {
         return null;
@@ -10561,6 +10732,143 @@
     } else {
       bindGuruTabLabelListeners();
     }
+  </script>
+  <script>
+    (function initUniversalButtonFeedback() {
+      if (window.__mtsButtonFxBound) return;
+      window.__mtsButtonFxBound = true;
+      const BTN_SELECTOR = 'button, .btn, a.btn, label.btn, input[type="button"], input[type="submit"], .nav-tabs .nav-link, .nav-chip, .landing-exit-btn, .enter-btn, [role="button"]';
+      const reduceMotion = () => window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const hasFineHover = () => window.matchMedia && window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+
+      let spotHost = null;
+      let spotDot = null;
+      let activeHoverBtn = null;
+      let moveRaf = 0;
+      let lastClientX = 0;
+      let lastClientY = 0;
+
+      function isDisabled(el) {
+        return !el || el.disabled || el.classList.contains('disabled') || el.getAttribute('aria-disabled') === 'true';
+      }
+
+      function isLightSurface(el) {
+        const bg = getComputedStyle(el).backgroundColor || '';
+        const m = bg.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*([\d.]+))?\)/);
+        if (!m) return true;
+        const a = m[4] === undefined ? 1 : parseFloat(m[4]);
+        if (a < 0.25) return true;
+        const lum = (0.299 * +m[1] + 0.587 * +m[2] + 0.114 * +m[3]) / 255;
+        return lum > 0.68;
+      }
+
+      function makeHostFor(btn) {
+        const rect = btn.getBoundingClientRect();
+        const cs = getComputedStyle(btn);
+        const host = document.createElement('div');
+        host.className = 'mts-btn-fx-host';
+        host.style.left = rect.left + 'px';
+        host.style.top = rect.top + 'px';
+        host.style.width = rect.width + 'px';
+        host.style.height = rect.height + 'px';
+        host.style.borderRadius = cs.borderRadius || '8px';
+        return { host, rect };
+      }
+
+      function ensureSpotlight() {
+        if (spotHost && spotHost.isConnected) return;
+        spotHost = document.createElement('div');
+        spotHost.className = 'mts-btn-spotlight';
+        spotDot = document.createElement('div');
+        spotDot.className = 'mts-btn-spotlight-dot';
+        spotHost.appendChild(spotDot);
+        document.body.appendChild(spotHost);
+      }
+
+      function hideSpotlight() {
+        activeHoverBtn = null;
+        if (spotHost) spotHost.style.opacity = '0';
+      }
+
+      function updateSpotlight() {
+        moveRaf = 0;
+        if (!activeHoverBtn || !activeHoverBtn.isConnected || !spotHost || !spotDot) {
+          hideSpotlight();
+          return;
+        }
+        const rect = activeHoverBtn.getBoundingClientRect();
+        const cs = getComputedStyle(activeHoverBtn);
+        spotHost.style.left = rect.left + 'px';
+        spotHost.style.top = rect.top + 'px';
+        spotHost.style.width = rect.width + 'px';
+        spotHost.style.height = rect.height + 'px';
+        spotHost.style.borderRadius = cs.borderRadius || '8px';
+        spotDot.style.left = (lastClientX - rect.left) + 'px';
+        spotDot.style.top = (lastClientY - rect.top) + 'px';
+        const darkInk = isLightSurface(activeHoverBtn);
+        spotDot.style.background = darkInk
+          ? 'radial-gradient(circle, rgba(30, 58, 138, 0.14) 0%, rgba(30, 58, 138, 0.05) 45%, rgba(30, 58, 138, 0) 72%)'
+          : 'radial-gradient(circle, rgba(255, 255, 255, 0.30) 0%, rgba(255, 255, 255, 0.09) 45%, rgba(255, 255, 255, 0) 72%)';
+        spotHost.style.opacity = '1';
+      }
+
+      document.addEventListener('pointerenter', function (e) {
+        if (reduceMotion() || !hasFineHover()) return;
+        const target = e.target && e.target.closest ? e.target.closest(BTN_SELECTOR) : null;
+        if (!target || isDisabled(target) || target.classList.contains('btn-close')) return;
+        activeHoverBtn = target;
+        lastClientX = e.clientX;
+        lastClientY = e.clientY;
+        ensureSpotlight();
+        if (!moveRaf) moveRaf = requestAnimationFrame(updateSpotlight);
+
+        // One-shot glossy sheen sweep on solid/non-link buttons
+        if (!target.classList.contains('btn-link') && !target.classList.contains('nav-link') && !isLightSurface(target)) {
+          const { host } = makeHostFor(target);
+          const sheen = document.createElement('span');
+          sheen.className = 'mts-btn-sheen';
+          host.appendChild(sheen);
+          document.body.appendChild(host);
+          const cleanup = () => host.remove();
+          sheen.addEventListener('animationend', cleanup, { once: true });
+          setTimeout(cleanup, 700);
+        }
+      }, true);
+
+      document.addEventListener('pointermove', function (e) {
+        if (!activeHoverBtn || reduceMotion() || !hasFineHover()) return;
+        lastClientX = e.clientX;
+        lastClientY = e.clientY;
+        if (!moveRaf) moveRaf = requestAnimationFrame(updateSpotlight);
+      }, { passive: true });
+
+      document.addEventListener('pointerleave', function (e) {
+        if (!activeHoverBtn) return;
+        if (e.target === activeHoverBtn) hideSpotlight();
+      }, true);
+
+      window.addEventListener('scroll', hideSpotlight, { passive: true, capture: true });
+      window.addEventListener('blur', hideSpotlight);
+
+      document.addEventListener('pointerdown', function (e) {
+        if (reduceMotion()) return;
+        const target = e.target && e.target.closest ? e.target.closest(BTN_SELECTOR) : null;
+        if (!target || isDisabled(target) || target.classList.contains('btn-close')) return;
+        const { host, rect } = makeHostFor(target);
+        const ripple = document.createElement('span');
+        ripple.className = 'mts-btn-ripple' + (isLightSurface(target) ? ' is-dark-ink' : '');
+        const size = Math.max(rect.width, rect.height, 44);
+        ripple.style.width = size + 'px';
+        ripple.style.height = size + 'px';
+        ripple.style.left = (e.clientX - rect.left) + 'px';
+        ripple.style.top = (e.clientY - rect.top) + 'px';
+        host.appendChild(ripple);
+        document.body.appendChild(host);
+        const cleanup = () => host.remove();
+        ripple.addEventListener('animationend', cleanup, { once: true });
+        setTimeout(cleanup, 620);
+      }, { passive: true, capture: true });
+    })();
   </script>
 </body>
 </html>

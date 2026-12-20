@@ -12,7 +12,9 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
+import com.example.ui.theme.tactileBounce
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ExitToApp
 import androidx.compose.material.icons.automirrored.filled.MenuBook
@@ -339,22 +341,32 @@ fun MainAppContent(
                             actions = {
                                 // Mode Indicator & Switcher Button
                                 if (isTeacher) {
+                                    val teacherModeInteraction = remember { MutableInteractionSource() }
                                     FilledTonalButton(
                                         onClick = { viewModel.activateStudentMode() },
+                                        interactionSource = teacherModeInteraction,
                                         contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
                                         shape = RoundedCornerShape(8.dp),
-                                        modifier = Modifier.padding(end = 4.dp).testTag("btn_mode_teacher")
+                                        modifier = Modifier
+                                            .padding(end = 4.dp)
+                                            .tactileBounce(teacherModeInteraction)
+                                            .testTag("btn_mode_teacher")
                                     ) {
                                         Icon(Icons.Default.School, contentDescription = null, modifier = Modifier.size(14.dp))
                                         Spacer(modifier = Modifier.width(4.dp))
                                         Text("Mode Guru", fontSize = 11.sp, fontWeight = FontWeight.Bold)
                                     }
                                 } else {
+                                    val switchTeacherInteraction = remember { MutableInteractionSource() }
                                     OutlinedButton(
                                         onClick = { showTeacherPinDialog = true },
+                                        interactionSource = switchTeacherInteraction,
                                         contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
                                         shape = RoundedCornerShape(8.dp),
-                                        modifier = Modifier.padding(end = 4.dp).testTag("btn_switch_to_teacher")
+                                        modifier = Modifier
+                                            .padding(end = 4.dp)
+                                            .tactileBounce(switchTeacherInteraction)
+                                            .testTag("btn_switch_to_teacher")
                                     ) {
                                         Icon(Icons.Default.Lock, contentDescription = null, modifier = Modifier.size(13.dp))
                                         Spacer(modifier = Modifier.width(4.dp))
@@ -363,9 +375,13 @@ fun MainAppContent(
                                 }
 
                                 // Dynamic theme toggle button
+                                val themeBtnInteraction = remember { MutableInteractionSource() }
                                 IconButton(
                                     onClick = { viewModel.isAppDarkMode = !viewModel.isAppDarkMode },
-                                    modifier = Modifier.testTag("theme_toggle")
+                                    interactionSource = themeBtnInteraction,
+                                    modifier = Modifier
+                                        .tactileBounce(themeBtnInteraction, hoverScale = 1.12f, pressScale = 0.88f, hoverLift = (-1).dp)
+                                        .testTag("theme_toggle")
                                 ) {
                                     Icon(
                                         imageVector = if (viewModel.isAppDarkMode) Icons.Default.LightMode else Icons.Default.DarkMode,
@@ -374,8 +390,13 @@ fun MainAppContent(
                                 }
                                 
                                 var userMenuExpanded by remember { mutableStateOf(false) }
+                                val menuBtnInteraction = remember { MutableInteractionSource() }
 
-                                IconButton(onClick = { userMenuExpanded = true }) {
+                                IconButton(
+                                    onClick = { userMenuExpanded = true },
+                                    interactionSource = menuBtnInteraction,
+                                    modifier = Modifier.tactileBounce(menuBtnInteraction, hoverScale = 1.12f, pressScale = 0.88f, hoverLift = (-1).dp)
+                                ) {
                                     Icon(Icons.Default.MoreVert, contentDescription = "Menu Opsi")
                                 }
 
