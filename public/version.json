@@ -1,5 +1,5 @@
 {
-  "versionCode": 27,
-  "versionName": "2.2.26",
-  "releaseNotes": "Efek animasi dan feedback interaktif (hover lift, kilau kursor, efek tekan & ripple) pada seluruh tombol di aplikasi desktop dan Android."
+  "versionCode": 28,
+  "versionName": "2.2.27",
+  "releaseNotes": "Penyamakan menu Guru di HP dan Desktop: Kelola Buku, Kelola Video Pembelajaran, Ruang Baca Guru, dan Kelola LMS & Tugas kini tampil sama dan responsif."
 }

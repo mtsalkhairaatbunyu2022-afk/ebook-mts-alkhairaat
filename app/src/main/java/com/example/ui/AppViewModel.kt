@@ -496,6 +496,30 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    fun addVideoItem(
+        title: String,
+        subject: String,
+        gradeClass: String,
+        videoUrl: String,
+        teacherOwner: String,
+        description: String = "",
+        onSuccess: () -> Unit,
+        onError: (String) -> Unit
+    ) {
+        viewModelScope.launch {
+            val res = repository.addVideoItem(
+                title = title,
+                subject = subject,
+                gradeClass = gradeClass,
+                videoUrl = videoUrl,
+                teacherOwner = teacherOwner,
+                description = description
+            )
+            res.onSuccess { onSuccess() }
+            res.onFailure { onError(it.localizedMessage ?: "Gagal menyimpan video pembelajaran.") }
+        }
+    }
+
     fun deleteBook(bookId: String) {
         viewModelScope.launch {
             repository.deleteOfflineBook(bookId)

@@ -1970,6 +1970,45 @@ class Repository(
         }
     }
 
+    suspend fun addVideoItem(
+        title: String,
+        subject: String,
+        gradeClass: String,
+        videoUrl: String,
+        teacherOwner: String,
+        description: String = ""
+    ): Result<BookEntity> = withContext(Dispatchers.IO) {
+        try {
+            val cleanUrl = videoUrl.trim()
+            if (title.isBlank() || subject.isBlank() || gradeClass.isBlank() || cleanUrl.isBlank()) {
+                return@withContext Result.failure(IllegalArgumentException("Lengkapi judul, mata pelajaran, kelas, dan tautan video."))
+            }
+            val videoId = "vid_${System.currentTimeMillis()}"
+            val newVideo = BookEntity(
+                id = videoId,
+                title = title.trim(),
+                author = teacherOwner.ifBlank { "Guru MTs Al-Khairaat" },
+                subject = subject.trim(),
+                gradeClass = gradeClass.trim(),
+                teacherOwner = teacherOwner.ifBlank { "Guru MTs Al-Khairaat Bunyu" },
+                year = "2026",
+                fileUrl = cleanUrl,
+                localFilePath = null,
+                isDownloaded = false,
+                pageCount = 0,
+                fileSize = 0,
+                category = "Video",
+                description = description.ifBlank { "Video pembelajaran $subject untuk $gradeClass MTs Al-Khairaat." },
+                isOcrReady = false
+            )
+            bookDao.insertBook(newVideo)
+            logAudit("teacher", teacherOwner.ifBlank { "Guru" }, "TAMBAH_VIDEO", "Video '$title' ditambahkan untuk $gradeClass.")
+            Result.success(newVideo)
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
     // Bookmarks Management
     fun getBookmarks(bookId: String, userId: String): Flow<List<BookmarkEntity>> {
         return bookmarkDao.getBookmarksForBook(bookId, userId)

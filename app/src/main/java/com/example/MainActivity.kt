@@ -253,6 +253,7 @@ class MainActivity : ComponentActivity() {
 
 enum class SchoolAppNavigator {
     DASHBOARD,
+    VIDEOS,
     LMS,
     NOTES
 }
@@ -486,16 +487,37 @@ fun MainAppContent(
                         ) {
                             NavigationBarItem(
                                 selected = currentTabSelected == SchoolAppNavigator.DASHBOARD,
-                                onClick = { currentTabSelected = SchoolAppNavigator.DASHBOARD },
+                                onClick = {
+                                    viewModel.selectedCategoryFilter = "Buku"
+                                    currentTabSelected = SchoolAppNavigator.DASHBOARD
+                                },
                                 icon = {
                                     Icon(
                                         imageVector = if (currentTabSelected == SchoolAppNavigator.DASHBOARD) Icons.Default.Dashboard else Icons.Outlined.Dashboard,
-                                        contentDescription = "Dashboard"
+                                        contentDescription = if (isTeacher) "Kelola Buku" else "Dashboard"
                                     )
                                 },
-                                label = { Text("Dashboard") },
+                                label = { Text(if (isTeacher) "Kelola Buku" else "Dashboard", maxLines = 1) },
                                 modifier = Modifier.testTag("nav_dashboard")
                             )
+
+                            if (isTeacher) {
+                                NavigationBarItem(
+                                    selected = currentTabSelected == SchoolAppNavigator.VIDEOS,
+                                    onClick = {
+                                        viewModel.selectedCategoryFilter = "Video"
+                                        currentTabSelected = SchoolAppNavigator.VIDEOS
+                                    },
+                                    icon = {
+                                        Icon(
+                                            imageVector = if (currentTabSelected == SchoolAppNavigator.VIDEOS) Icons.Default.VideoLibrary else Icons.Outlined.VideoLibrary,
+                                            contentDescription = "Kelola Video"
+                                        )
+                                    },
+                                    label = { Text("Kelola Video", maxLines = 1) },
+                                    modifier = Modifier.testTag("nav_videos")
+                                )
+                            }
 
                             NavigationBarItem(
                                 selected = currentTabSelected == SchoolAppNavigator.LMS,
@@ -503,10 +525,10 @@ fun MainAppContent(
                                 icon = {
                                     Icon(
                                         imageVector = if (currentTabSelected == SchoolAppNavigator.LMS) Icons.Default.Assignment else Icons.Outlined.Assignment,
-                                        contentDescription = "LMS & Tugas"
+                                        contentDescription = if (isTeacher) "Kelola LMS" else "LMS & Tugas"
                                     )
                                 },
-                                label = { Text("LMS & Tugas") },
+                                label = { Text(if (isTeacher) "Kelola LMS" else "LMS & Tugas", maxLines = 1) },
                                 modifier = Modifier.testTag("nav_lms")
                             )
 
@@ -519,7 +541,7 @@ fun MainAppContent(
                                         contentDescription = "Catatan"
                                     )
                                 },
-                                label = { Text("Catatan") },
+                                label = { Text("Catatan", maxLines = 1) },
                                 modifier = Modifier.testTag("nav_notes")
                             )
                         }
@@ -531,10 +553,12 @@ fun MainAppContent(
                             .padding(innerPadding)
                     ) {
                         when (currentTabSelected) {
-                            SchoolAppNavigator.DASHBOARD -> {
+                            SchoolAppNavigator.DASHBOARD, SchoolAppNavigator.VIDEOS -> {
                                 BookDashboard(
                                     viewModel = viewModel,
                                     user = user,
+                                    isVideoTabActive = currentTabSelected == SchoolAppNavigator.VIDEOS,
+                                    onNavigateToTab = { targetTab -> currentTabSelected = targetTab },
                                     onBookSelected = { book ->
                                         val isStudentLocked = !isTeacher && book.gradeClass.startsWith("Kelas") && user.gradeClass.startsWith("Kelas") && book.gradeClass != user.gradeClass
                                         val teacherMapel = user.gradeClass.removePrefix("Mapel:").trim()

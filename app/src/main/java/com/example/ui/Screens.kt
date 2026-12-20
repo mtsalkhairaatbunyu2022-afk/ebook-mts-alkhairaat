@@ -18,6 +18,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.graphics.graphicsLayer
 import com.example.R
+import com.example.SchoolAppNavigator
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
@@ -966,25 +967,50 @@ fun BookDashboard(
     viewModel: AppViewModel,
     user: UserEntity,
     onBookSelected: (BookEntity) -> Unit,
-    onOpenLogin: () -> Unit = {}
+    onOpenLogin: () -> Unit = {},
+    isVideoTabActive: Boolean = false,
+    onNavigateToTab: (SchoolAppNavigator) -> Unit = {}
 ) {
     val books by viewModel.filteredBooks.collectAsState()
     var showUploadDialog by remember { mutableStateOf(false) }
+    var showAddVideoDialog by remember { mutableStateOf(false) }
     var bookToDelete by remember { mutableStateOf<BookEntity?>(null) }
 
     val isTeacher = user.role == "TEACHER" || user.role == "ADMIN"
     val isNamedStudent = !isTeacher && user.id != "usr_student_default"
 
+    LaunchedEffect(isVideoTabActive) {
+        if (isVideoTabActive) {
+            viewModel.selectedCategoryFilter = "Video"
+        }
+    }
+
     Scaffold(
         floatingActionButton = {
             if (isTeacher) {
+                val fabInteraction = remember { MutableInteractionSource() }
                 ExtendedFloatingActionButton(
-                    onClick = { showUploadDialog = true },
-                    containerColor = MaterialTheme.colorScheme.secondary,
-                    contentColor = MaterialTheme.colorScheme.onSecondary,
-                    modifier = Modifier.testTag("add_book_fab"),
-                    icon = { Icon(Icons.Default.CloudUpload, contentDescription = "Unggah Buku") },
-                    text = { Text("Unggah Buku Baru", fontWeight = FontWeight.Bold) }
+                    onClick = {
+                        if (isVideoTabActive) showAddVideoDialog = true else showUploadDialog = true
+                    },
+                    interactionSource = fabInteraction,
+                    containerColor = if (isVideoTabActive) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.secondary,
+                    contentColor = if (isVideoTabActive) MaterialTheme.colorScheme.onError else MaterialTheme.colorScheme.onSecondary,
+                    modifier = Modifier
+                        .tactileBounce(fabInteraction)
+                        .testTag(if (isVideoTabActive) "add_video_fab" else "add_book_fab"),
+                    icon = {
+                        Icon(
+                            if (isVideoTabActive) Icons.Default.VideoLibrary else Icons.Default.CloudUpload,
+                            contentDescription = if (isVideoTabActive) "Tambah Video" else "Unggah Buku"
+                        )
+                    },
+                    text = {
+                        Text(
+                            if (isVideoTabActive) "Tambah Video Baru" else "Unggah Buku Baru",
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
                 )
             }
         }
@@ -1212,8 +1238,104 @@ fun BookDashboard(
                 }
             }
 
-            // Reassuring guidance banner for students
-            if (!isTeacher) {
+            // Desktop-identical 4-menu Teacher Portal quick bar on Android
+            if (isTeacher) {
+                Card(
+                    colors = CardDefaults.cardColors(
+                        containerColor = MaterialTheme.colorScheme.surface
+                    ),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.25f)),
+                    shape = RoundedCornerShape(14.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 6.dp)
+                ) {
+                    Column(modifier = Modifier.padding(12.dp)) {
+                        Text(
+                            text = "Menu Portal Guru (Sama dengan Desktop)",
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            color = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.padding(bottom = 8.dp)
+                        )
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            val b1 = remember { MutableInteractionSource() }
+                            OutlinedButton(
+                                onClick = {
+                                    viewModel.selectedCategoryFilter = "Buku"
+                                    onNavigateToTab(SchoolAppNavigator.DASHBOARD)
+                                },
+                                interactionSource = b1,
+                                contentPadding = PaddingValues(horizontal = 6.dp, vertical = 8.dp),
+                                shape = RoundedCornerShape(10.dp),
+                                modifier = Modifier.weight(1f).tactileBounce(b1).testTag("guru_menu_buku")
+                            ) {
+                                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                    Icon(Icons.AutoMirrored.Filled.LibraryBooks, contentDescription = "Kelola Buku", modifier = Modifier.size(18.dp))
+                                    Text("Kelola Buku", fontSize = 10.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                }
+                            }
+                            val b2 = remember { MutableInteractionSource() }
+                            OutlinedButton(
+                                onClick = {
+                                    viewModel.selectedCategoryFilter = "Video"
+                                    onNavigateToTab(SchoolAppNavigator.VIDEOS)
+                                },
+                                interactionSource = b2,
+                                contentPadding = PaddingValues(horizontal = 6.dp, vertical = 8.dp),
+                                shape = RoundedCornerShape(10.dp),
+                                colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),
+                                modifier = Modifier.weight(1f).tactileBounce(b2).testTag("guru_menu_video")
+                            ) {
+                                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                    Icon(Icons.Default.VideoLibrary, contentDescription = "Kelola Video", modifier = Modifier.size(18.dp))
+                                    Text("Kelola Video", fontSize = 10.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                }
+                            }
+                        }
+                        Spacer(modifier = Modifier.height(6.dp))
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            val b3 = remember { MutableInteractionSource() }
+                            OutlinedButton(
+                                onClick = {
+                                    viewModel.selectedGradeFilter = ""
+                                    viewModel.selectedCategoryFilter = "Buku"
+                                    onNavigateToTab(SchoolAppNavigator.DASHBOARD)
+                                },
+                                interactionSource = b3,
+                                contentPadding = PaddingValues(horizontal = 6.dp, vertical = 8.dp),
+                                shape = RoundedCornerShape(10.dp),
+                                modifier = Modifier.weight(1f).tactileBounce(b3).testTag("guru_menu_ruang_baca")
+                            ) {
+                                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                    Icon(Icons.AutoMirrored.Filled.MenuBook, contentDescription = "Ruang Baca", modifier = Modifier.size(18.dp))
+                                    Text("Ruang Baca", fontSize = 10.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                }
+                            }
+                            val b4 = remember { MutableInteractionSource() }
+                            OutlinedButton(
+                                onClick = { onNavigateToTab(SchoolAppNavigator.LMS) },
+                                interactionSource = b4,
+                                contentPadding = PaddingValues(horizontal = 6.dp, vertical = 8.dp),
+                                shape = RoundedCornerShape(10.dp),
+                                modifier = Modifier.weight(1f).tactileBounce(b4).testTag("guru_menu_lms")
+                            ) {
+                                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                    Icon(Icons.Default.School, contentDescription = "Kelola LMS", modifier = Modifier.size(18.dp))
+                                    Text("Kelola LMS", fontSize = 10.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                }
+                            }
+                        }
+                    }
+                }
+            } else {
+                // Reassuring guidance banner for students
                 Card(
                     colors = CardDefaults.cardColors(
                         containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f)
@@ -1359,6 +1481,15 @@ fun BookDashboard(
             UploadBookDialog(
                 viewModel = viewModel,
                 onDismiss = { showUploadDialog = false }
+            )
+        }
+
+        // Add YouTube / learning Video Dialog Form (Kelola Video)
+        if (showAddVideoDialog) {
+            AddVideoDialog(
+                viewModel = viewModel,
+                teacherName = user.name,
+                onDismiss = { showAddVideoDialog = false }
             )
         }
 
@@ -2031,6 +2162,139 @@ fun UploadBookDialog(
                         ) {
                             Text("Unggah & Proses")
                         }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun AddVideoDialog(
+    viewModel: AppViewModel,
+    teacherName: String,
+    onDismiss: () -> Unit
+) {
+    var title by remember { mutableStateOf("") }
+    var subject by remember { mutableStateOf("") }
+    var gradeClass by remember { mutableStateOf("Kelas VII") }
+    var videoUrl by remember { mutableStateOf("") }
+    var description by remember { mutableStateOf("") }
+    var errorMsg by remember { mutableStateOf<String?>(null) }
+    var expanded by remember { mutableStateOf(false) }
+
+    Dialog(onDismissRequest = onDismiss) {
+        Card(
+            modifier = Modifier
+                .fillMaxWidth()
+                .wrapContentHeight(),
+            shape = RoundedCornerShape(16.dp)
+        ) {
+            Column(
+                modifier = Modifier
+                    .padding(20.dp)
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+            ) {
+                Text(
+                    text = "Tambah Video Pembelajaran",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.error
+                )
+                Text(
+                    text = "Masukkan tautan video YouTube atau materi video untuk kelas Anda.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(bottom = 12.dp)
+                )
+
+                OutlinedTextField(
+                    value = title,
+                    onValueChange = { title = it },
+                    label = { Text("Judul Video") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp)
+                )
+                OutlinedTextField(
+                    value = subject,
+                    onValueChange = { subject = it },
+                    label = { Text("Mata Pelajaran (cth: IPA)") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp)
+                )
+                Box(modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp)) {
+                    OutlinedTextField(
+                        value = gradeClass,
+                        onValueChange = {},
+                        readOnly = true,
+                        label = { Text("Jenjang Kelas") },
+                        trailingIcon = {
+                            IconButton(onClick = { expanded = true }) {
+                                Icon(Icons.Default.ArrowDropDown, contentDescription = "Pilih Kelas")
+                            }
+                        },
+                        modifier = Modifier.fillMaxWidth().clickable { expanded = true }
+                    )
+                    DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+                        listOf("Kelas VII", "Kelas VIII", "Kelas IX", "Semua Kelas").forEach { grade ->
+                            DropdownMenuItem(
+                                text = { Text(grade) },
+                                onClick = {
+                                    gradeClass = grade
+                                    expanded = false
+                                }
+                            )
+                        }
+                    }
+                }
+                OutlinedTextField(
+                    value = videoUrl,
+                    onValueChange = { videoUrl = it },
+                    label = { Text("Link Video (YouTube / MP4)") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp)
+                )
+                OutlinedTextField(
+                    value = description,
+                    onValueChange = { description = it },
+                    label = { Text("Ringkasan / Catatan (Opsional)") },
+                    maxLines = 2,
+                    modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp)
+                )
+
+                if (errorMsg != null) {
+                    Text(
+                        text = errorMsg ?: "",
+                        color = MaterialTheme.colorScheme.error,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.padding(bottom = 8.dp)
+                    )
+                }
+
+                Row(
+                    horizontalArrangement = Arrangement.End,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    TextButton(onClick = onDismiss) { Text("Batal") }
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Button(
+                        colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error),
+                        onClick = {
+                            viewModel.addVideoItem(
+                                title = title,
+                                subject = subject,
+                                gradeClass = gradeClass,
+                                videoUrl = videoUrl,
+                                teacherOwner = teacherName,
+                                description = description,
+                                onSuccess = onDismiss,
+                                onError = { errorMsg = it }
+                            )
+                        }
+                    ) {
+                        Text("Simpan Video")
                     }
                 }
             }

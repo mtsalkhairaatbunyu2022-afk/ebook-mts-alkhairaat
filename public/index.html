@@ -1087,6 +1087,11 @@
           
           <!-- Row 2: Special Actions (Teacher & Student specific buttons) -->
           <div class="d-flex flex-wrap gap-2" id="headerActionsRow">
+            <!-- 0. Buka Portal Guru Lengkap (Khusus Guru - Samakan Menu dengan Desktop) -->
+            <a id="openTeacherPortalBtn" href="/admin.html?tab=catalog" class="btn btn-light text-primary btn-sm fw-bold py-2 px-2 d-none flex-fill shadow-sm align-items-center justify-content-center gap-1" style="font-size: 0.7rem; min-width: 120px;">
+              <i class="bi bi-grid-1x2-fill"></i> Portal Guru Lengkap
+            </a>
+
             <!-- 1. Rekap Nilai Excel (Khusus Guru) -->
             <button id="rekapNilaiBtn" class="btn btn-success btn-sm fw-bold py-2 px-2 d-none flex-fill shadow-sm" style="font-size: 0.7rem; min-width: 110px;" onclick="openRekapNilai()">
               <i class="bi bi-file-earmark-excel-fill"></i> Unduh Rekap Nilai (.xlsx)
@@ -1123,6 +1128,42 @@
           <button id="navTabLms" type="button" class="btn btn-sm rounded-pill fw-bold flex-fill py-2 text-secondary bg-transparent nav-tab-btn" onclick="switchDashboardTab('lms')">
             <i class="bi bi-mortarboard-fill me-1"></i> LMS &amp; Tugas
           </button>
+        </div>
+      </div>
+
+      <!-- Panel Menu Portal Guru (Menyamakan Menu Desktop di Layar HP) -->
+      <div id="teacherDesktopParityMenu" class="d-none px-3 px-md-4 pt-3 pb-1 bg-white border-bottom">
+        <div class="d-flex align-items-center justify-content-between mb-2">
+          <div class="fw-bold text-primary fs-8">
+            <i class="bi bi-pc-display-horizontal me-1"></i> Menu Portal Guru (Sama dengan Desktop)
+          </div>
+          <span class="badge bg-primary-subtle text-primary border border-primary-subtle" style="font-size: 0.65rem;">4 Fitur Utama</span>
+        </div>
+        <div class="row g-2">
+          <div class="col-6 col-md-3">
+            <a href="/admin.html?tab=catalog" class="btn btn-outline-primary w-100 py-2 px-2 d-flex flex-column align-items-center justify-content-center gap-1 fw-bold rounded-3 shadow-sm" style="font-size: 0.74rem; min-height: 62px;">
+              <i class="bi bi-journal-bookmark-fill fs-5"></i>
+              <span>Kelola Buku</span>
+            </a>
+          </div>
+          <div class="col-6 col-md-3">
+            <a href="/admin.html?tab=videos" class="btn btn-outline-danger w-100 py-2 px-2 d-flex flex-column align-items-center justify-content-center gap-1 fw-bold rounded-3 shadow-sm" style="font-size: 0.74rem; min-height: 62px;">
+              <i class="bi bi-camera-reels-fill fs-5"></i>
+              <span>Kelola Video</span>
+            </a>
+          </div>
+          <div class="col-6 col-md-3">
+            <a href="/admin.html?tab=reader" class="btn btn-outline-warning text-dark w-100 py-2 px-2 d-flex flex-column align-items-center justify-content-center gap-1 fw-bold rounded-3 shadow-sm" style="font-size: 0.74rem; min-height: 62px;">
+              <i class="bi bi-book-half text-warning-emphasis fs-5"></i>
+              <span>Ruang Baca Guru</span>
+            </a>
+          </div>
+          <div class="col-6 col-md-3">
+            <a href="/admin.html?tab=lms" class="btn btn-outline-success w-100 py-2 px-2 d-flex flex-column align-items-center justify-content-center gap-1 fw-bold rounded-3 shadow-sm" style="font-size: 0.74rem; min-height: 62px;">
+              <i class="bi bi-mortarboard-fill fs-5"></i>
+              <span>Kelola LMS &amp; Tugas</span>
+            </a>
+          </div>
         </div>
       </div>
 
@@ -1874,7 +1915,7 @@
           </div>
           <h6 class="fw-bold text-dark mb-1" id="appUpdateModalTitle">Memperbarui Aplikasi...</h6>
           <div class="mb-2">
-            <span id="appUpdateModalVersionBadge" class="badge bg-primary-subtle text-primary rounded-pill px-3 py-1 d-none">v2.2.26</span>
+            <span id="appUpdateModalVersionBadge" class="badge bg-primary-subtle text-primary rounded-pill px-3 py-1 d-none">v2.2.27</span>
           </div>
           <div class="progress rounded-pill mb-2 shadow-sm" style="height: 12px; background-color: #e2e8f0;">
             <div id="appUpdateModalBar" class="progress-bar progress-bar-striped progress-bar-animated bg-primary" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" style="width: 0%; transition: width 0.25s ease;"></div>
@@ -1906,7 +1947,7 @@
     const LS_UPDATE_COMPLETED_KEY = "app_update_completed_notice";
     const LS_ACKED_VERSION_KEY = "app_acked_version_key";
     const LS_ACKED_CONTENT_SIG_KEY = "app_acked_content_sig";
-    const APP_LOCAL_VERSION = "2.2.26";
+    const APP_LOCAL_VERSION = "2.2.27";
     let userTriggeredAppUpdate = false;
 
     function showAppUpdateSuccessBanner(versionName) {
@@ -2640,6 +2681,8 @@
         const mainIcon = document.getElementById("mainActionIcon");
         const rekapBtn = document.getElementById("rekapNilaiBtn");
         const teacherLogoutBtn = document.getElementById("teacherLogoutBtn");
+        const openTeacherPortalBtn = document.getElementById("openTeacherPortalBtn");
+        const teacherDesktopParityMenu = document.getElementById("teacherDesktopParityMenu");
 
         if (!currentCategoryFilter || currentCategoryFilter === "") {
           currentCategoryFilter = "Buku";
@@ -2660,6 +2703,11 @@
           }
           if (rekapBtn) rekapBtn.classList.add("d-none");
           if (teacherLogoutBtn) teacherLogoutBtn.classList.add("d-none");
+          if (openTeacherPortalBtn) {
+            openTeacherPortalBtn.classList.add("d-none");
+            openTeacherPortalBtn.classList.remove("d-flex");
+          }
+          if (teacherDesktopParityMenu) teacherDesktopParityMenu.classList.add("d-none");
           if (logoutBtn) {
             logoutBtn.classList.remove("d-none");
             logoutBtn.classList.add("btn-outline-light");
@@ -2667,7 +2715,7 @@
           }
 
         } else {
-          // Teachers: Simple menu showing only Kelas VII, Kelas VIII, Kelas IX
+          // Teachers: Desktop-matching Portal Guru menu + quick grade filter
           if (categoryContainer) categoryContainer.classList.remove("d-none");
           if (!["Kelas VII", "Kelas VIII", "Kelas IX"].includes(currentGradeFilter)) {
             currentGradeFilter = "Kelas VII";
@@ -2691,6 +2739,11 @@
             rekapBtn.classList.remove("d-none");
           }
 
+          if (openTeacherPortalBtn) {
+            openTeacherPortalBtn.classList.remove("d-none");
+            openTeacherPortalBtn.classList.add("d-flex");
+          }
+          if (teacherDesktopParityMenu) teacherDesktopParityMenu.classList.remove("d-none");
           if (teacherLogoutBtn) teacherLogoutBtn.classList.remove("d-none");
           if (logoutBtn) logoutBtn.classList.add("d-none"); // Hide top logout for teacher, use big button
         }
@@ -4300,7 +4353,7 @@
       if ('caches' in window) {
         try {
           const names = await caches.keys();
-          const activeName = names.filter(n => n.startsWith('ebook-mts-v')).sort().pop() || 'ebook-mts-v2.76';
+          const activeName = names.filter(n => n.startsWith('ebook-mts-v')).sort().pop() || 'ebook-mts-v2.77';
           cache = await caches.open(activeName);
         } catch (_) {
           cache = null;

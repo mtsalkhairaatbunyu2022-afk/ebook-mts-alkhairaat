@@ -673,6 +673,62 @@
         display: none !important;
       }
     }
+    /* Responsive Desktop-to-HP Parity for Portal Guru */
+    @media (max-width: 767.98px) {
+      .navbar-custom .navbar-brand {
+        font-size: 0.95rem !important;
+      }
+      .navbar-custom .navbar-brand img {
+        width: 30px !important;
+        height: 30px !important;
+      }
+      #guruTabs {
+        display: grid !important;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+        border-bottom: none !important;
+      }
+      #guruTabs .nav-item {
+        width: 100%;
+      }
+      #guruTabs .nav-link {
+        width: 100%;
+        min-height: 52px;
+        font-size: 0.78rem !important;
+        padding: 10px 8px !important;
+        border: 1px solid #e2e8f0 !important;
+        border-radius: 12px !important;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+        gap: 4px;
+        line-height: 1.2;
+        background-color: #f8fafc;
+      }
+      #guruTabs .nav-link i {
+        margin-right: 0 !important;
+        font-size: 1.15rem !important;
+      }
+      #guruTabs .nav-link.active {
+        background-color: #1e3a8a !important;
+        color: #ffffff !important;
+        border-color: #1e3a8a !important;
+        box-shadow: 0 6px 16px rgba(30, 58, 138, 0.25);
+      }
+      #guruTabs .nav-link.active i {
+        color: #fde047 !important;
+      }
+      #bottomGuruNavBar {
+        flex-direction: column !important;
+        align-items: stretch !important;
+        text-align: center;
+      }
+      #bottomGuruNavBar > button {
+        width: 100%;
+      }
+    }
   </style>
 </head>
 <body>
@@ -817,7 +873,7 @@
           <span>Keluar Akun</span>
         </button>
         <span class="badge bg-warning text-dark px-3 py-2 fw-bold">
-          <i class="bi bi-display me-1"></i> Khusus Laptop Guru & Operator
+          <i class="bi bi-laptop me-1"></i><i class="bi bi-phone me-1"></i> Desktop &amp; HP • Portal Guru &amp; Operator
         </span>
       </div>
     </div>
@@ -2443,7 +2499,7 @@
           </div>
           <h6 class="fw-bold text-dark mb-1" id="adminUpdateModalTitle">Memperbarui Portal Aplikasi...</h6>
           <div class="mb-2">
-            <span id="adminUpdateModalVersionBadge" class="badge bg-primary-subtle text-primary rounded-pill px-3 py-1 d-none">v2.2.26</span>
+            <span id="adminUpdateModalVersionBadge" class="badge bg-primary-subtle text-primary rounded-pill px-3 py-1 d-none">v2.2.27</span>
           </div>
           <div class="progress rounded-pill mb-2 shadow-sm" style="height: 12px; background-color: #e2e8f0;">
             <div id="adminUpdateModalBar" class="progress-bar progress-bar-striped progress-bar-animated bg-primary" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" style="width: 0%; transition: width 0.25s ease;"></div>
@@ -2510,7 +2566,7 @@
     let adminNewWorker = null;
     let adminSwReg = null;
     let userTriggeredAdminUpdate = false;
-    const ADMIN_LOCAL_VERSION = "2.2.26";
+    const ADMIN_LOCAL_VERSION = "2.2.27";
     const LS_ADMIN_ACKED_VER = "admin_acked_version_key";
     const LS_ADMIN_PENDING_UPDATE = "admin_pending_update_notice";
     const LS_ADMIN_UPDATE_COMPLETED = "admin_update_completed_notice";
@@ -2760,7 +2816,7 @@
       if (!('caches' in window)) return null;
       try {
         const names = await caches.keys();
-        const activeName = names.filter(n => n.startsWith('ebook-mts-v')).sort().pop() || 'ebook-mts-v2.76';
+        const activeName = names.filter(n => n.startsWith('ebook-mts-v')).sort().pop() || 'ebook-mts-v2.77';
         return await caches.open(activeName);
       } catch (_) {
         return null;
@@ -8335,18 +8391,39 @@
         multiTeacherAdminCard?.classList.add('d-none');
         btnSyncAccountsCloud?.classList.add('d-none');
 
-        const activeTab = document.querySelector('#guruTabs .nav-link.active');
-        if (!activeTab || activeTab.classList.contains('d-none') || activeTab.id === 'students-tab' || activeTab.id === 'teachers-tab' || activeTab.id === 'access-monitor-tab') {
-          const catalogTabBtn = document.getElementById('catalog-tab');
-          if (catalogTabBtn) {
-            if (typeof bootstrap !== 'undefined' && bootstrap.Tab) {
-              bootstrap.Tab.getOrCreateInstance(catalogTabBtn).show();
-            } else {
-              catalogTabBtn.click();
+        let targetTeacherTabBtn = null;
+        if (!window.__appliedInitialTeacherQueryTab) {
+          try {
+            const tabParam = (new URLSearchParams(window.location.search).get('tab') || '').toLowerCase();
+            const tabMap = {
+              catalog: 'catalog-tab',
+              buku: 'catalog-tab',
+              videos: 'videos-tab',
+              video: 'videos-tab',
+              reader: 'teacher-tab',
+              baca: 'teacher-tab',
+              lms: 'lms-admin-tab',
+              tugas: 'lms-admin-tab'
+            };
+            const targetId = tabMap[tabParam];
+            if (targetId) {
+              targetTeacherTabBtn = document.getElementById(targetId);
+              window.__appliedInitialTeacherQueryTab = true;
             }
-            updateActiveTabLabel(catalogTabBtn);
+          } catch (_) {}
+        }
+
+        const activeTab = document.querySelector('#guruTabs .nav-link.active');
+        const needFallback = !activeTab || activeTab.classList.contains('d-none') || activeTab.id === 'students-tab' || activeTab.id === 'teachers-tab' || activeTab.id === 'access-monitor-tab';
+        const tabToOpen = targetTeacherTabBtn || (needFallback ? document.getElementById('catalog-tab') : null);
+        if (tabToOpen) {
+          if (typeof bootstrap !== 'undefined' && bootstrap.Tab) {
+            bootstrap.Tab.getOrCreateInstance(tabToOpen).show();
+          } else {
+            tabToOpen.click();
           }
-        } else {
+          updateActiveTabLabel(tabToOpen);
+        } else if (activeTab) {
           updateActiveTabLabel(activeTab);
         }
       } else if (isSuper) {
