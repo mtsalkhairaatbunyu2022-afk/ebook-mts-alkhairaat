@@ -2058,10 +2058,6 @@
                     <input id="lmsTaskDueDate" type="text" class="form-control form-control-sm" placeholder="Cth: Jumat, 15 Des 2026">
                   </div>
                 </div>
-                <div class="mb-3">
-                  <label class="form-label fs-8 fw-bold">Instruksi Tugas / Petunjuk Kuis *</label>
-                  <textarea id="lmsTaskDesc" rows="2" class="form-control form-control-sm" placeholder="Tuliskan langkah pengerjaan atau petunjuk kuis..." required></textarea>
-                </div>
 
                 <!-- Upload Existing Question Document (Word .docx / PDF) -->
                 <div id="lmsDocUploadSection" class="border border-primary-subtle rounded-3 p-3 bg-primary-subtle bg-opacity-10 mb-3">
@@ -2136,6 +2132,48 @@
                   <label class="form-label fs-8 fw-bold">Tautan Video YouTube Materi (Opsional)</label>
                   <input id="lmsTaskYoutubeUrl" type="url" class="form-control form-control-sm" placeholder="https://youtu.be/...">
                 </div>
+
+                <!-- Unified Input: Tempel Tugas / Ketik Manual (1 kotak teks, tepat sebelum tombol kirim tugas) -->
+                <div id="lmsTaskTextSection" class="border border-primary-subtle rounded-3 p-3 bg-light mb-3">
+                  <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
+                    <label for="lmsTaskDesc" class="form-label fs-8 fw-bold text-dark mb-0">
+                      <i class="bi bi-pencil-square text-primary me-1"></i> Isi Tugas / Instruksi (Ketik atau Tempel) *
+                    </label>
+                    <span id="lmsTaskDescCharCount" class="badge bg-white text-secondary border" style="font-size: 11px;">0 / 2.500</span>
+                  </div>
+                  <div class="btn-group btn-group-sm w-100 mb-2" role="group" aria-label="Pilih cara menulis tugas">
+                    <input type="radio" class="btn-check" name="lmsTaskInputMode" id="lmsInputModeManual" value="MANUAL" checked>
+                    <label class="btn btn-outline-primary fw-bold" for="lmsInputModeManual">
+                      <i class="bi bi-keyboard me-1"></i> Ketik Manual
+                    </label>
+                    <input type="radio" class="btn-check" name="lmsTaskInputMode" id="lmsInputModePaste" value="PASTE">
+                    <label class="btn btn-outline-primary fw-bold" for="lmsInputModePaste">
+                      <i class="bi bi-clipboard-plus me-1"></i> Tempel Tugas
+                    </label>
+                  </div>
+                  <div id="lmsPasteModeToolbar" class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2 d-none">
+                    <small class="text-primary fw-semibold" style="font-size: 11px;">
+                      <i class="bi bi-info-circle me-1"></i>Tekan <strong>Ctrl+V</strong> (HP: tahan lalu <strong>Tempel</strong>) atau klik tombol di samping.
+                    </small>
+                    <div class="d-flex gap-1">
+                      <button type="button" id="btnPasteLmsTaskClipboard" class="btn btn-primary btn-sm py-0 px-2 fw-bold">
+                        <i class="bi bi-clipboard-check me-1"></i> Tempel
+                      </button>
+                      <button type="button" id="btnClearLmsTaskDesc" class="btn btn-outline-danger btn-sm py-0 px-2" title="Kosongkan kotak teks">
+                        <i class="bi bi-trash3"></i>
+                      </button>
+                    </div>
+                  </div>
+                  <textarea id="lmsTaskDesc" rows="5" maxlength="2500" class="form-control form-control-sm bg-white" placeholder="Ketik langsung soal, instruksi pengerjaan, atau petunjuk kuis di sini..." required></textarea>
+                  <div id="lmsPasteQuizHelper" class="d-flex flex-wrap align-items-center justify-content-between gap-2 mt-2 d-none">
+                    <small class="text-muted" style="font-size: 11px;">Menempel soal pilihan ganda? Otomatis konversi ke daftar kuis.</small>
+                    <button type="button" id="btnConvertDescToQuiz" class="btn btn-outline-success btn-sm py-0 px-2 fw-bold">
+                      <i class="bi bi-ui-checks-grid me-1"></i> Masukkan ke Soal Kuis
+                    </button>
+                  </div>
+                  <div id="lmsTaskPasteFeedback" class="small mt-1 d-none"></div>
+                </div>
+
                 <button id="btnPublishLmsTask" type="submit" class="btn btn-success btn-sm w-100 fw-bold py-2">
                   <i class="bi bi-send-check-fill me-1"></i> Terbitkan Tugas ke Siswa
                 </button>
@@ -2567,7 +2605,7 @@
           </div>
           <h6 class="fw-bold text-dark mb-1" id="adminUpdateModalTitle">Memperbarui Portal Aplikasi...</h6>
           <div class="mb-2">
-            <span id="adminUpdateModalVersionBadge" class="badge bg-primary-subtle text-primary rounded-pill px-3 py-1 d-none">v2.2.30</span>
+            <span id="adminUpdateModalVersionBadge" class="badge bg-primary-subtle text-primary rounded-pill px-3 py-1 d-none">v2.2.31</span>
           </div>
           <div class="progress rounded-pill mb-2 shadow-sm" style="height: 12px; background-color: #e2e8f0;">
             <div id="adminUpdateModalBar" class="progress-bar progress-bar-striped progress-bar-animated bg-primary" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" style="width: 0%; transition: width 0.25s ease;"></div>
@@ -2634,7 +2672,7 @@
     let adminNewWorker = null;
     let adminSwReg = null;
     let userTriggeredAdminUpdate = false;
-    const ADMIN_LOCAL_VERSION = "2.2.30";
+    const ADMIN_LOCAL_VERSION = "2.2.31";
     const LS_ADMIN_ACKED_VER = "admin_acked_version_key";
     const LS_ADMIN_PENDING_UPDATE = "admin_pending_update_notice";
     const LS_ADMIN_UPDATE_COMPLETED = "admin_update_completed_notice";
@@ -2884,7 +2922,7 @@
       if (!('caches' in window)) return null;
       try {
         const names = await caches.keys();
-        const activeName = names.filter(n => n.startsWith('ebook-mts-v')).sort().pop() || 'ebook-mts-v2.80';
+        const activeName = names.filter(n => n.startsWith('ebook-mts-v')).sort().pop() || 'ebook-mts-v2.81';
         return await caches.open(activeName);
       } catch (_) {
         return null;
@@ -9338,6 +9376,7 @@
           ? '<i class="bi bi-send-check-fill me-1"></i> Terbitkan Kuis Interaktif ke Siswa'
           : '<i class="bi bi-send-check-fill me-1"></i> Terbitkan Tugas ke Siswa';
       }
+      if (typeof updateLmsTaskInputModeUi === 'function') updateLmsTaskInputModeUi();
       if (isQuiz) renderQuizBuilderQuestions();
     }
 
@@ -9505,6 +9544,43 @@
       renderQuizBuilderQuestions();
     }
 
+    function updateLmsTaskDescCharCount() {
+      const descEl = document.getElementById('lmsTaskDesc');
+      const countEl = document.getElementById('lmsTaskDescCharCount');
+      if (!descEl || !countEl) return;
+      const len = descEl.value.length;
+      countEl.textContent = `${len.toLocaleString('id-ID')} / 2.500`;
+      countEl.className = len >= 2400
+        ? 'badge bg-warning-subtle text-warning-emphasis border border-warning-subtle'
+        : 'badge bg-white text-secondary border';
+    }
+
+    function showLmsTaskPasteFeedback(message, isError = false) {
+      const fb = document.getElementById('lmsTaskPasteFeedback');
+      if (!fb) return;
+      fb.className = `small mt-1 fw-semibold ${isError ? 'text-danger' : 'text-success'}`;
+      fb.textContent = message;
+      fb.classList.remove('d-none');
+      clearTimeout(fb.__timer);
+      fb.__timer = setTimeout(() => fb.classList.add('d-none'), 4000);
+    }
+
+    function updateLmsTaskInputModeUi() {
+      const isPaste = document.getElementById('lmsInputModePaste')?.checked;
+      const isQuiz = getSelectedLmsTaskType() === 'QUIZ';
+      const toolbar = document.getElementById('lmsPasteModeToolbar');
+      const descEl = document.getElementById('lmsTaskDesc');
+      const quizHelper = document.getElementById('lmsPasteQuizHelper');
+      if (toolbar) toolbar.classList.toggle('d-none', !isPaste);
+      if (quizHelper) quizHelper.classList.toggle('d-none', !(isPaste || isQuiz));
+      if (descEl) {
+        descEl.placeholder = isPaste
+          ? 'Tempel (Ctrl+V / tahan lalu Tempel) soal atau naskah tugas dari Word, WhatsApp, Google Docs, dll. di sini...'
+          : 'Ketik langsung soal, instruksi pengerjaan, atau petunjuk kuis di sini...';
+      }
+      updateLmsTaskDescCharCount();
+    }
+
     function applyLmsDocTextToDescription(rawText, fileName = '') {
       const descEl = document.getElementById('lmsTaskDesc');
       if (!descEl) return;
@@ -9513,6 +9589,10 @@
       const maxLen = 2400;
       const snippet = clean.length > maxLen ? `${clean.slice(0, maxLen).trim()}\n... (lanjutan soal ada di dokumen ${fileName})` : clean;
       descEl.value = snippet;
+      const pasteRadio = document.getElementById('lmsInputModePaste');
+      if (pasteRadio) pasteRadio.checked = true;
+      updateLmsTaskInputModeUi();
+      descEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
       descEl.focus();
     }
 
@@ -9694,6 +9774,69 @@
           applyLmsDocTextToDescription(lastUploadedLmsDocState.rawText, lastUploadedLmsDocState.fileName);
         }
       });
+
+      document.querySelectorAll('input[name="lmsTaskInputMode"]').forEach(radio => {
+        radio.addEventListener('change', () => {
+          updateLmsTaskInputModeUi();
+          const descEl = document.getElementById('lmsTaskDesc');
+          if (descEl) descEl.focus();
+        });
+      });
+
+      document.getElementById('lmsTaskDesc')?.addEventListener('input', updateLmsTaskDescCharCount);
+
+      document.getElementById('btnPasteLmsTaskClipboard')?.addEventListener('click', async () => {
+        const descEl = document.getElementById('lmsTaskDesc');
+        if (!descEl) return;
+        try {
+          if (navigator.clipboard && typeof navigator.clipboard.readText === 'function') {
+            const clipText = await navigator.clipboard.readText();
+            if (!clipText || !clipText.trim()) {
+              showLmsTaskPasteFeedback('Clipboard masih kosong. Salin teks tugas terlebih dahulu.', true);
+              return;
+            }
+            const nextVal = descEl.value.trim()
+              ? `${descEl.value.trim()}\n\n${clipText.trim()}`
+              : clipText.trim();
+            descEl.value = nextVal.slice(0, 2500);
+            updateLmsTaskDescCharCount();
+            descEl.focus();
+            showLmsTaskPasteFeedback(
+              nextVal.length > 2500
+                ? 'Teks berhasil ditempel (dipotong otomatis di batas 2.500 karakter).'
+                : '✅ Teks tugas berhasil ditempel ke kotak teks!'
+            );
+            return;
+          }
+        } catch (_) {
+          // Clipboard permission may be blocked in some browsers/contexts
+        }
+        descEl.focus();
+        showLmsTaskPasteFeedback('Silakan tekan Ctrl+V (atau tahan lalu pilih Tempel di HP) pada kotak teks di bawah.', true);
+      });
+
+      document.getElementById('btnClearLmsTaskDesc')?.addEventListener('click', () => {
+        const descEl = document.getElementById('lmsTaskDesc');
+        if (!descEl) return;
+        if (!descEl.value || confirm('Kosongkan isi teks tugas di kotak ini?')) {
+          descEl.value = '';
+          updateLmsTaskDescCharCount();
+          descEl.focus();
+        }
+      });
+
+      document.getElementById('btnConvertDescToQuiz')?.addEventListener('click', () => {
+        const raw = document.getElementById('lmsTaskDesc')?.value || '';
+        const parsed = parseQuizTextSmart(raw);
+        if (parsed.length === 0) {
+          alert('Format soal pilihan ganda belum dikenali.\nContoh format:\n1. Pertanyaan...\na. Opsi A\nb. Opsi B\nc. Opsi C\nd. Opsi D\nKunci: A');
+          return;
+        }
+        applyParsedQuestionsToQuizBuilder(parsed, true);
+        showLmsTaskPasteFeedback(`✅ ${parsed.length} soal berhasil dimasukkan ke Daftar Soal Kuis!`);
+      });
+
+      updateLmsTaskInputModeUi();
     })();
 
     document.getElementById('lmsCreateAssignmentForm')?.addEventListener('submit', async (e) => {
@@ -9724,6 +9867,8 @@
         quizBuilderQuestions = [{ question: '', options: ['', '', '', ''], correctIndex: 0 }];
         const taskRadio = document.getElementById('lmsTypeTask');
         if (taskRadio) taskRadio.checked = true;
+        const manualModeRadio = document.getElementById('lmsInputModeManual');
+        if (manualModeRadio) manualModeRadio.checked = true;
         updateLmsTaskTypeUi();
         if (syncFeedback) {
           syncFeedback.textContent = taskType === 'QUIZ'
