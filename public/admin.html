@@ -761,7 +761,7 @@
       background: #f1f5f9;
     }
     .admin-data-scroll table {
-      min-width: 720px;
+      min-width: 960px;
       width: 100%;
     }
     .admin-data-scroll.admin-data-scroll-teacher table {
@@ -1492,7 +1492,7 @@
                   <input type="text" id="manualStudentUsername" class="form-control form-control-sm" placeholder="Otomatis mengikuti Nama Siswa">
                   <div class="form-text fs-9">Biarkan otomatis atau isi username khusus sesuai kebutuhan.</div>
                 </div>
-                <div class="mb-3">
+                <div class="mb-2">
                   <label for="manualStudentPassword" class="form-label fw-bold small mb-1">Kata Sandi / Password *</label>
                   <div class="input-group input-group-sm">
                     <input type="text" id="manualStudentPassword" class="form-control font-monospace" required value="2027" placeholder="Cth: 2027, siswa7, MTsVII26">
@@ -1501,6 +1501,15 @@
                     </button>
                   </div>
                   <div class="form-text fs-9">Bebas angka, huruf, atau gabungan. Default: VII=<code>2027</code>, VIII=<code>2026</code>, IX=<code>2025</code>.</div>
+                </div>
+                <div class="mb-2">
+                  <label for="manualStudentSharedEmail" class="form-label fw-bold small mb-1">Akun Google Bersama (Opsional)</label>
+                  <input type="email" id="manualStudentSharedEmail" class="form-control form-control-sm" placeholder="Otomatis ikut Akun Bersama Kelas">
+                </div>
+                <div class="mb-3">
+                  <label for="manualStudentSharedPassword" class="form-label fw-bold small mb-1">Password Akun Google (Opsional)</label>
+                  <input type="text" id="manualStudentSharedPassword" class="form-control form-control-sm font-monospace" placeholder="Otomatis ikut Password Akun Kelas">
+                  <div class="form-text fs-9">Kosongkan agar otomatis mengikuti Akun Google Bersama kelas tersebut.</div>
                 </div>
                 <button type="submit" id="btnSaveManualStudent" class="btn btn-primary btn-sm w-100 fw-bold py-2">
                   <i class="bi bi-person-check-fill me-1"></i> Simpan Akun Siswa
@@ -1551,15 +1560,17 @@
                     <tr>
                       <th>#</th>
                       <th>Nama Siswa</th>
-                      <th>Jenjang Kelas</th>
-                      <th>Username Login</th>
-                      <th>Kata Sandi / Pass</th>
+                      <th>Jenjang</th>
+                      <th>User Login</th>
+                      <th>Sandi</th>
+                      <th>Akun Google Bersama</th>
+                      <th>Password Akun Google</th>
                       <th class="text-end">Aksi</th>
                     </tr>
                   </thead>
                   <tbody id="studentTableBody">
                     <tr>
-                      <td colspan="6" class="text-center text-muted py-4">Belum ada data siswa diimpor. Silakan unduh template, isi data, dan unggah file Excel di sebelah kiri.</td>
+                      <td colspan="8" class="text-center text-muted py-4">Belum ada data siswa diimpor. Silakan unduh template, isi data, dan unggah file Excel di sebelah kiri.</td>
                     </tr>
                   </tbody>
                 </table>
@@ -2463,10 +2474,20 @@
               <input type="text" id="editStudentUsername" class="form-control" required placeholder="Otomatis mengikuti nama atau ubah manual">
               <div class="form-text small">Disarankan sama dengan Nama Siswa agar mudah dipilih saat login.</div>
             </div>
-            <div class="mb-2">
+            <div class="mb-3">
               <label for="editStudentPassword" class="form-label fw-bold small">Kata Sandi / Password *</label>
               <input type="text" id="editStudentPassword" class="form-control font-monospace" required placeholder="Angka, huruf, atau gabungan (cth: 2026, siswa, MTsVII26)">
               <div class="form-text small">Boleh menggunakan angka, huruf, atau gabungan keduanya.</div>
+            </div>
+            <div class="mb-3">
+              <label for="editStudentSharedEmail" class="form-label fw-bold small">Akun Google Bersama (Opsional)</label>
+              <input type="email" id="editStudentSharedEmail" class="form-control" placeholder="Cth: kelas7.mtsalkhairaat@gmail.com">
+              <div class="form-text small">Otomatis mengikuti Akun Google Bersama kelas jika tersedia.</div>
+            </div>
+            <div class="mb-2">
+              <label for="editStudentSharedPassword" class="form-label fw-bold small">Password Akun Google (Opsional)</label>
+              <input type="text" id="editStudentSharedPassword" class="form-control font-monospace" placeholder="Cth: MtsAlkhairaat2026">
+              <div class="form-text small">Jika email diisi, perubahan otomatis tersinkron ke Akun Google Bersama kelas di Cloud.</div>
             </div>
           </div>
           <div class="modal-footer bg-light">
@@ -2546,7 +2567,7 @@
           </div>
           <h6 class="fw-bold text-dark mb-1" id="adminUpdateModalTitle">Memperbarui Portal Aplikasi...</h6>
           <div class="mb-2">
-            <span id="adminUpdateModalVersionBadge" class="badge bg-primary-subtle text-primary rounded-pill px-3 py-1 d-none">v2.2.28</span>
+            <span id="adminUpdateModalVersionBadge" class="badge bg-primary-subtle text-primary rounded-pill px-3 py-1 d-none">v2.2.29</span>
           </div>
           <div class="progress rounded-pill mb-2 shadow-sm" style="height: 12px; background-color: #e2e8f0;">
             <div id="adminUpdateModalBar" class="progress-bar progress-bar-striped progress-bar-animated bg-primary" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" style="width: 0%; transition: width 0.25s ease;"></div>
@@ -2613,7 +2634,7 @@
     let adminNewWorker = null;
     let adminSwReg = null;
     let userTriggeredAdminUpdate = false;
-    const ADMIN_LOCAL_VERSION = "2.2.28";
+    const ADMIN_LOCAL_VERSION = "2.2.29";
     const LS_ADMIN_ACKED_VER = "admin_acked_version_key";
     const LS_ADMIN_PENDING_UPDATE = "admin_pending_update_notice";
     const LS_ADMIN_UPDATE_COMPLETED = "admin_update_completed_notice";
@@ -2863,7 +2884,7 @@
       if (!('caches' in window)) return null;
       try {
         const names = await caches.keys();
-        const activeName = names.filter(n => n.startsWith('ebook-mts-v')).sort().pop() || 'ebook-mts-v2.78';
+        const activeName = names.filter(n => n.startsWith('ebook-mts-v')).sort().pop() || 'ebook-mts-v2.79';
         return await caches.open(activeName);
       } catch (_) {
         return null;
@@ -6398,6 +6419,7 @@
             username: username,
             password: password,
             ...(cleanSharedEmail ? { sharedEmail: cleanSharedEmail } : {}),
+            ...(cleanSharedPass ? { sharedPassword: cleanSharedPass } : {}),
             _hasCustomPass: hasCustomPass
           };
           explicitlyDeletedStudentIds.delete(newStudent.id);
@@ -6448,14 +6470,32 @@
       };
     }
 
+    function getSharedGoogleAccountForStudent(stu) {
+      const targetGrade = normalizeGrade(stu?.kelas || 'Kelas VII');
+      const classList = Array.isArray(window.__latestClassAccountsList) ? window.__latestClassAccountsList : [];
+      const classMatch = classList.find(a => a && normalizeGrade(a.gradeClass || '') === targetGrade && a.email);
+      const email = String(stu?.sharedEmail || classMatch?.email || '').trim();
+      const password = String(stu?.sharedPassword || classMatch?.password || '').trim();
+      return {
+        email,
+        password,
+        fromClass: Boolean(!stu?.sharedEmail && classMatch?.email)
+      };
+    }
+
     function openEditStudentModal(index) {
       if (index < 0 || index >= importedStudents.length) return;
       const stu = importedStudents[index];
+      const sharedAcc = getSharedGoogleAccountForStudent(stu);
       document.getElementById('editStudentIndex').value = String(index);
       document.getElementById('editStudentName').value = stu.nama || '';
       document.getElementById('editStudentGrade').value = stu.kelas || 'Kelas VII';
       document.getElementById('editStudentUsername').value = stu.username || stu.nama || '';
       document.getElementById('editStudentPassword').value = stu.password || '';
+      const sharedEmailEl = document.getElementById('editStudentSharedEmail');
+      const sharedPassEl = document.getElementById('editStudentSharedPassword');
+      if (sharedEmailEl) sharedEmailEl.value = sharedAcc.email || '';
+      if (sharedPassEl) sharedPassEl.value = sharedAcc.password || '';
 
       const nameInput = document.getElementById('editStudentName');
       const userInput = document.getElementById('editStudentUsername');
@@ -6477,6 +6517,8 @@
       const newKelas = (document.getElementById('editStudentGrade').value || 'Kelas VII').trim();
       const newUsername = (document.getElementById('editStudentUsername').value || '').trim() || newNama;
       const newPassword = (document.getElementById('editStudentPassword').value || '').trim();
+      const newSharedEmailRaw = (document.getElementById('editStudentSharedEmail')?.value || '').trim().toLowerCase();
+      const newSharedPass = (document.getElementById('editStudentSharedPassword')?.value || '').trim();
 
       if (!newNama || !newPassword) {
         alert('Nama siswa dan kata sandi wajib diisi.');
@@ -6484,17 +6526,31 @@
       }
 
       const oldStu = importedStudents[idx];
-      importedStudents[idx] = {
+      const cleanSharedEmail = isLikelyEmailToken(newSharedEmailRaw) ? newSharedEmailRaw : '';
+      const updatedStu = {
         ...oldStu,
         nama: newNama,
         kelas: newKelas,
         username: newUsername,
         password: newPassword
       };
+      if (cleanSharedEmail) updatedStu.sharedEmail = cleanSharedEmail;
+      else delete updatedStu.sharedEmail;
+      if (newSharedPass) updatedStu.sharedPassword = newSharedPass;
+      else delete updatedStu.sharedPassword;
+      importedStudents[idx] = updatedStu;
 
       sortAndRenumberStudents();
       renderStudentTable();
       saveStudentsToStorage();
+
+      if (cleanSharedEmail && typeof window.cloudAdminSyncExtractedClassAccounts === 'function') {
+        window.cloudAdminSyncExtractedClassAccounts([{
+          gradeClass: newKelas,
+          email: cleanSharedEmail,
+          password: newSharedPass
+        }]);
+      }
 
       const modalEl = document.getElementById('editStudentModal');
       if (modalEl && typeof bootstrap !== 'undefined') {
@@ -6541,11 +6597,16 @@
       const gradeEl = document.getElementById('manualStudentGrade');
       const userEl = document.getElementById('manualStudentUsername');
       const passEl = document.getElementById('manualStudentPassword');
+      const sharedEmailEl = document.getElementById('manualStudentSharedEmail');
+      const sharedPassEl = document.getElementById('manualStudentSharedPassword');
 
       const cleanNama = (nameEl?.value || '').trim();
       const cleanKelas = normalizeGrade(gradeEl?.value || 'Kelas VII');
       const cleanUsername = (userEl?.value || '').trim() || cleanNama;
       const cleanPassword = (passEl?.value || '').trim();
+      const rawSharedEmail = (sharedEmailEl?.value || '').trim().toLowerCase();
+      const cleanSharedEmail = isLikelyEmailToken(rawSharedEmail) ? rawSharedEmail : '';
+      const cleanSharedPass = (sharedPassEl?.value || '').trim();
 
       if (!cleanNama || !cleanPassword) {
         showManualFeedback('manualStudentFeedback', 'Nama siswa dan kata sandi wajib diisi.', true);
@@ -6573,7 +6634,9 @@
           kelas: cleanKelas,
           username: cleanUsername,
           password: cleanPassword,
-          role: 'STUDENT'
+          role: 'STUDENT',
+          ...(cleanSharedEmail ? { sharedEmail: cleanSharedEmail } : {}),
+          ...(cleanSharedPass ? { sharedPassword: cleanSharedPass } : {})
         };
         delete updated.passwordHash;
         importedStudents[existingIndex] = updated;
@@ -6589,7 +6652,9 @@
           kelas: cleanKelas,
           role: 'STUDENT',
           username: cleanUsername,
-          password: cleanPassword
+          password: cleanPassword,
+          ...(cleanSharedEmail ? { sharedEmail: cleanSharedEmail } : {}),
+          ...(cleanSharedPass ? { sharedPassword: cleanSharedPass } : {})
         };
         explicitlyDeletedStudentIds.delete(newStudent.id);
         explicitlyDeletedStudentKeys.delete(candidateKey);
@@ -6604,15 +6669,39 @@
       renderStudentTable();
       saveStudentsToStorage();
 
+      if (cleanSharedEmail && typeof window.cloudAdminSyncExtractedClassAccounts === 'function') {
+        window.cloudAdminSyncExtractedClassAccounts([{
+          gradeClass: cleanKelas,
+          email: cleanSharedEmail,
+          password: cleanSharedPass
+        }]);
+      }
+
       if (nameEl) nameEl.value = '';
       if (userEl) userEl.value = '';
       if (passEl) passEl.value = getPasswordForGrade(cleanKelas);
+      if (sharedEmailEl) sharedEmailEl.value = '';
+      if (sharedPassEl) sharedPassEl.value = '';
       manualStudentUsernameTouched = false;
       manualStudentPasswordTouched = false;
       if (nameEl) nameEl.focus();
 
       showManualFeedback('manualStudentFeedback', `Akun siswa "${cleanNama}" (${cleanKelas}) berhasil ${actionText} & disinkronkan.`);
     };
+
+    function refreshManualStudentSharedPlaceholders() {
+      const gradeEl = document.getElementById('manualStudentGrade');
+      const sharedEmailEl = document.getElementById('manualStudentSharedEmail');
+      const sharedPassEl = document.getElementById('manualStudentSharedPassword');
+      if (!gradeEl) return;
+      const shared = getSharedGoogleAccountForStudent({ kelas: gradeEl.value || 'Kelas VII' });
+      if (sharedEmailEl) {
+        sharedEmailEl.placeholder = shared.email ? `Otomatis: ${shared.email}` : 'Otomatis ikut Akun Bersama Kelas';
+      }
+      if (sharedPassEl) {
+        sharedPassEl.placeholder = shared.password ? `Otomatis: ${shared.password}` : 'Otomatis ikut Password Akun Kelas';
+      }
+    }
 
     (function initManualStudentFormListeners() {
       const nameEl = document.getElementById('manualStudentName');
@@ -6632,6 +6721,7 @@
           if (!manualStudentPasswordTouched) {
             passEl.value = getPasswordForGrade(gradeEl.value || 'Kelas VII');
           }
+          refreshManualStudentSharedPlaceholders();
         });
         passEl.addEventListener('input', () => {
           manualStudentPasswordTouched = passEl.value.trim() !== getPasswordForGrade(gradeEl.value || 'Kelas VII');
@@ -6678,7 +6768,7 @@
       studentTableBody.innerHTML = '';
 
       if (importedStudents.length === 0) {
-        studentTableBody.innerHTML = `<tr><td colspan="6" class="text-center text-muted py-4">Belum ada data siswa diimpor. Silakan unduh template, isi data, dan unggah file Excel di sebelah kiri.</td></tr>`;
+        studentTableBody.innerHTML = `<tr><td colspan="8" class="text-center text-muted py-4">Belum ada data siswa diimpor. Silakan unduh template, isi data, dan unggah file Excel di sebelah kiri.</td></tr>`;
         return;
       }
 
@@ -6688,7 +6778,7 @@
           : '';
         studentTableBody.innerHTML = `
           <tr>
-            <td colspan="6" class="text-center py-4 bg-light">
+            <td colspan="8" class="text-center py-4 bg-light">
               <div class="text-primary fw-bold mb-1">
                 <i class="bi bi-eye-slash-fill me-1"></i> Data Akun Siswa Disembunyikan (${importedStudents.length} Siswa Tersimpan Aman) ${pinHint}
               </div>
@@ -6707,7 +6797,7 @@
         : importedStudents.filter(stu => stu.kelas === currentStudentFilterGrade);
 
       if (filteredStudents.length === 0) {
-        studentTableBody.innerHTML = `<tr><td colspan="6" class="text-center text-muted py-4">Belum ada data siswa untuk ${escapeStudentHtml(currentStudentFilterGrade)}.</td></tr>`;
+        studentTableBody.innerHTML = `<tr><td colspan="8" class="text-center text-muted py-4">Belum ada data siswa untuk ${escapeStudentHtml(currentStudentFilterGrade)}.</td></tr>`;
         return;
       }
 
@@ -6717,6 +6807,14 @@
         if (stu.kelas === 'Kelas VIII') gradeBadgeClass = 'bg-info-subtle text-info-emphasis';
         else if (stu.kelas === 'Kelas IX') gradeBadgeClass = 'bg-warning-subtle text-warning-emphasis';
 
+        const sharedAcc = getSharedGoogleAccountForStudent(stu);
+        const sharedEmailHtml = sharedAcc.email
+          ? `<span class="badge bg-primary-subtle text-primary-emphasis" title="${sharedAcc.fromClass ? 'Mengikuti Akun Google Bersama kelas' : 'Tersimpan pada akun siswa'}"><i class="bi bi-envelope-check me-1"></i>${escapeStudentHtml(sharedAcc.email)}</span>`
+          : '<span class="text-muted fs-9">-</span>';
+        const sharedPassHtml = sharedAcc.password
+          ? `<code class="bg-light px-2 py-1 rounded border text-dark">${escapeStudentHtml(sharedAcc.password)}</code>`
+          : '<span class="text-muted fs-9">-</span>';
+
         const tr = document.createElement('tr');
         tr.innerHTML = `
           <td>${stu.no}</td>
@@ -6724,8 +6822,10 @@
           <td><span class="badge ${gradeBadgeClass}">${escapeStudentHtml(stu.kelas)}</span></td>
           <td><code>${escapeStudentHtml(stu.username)}</code></td>
           <td><span class="badge bg-success font-monospace fs-7">${escapeStudentHtml(stu.password)}</span></td>
+          <td>${sharedEmailHtml}</td>
+          <td>${sharedPassHtml}</td>
           <td class="text-end text-nowrap">
-            <button class="btn btn-outline-primary btn-sm py-0 px-2 me-1" onclick="openEditStudentModal(${actualIndex})" title="Edit Nama / Kelas / Sandi Siswa">
+            <button class="btn btn-outline-primary btn-sm py-0 px-2 me-1" onclick="openEditStudentModal(${actualIndex})" title="Edit Nama / Kelas / Sandi / Akun Google Siswa">
               <i class="bi bi-pencil"></i>
             </button>
             <button class="btn btn-outline-danger btn-sm py-0 px-2" onclick="deleteStudent(${actualIndex})" title="Hapus Akun Siswa">
@@ -6736,6 +6836,8 @@
         studentTableBody.appendChild(tr);
       });
     }
+    window.renderStudentTable = renderStudentTable;
+    window.refreshManualStudentSharedPlaceholders = refreshManualStudentSharedPlaceholders;
 
     // Student Grade Filter Buttons
     document.querySelectorAll('.student-grade-filter-btn').forEach(btn => {
@@ -7976,13 +8078,18 @@
             alert('Belum ada data siswa untuk diunduh.');
             return;
           }
-          const excelData = importedStudents.map(s => ({
-            'No': s.no,
-            'Nama Siswa': s.nama,
-            'Jenjang Kelas': s.kelas,
-            'Nama Login': s.username,
-            'Kata Sandi / Pass': s.password
-          }));
+          const excelData = importedStudents.map(s => {
+            const sharedAcc = getSharedGoogleAccountForStudent(s);
+            return {
+              'No': s.no,
+              'Nama Siswa': s.nama,
+              'Jenjang': s.kelas,
+              'User Login': s.username,
+              'Sandi': s.password,
+              'Akun Google Bersama': sharedAcc.email || '-',
+              'Password Akun Google': sharedAcc.password || '-'
+            };
+          });
           const worksheet = XLSX.utils.json_to_sheet(excelData);
           const workbook = XLSX.utils.book_new();
           XLSX.utils.book_append_sheet(workbook, worksheet, 'Kartu Login Siswa');
@@ -8628,6 +8735,13 @@
 
     function renderClassAccounts(list) {
       latestClassAccountsList = Array.isArray(list) ? list : [];
+      window.__latestClassAccountsList = latestClassAccountsList;
+      if (typeof window.renderStudentTable === 'function') {
+        window.renderStudentTable();
+      }
+      if (typeof window.refreshManualStudentSharedPlaceholders === 'function') {
+        window.refreshManualStudentSharedPlaceholders();
+      }
       const tbody = document.getElementById('classAccountsTableBody');
       if (!tbody) return;
       if (list.length === 0) {
@@ -9785,6 +9899,8 @@
                   role: String(acc.role || '').toUpperCase() === 'TEACHER' ? 'TEACHER' : 'STUDENT',
                   subject: acc.subject || '',
                   rekapUrl: acc.rekapUrl || '',
+                  sharedEmail: prev?.sharedEmail || '',
+                  sharedPassword: prev?.sharedPassword || '',
                   password: prev?.password || '',
                   passwordHash: acc.passwordHash || ''
                 };
@@ -10649,6 +10765,8 @@
                   subject: acc.subject || '',
                   rekapUrl: acc.rekapUrl || '',
                   email: prev?.email || (String(acc.role || '').toUpperCase() === 'TEACHER' ? findTeacherEmailByName(acc.nama, snapshot?.syncState?.teacherProfiles) : ''),
+                  sharedEmail: prev?.sharedEmail || '',
+                  sharedPassword: prev?.sharedPassword || '',
                   password: prev?.password || '',
                   passwordHash: acc.passwordHash || ''
                 };

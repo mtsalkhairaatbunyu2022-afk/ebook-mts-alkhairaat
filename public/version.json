@@ -1,5 +1,5 @@
 {
-  "versionCode": 29,
-  "versionName": "2.2.28",
-  "releaseNotes": "Menambahkan scroll bar horizontal di bagian bawah tabel Daftar Akun Siswa dan Daftar Akun Guru di Portal Admin."
+  "versionCode": 30,
+  "versionName": "2.2.29",
+  "releaseNotes": "Menampilkan kolom Akun Google Bersama dan Password Akun Google pada Daftar Akun Siswa (termasuk form tambah manual, modal edit, dan unduhan Excel) di Portal Admin."
 }
