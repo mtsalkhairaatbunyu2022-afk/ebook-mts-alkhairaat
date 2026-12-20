@@ -16,6 +16,8 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import com.example.ui.theme.tactileBounce
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.automirrored.filled.ExitToApp
 import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.filled.*
@@ -481,69 +483,183 @@ fun MainAppContent(
                         )
                     },
                     bottomBar = {
-                        // Standard interactive M3 navigation bar with active pills
-                        NavigationBar(
-                            modifier = Modifier.testTag("bottom_nav")
-                        ) {
-                            NavigationBarItem(
-                                selected = currentTabSelected == SchoolAppNavigator.DASHBOARD,
-                                onClick = {
-                                    viewModel.selectedCategoryFilter = "Buku"
-                                    currentTabSelected = SchoolAppNavigator.DASHBOARD
-                                },
-                                icon = {
-                                    Icon(
-                                        imageVector = if (currentTabSelected == SchoolAppNavigator.DASHBOARD) Icons.Default.Dashboard else Icons.Outlined.Dashboard,
-                                        contentDescription = if (isTeacher) "Kelola Buku" else "Dashboard"
-                                    )
-                                },
-                                label = { Text(if (isTeacher) "Kelola Buku" else "Dashboard", maxLines = 1) },
-                                modifier = Modifier.testTag("nav_dashboard")
-                            )
-
+                        val orderedTabs = remember(isTeacher) {
                             if (isTeacher) {
-                                NavigationBarItem(
-                                    selected = currentTabSelected == SchoolAppNavigator.VIDEOS,
-                                    onClick = {
-                                        viewModel.selectedCategoryFilter = "Video"
-                                        currentTabSelected = SchoolAppNavigator.VIDEOS
-                                    },
-                                    icon = {
-                                        Icon(
-                                            imageVector = if (currentTabSelected == SchoolAppNavigator.VIDEOS) Icons.Default.VideoLibrary else Icons.Outlined.VideoLibrary,
-                                            contentDescription = "Kelola Video"
-                                        )
-                                    },
-                                    label = { Text("Kelola Video", maxLines = 1) },
-                                    modifier = Modifier.testTag("nav_videos")
+                                listOf(
+                                    SchoolAppNavigator.DASHBOARD,
+                                    SchoolAppNavigator.VIDEOS,
+                                    SchoolAppNavigator.LMS,
+                                    SchoolAppNavigator.NOTES
+                                )
+                            } else {
+                                listOf(
+                                    SchoolAppNavigator.DASHBOARD,
+                                    SchoolAppNavigator.LMS,
+                                    SchoolAppNavigator.NOTES
                                 )
                             }
+                        }
+                        val navigateToTab: (SchoolAppNavigator) -> Unit = { target ->
+                            when (target) {
+                                SchoolAppNavigator.DASHBOARD -> viewModel.selectedCategoryFilter = "Buku"
+                                SchoolAppNavigator.VIDEOS -> viewModel.selectedCategoryFilter = "Video"
+                                else -> {}
+                            }
+                            currentTabSelected = target
+                        }
+                        val currentTabIndex = orderedTabs.indexOf(currentTabSelected).coerceAtLeast(0)
 
-                            NavigationBarItem(
-                                selected = currentTabSelected == SchoolAppNavigator.LMS,
-                                onClick = { currentTabSelected = SchoolAppNavigator.LMS },
-                                icon = {
-                                    Icon(
-                                        imageVector = if (currentTabSelected == SchoolAppNavigator.LMS) Icons.Default.Assignment else Icons.Outlined.Assignment,
-                                        contentDescription = if (isTeacher) "Kelola LMS" else "LMS & Tugas"
-                                    )
-                                },
-                                label = { Text(if (isTeacher) "Kelola LMS" else "LMS & Tugas", maxLines = 1) },
-                                modifier = Modifier.testTag("nav_lms")
-                            )
+                        Column(modifier = Modifier.fillMaxWidth()) {
+                            // Quick Back / Dashboard / Next bar matching Desktop Portal Guru
+                            Surface(
+                                color = MaterialTheme.colorScheme.surface,
+                                tonalElevation = 3.dp,
+                                shadowElevation = 4.dp,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .testTag("quick_nav_bar")
+                            ) {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 12.dp, vertical = 6.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    val backInteraction = remember { MutableInteractionSource() }
+                                    OutlinedButton(
+                                        onClick = {
+                                            val prevIdx = (currentTabIndex - 1 + orderedTabs.size) % orderedTabs.size
+                                            navigateToTab(orderedTabs[prevIdx])
+                                        },
+                                        interactionSource = backInteraction,
+                                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 0.dp),
+                                        shape = RoundedCornerShape(10.dp),
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .height(48.dp)
+                                            .tactileBounce(backInteraction)
+                                            .testTag("btn_quick_back")
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                                            contentDescription = "Back",
+                                            modifier = Modifier.size(16.dp)
+                                        )
+                                        Spacer(modifier = Modifier.width(4.dp))
+                                        Text("Back", fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                                    }
 
-                            NavigationBarItem(
-                                selected = currentTabSelected == SchoolAppNavigator.NOTES,
-                                onClick = { currentTabSelected = SchoolAppNavigator.NOTES },
-                                icon = {
-                                    Icon(
-                                        imageVector = if (currentTabSelected == SchoolAppNavigator.NOTES) Icons.Default.EditNote else Icons.Outlined.EditNote,
-                                        contentDescription = "Catatan"
+                                    val dashInteraction = remember { MutableInteractionSource() }
+                                    FilledTonalButton(
+                                        onClick = {
+                                            if (isTeacher) {
+                                                viewModel.selectedGradeFilter = ""
+                                            }
+                                            navigateToTab(SchoolAppNavigator.DASHBOARD)
+                                        },
+                                        interactionSource = dashInteraction,
+                                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 0.dp),
+                                        shape = RoundedCornerShape(10.dp),
+                                        modifier = Modifier
+                                            .weight(1.15f)
+                                            .height(48.dp)
+                                            .tactileBounce(dashInteraction)
+                                            .testTag("btn_quick_dashboard")
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Default.Home,
+                                            contentDescription = "Dashboard",
+                                            modifier = Modifier.size(16.dp)
+                                        )
+                                        Spacer(modifier = Modifier.width(4.dp))
+                                        Text("Dashboard", fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                                    }
+
+                                    val nextInteraction = remember { MutableInteractionSource() }
+                                    Button(
+                                        onClick = {
+                                            val nextIdx = (currentTabIndex + 1) % orderedTabs.size
+                                            navigateToTab(orderedTabs[nextIdx])
+                                        },
+                                        interactionSource = nextInteraction,
+                                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 0.dp),
+                                        shape = RoundedCornerShape(10.dp),
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .height(48.dp)
+                                            .tactileBounce(nextInteraction)
+                                            .testTag("btn_quick_next")
+                                    ) {
+                                        Text("Next", fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                                        Spacer(modifier = Modifier.width(4.dp))
+                                        Icon(
+                                            imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+                                            contentDescription = "Next",
+                                            modifier = Modifier.size(16.dp)
+                                        )
+                                    }
+                                }
+                            }
+
+                            // Standard interactive M3 navigation bar with active pills
+                            NavigationBar(
+                                modifier = Modifier.testTag("bottom_nav")
+                            ) {
+                                NavigationBarItem(
+                                    selected = currentTabSelected == SchoolAppNavigator.DASHBOARD,
+                                    onClick = { navigateToTab(SchoolAppNavigator.DASHBOARD) },
+                                    icon = {
+                                        Icon(
+                                            imageVector = if (currentTabSelected == SchoolAppNavigator.DASHBOARD) Icons.Default.Dashboard else Icons.Outlined.Dashboard,
+                                            contentDescription = if (isTeacher) "Kelola Buku" else "Dashboard"
+                                        )
+                                    },
+                                    label = { Text(if (isTeacher) "Kelola Buku" else "Dashboard", maxLines = 1) },
+                                    modifier = Modifier.testTag("nav_dashboard")
+                                )
+
+                                if (isTeacher) {
+                                    NavigationBarItem(
+                                        selected = currentTabSelected == SchoolAppNavigator.VIDEOS,
+                                        onClick = { navigateToTab(SchoolAppNavigator.VIDEOS) },
+                                        icon = {
+                                            Icon(
+                                                imageVector = if (currentTabSelected == SchoolAppNavigator.VIDEOS) Icons.Default.VideoLibrary else Icons.Outlined.VideoLibrary,
+                                                contentDescription = "Kelola Video"
+                                            )
+                                        },
+                                        label = { Text("Kelola Video", maxLines = 1) },
+                                        modifier = Modifier.testTag("nav_videos")
                                     )
-                                },
-                                label = { Text("Catatan", maxLines = 1) },
-                                modifier = Modifier.testTag("nav_notes")
-                            )
+                                }
+
+                                NavigationBarItem(
+                                    selected = currentTabSelected == SchoolAppNavigator.LMS,
+                                    onClick = { navigateToTab(SchoolAppNavigator.LMS) },
+                                    icon = {
+                                        Icon(
+                                            imageVector = if (currentTabSelected == SchoolAppNavigator.LMS) Icons.Default.Assignment else Icons.Outlined.Assignment,
+                                            contentDescription = if (isTeacher) "Kelola LMS" else "LMS & Tugas"
+                                        )
+                                    },
+                                    label = { Text(if (isTeacher) "Kelola LMS" else "LMS & Tugas", maxLines = 1) },
+                                    modifier = Modifier.testTag("nav_lms")
+                                )
+
+                                NavigationBarItem(
+                                    selected = currentTabSelected == SchoolAppNavigator.NOTES,
+                                    onClick = { navigateToTab(SchoolAppNavigator.NOTES) },
+                                    icon = {
+                                        Icon(
+                                            imageVector = if (currentTabSelected == SchoolAppNavigator.NOTES) Icons.Default.EditNote else Icons.Outlined.EditNote,
+                                            contentDescription = "Catatan"
+                                        )
+                                    },
+                                    label = { Text("Catatan", maxLines = 1) },
+                                    modifier = Modifier.testTag("nav_notes")
+                                )
+                            }
                         }
                     }
                 ) { innerPadding ->
