@@ -8,6 +8,7 @@ import {
   signOut,
   onAuthStateChanged,
   setPersistence,
+  indexedDBLocalPersistence,
   browserLocalPersistence
 } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 import {
@@ -25,9 +26,73 @@ import {
   serverTimestamp
 } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
+const DEFAULT_AUTH_DOMAIN = "gen-lang-client-0529075523.firebaseapp.com";
+const REDIRECT_PENDING_KEY = "fb_google_redirect_pending_v1";
+const REDIRECT_AUTH_DOMAIN_KEY = "fb_google_redirect_auth_domain_v1";
+
+async function resolveAuthDomain() {
+  try {
+    if (typeof window === "undefined") {
+      return { authDomain: DEFAULT_AUTH_DOMAIN, sameOrigin: false };
+    }
+    const host = String(window.location.hostname || "").trim().toLowerCase();
+    const isHttps = window.location.protocol === "https:";
+    if (
+      !host ||
+      !isHttps ||
+      host === "localhost" ||
+      host === "127.0.0.1" ||
+      host.endsWith(".firebaseapp.com") ||
+      host.endsWith(".web.app")
+    ) {
+      return { authDomain: DEFAULT_AUTH_DOMAIN, sameOrigin: false };
+    }
+
+    // If returning from a Google redirect, always finish on the exact authDomain that started it
+    try {
+      if (sessionStorage.getItem(REDIRECT_PENDING_KEY) === "1") {
+        const pendingDomain = String(sessionStorage.getItem(REDIRECT_AUTH_DOMAIN_KEY) || "").trim().toLowerCase();
+        if (pendingDomain === host) {
+          return { authDomain: host, sameOrigin: true };
+        }
+        if (pendingDomain === DEFAULT_AUTH_DOMAIN) {
+          return { authDomain: DEFAULT_AUTH_DOMAIN, sameOrigin: false };
+        }
+      }
+    } catch (_) {}
+
+    if (typeof navigator !== "undefined" && navigator.onLine === false) {
+      return { authDomain: DEFAULT_AUTH_DOMAIN, sameOrigin: false };
+    }
+
+    const controller = typeof AbortController !== "undefined" ? new AbortController() : null;
+    const timeoutId = controller ? setTimeout(() => controller.abort(), 1500) : null;
+    try {
+      const res = await fetch("/__/auth/handler", {
+        method: "HEAD",
+        cache: "no-store",
+        credentials: "same-origin",
+        signal: controller ? controller.signal : undefined
+      });
+      if (res.headers.get("X-Firebase-Auth-Proxy") === "1" && res.status >= 200 && res.status < 500 && res.status !== 404) {
+        return { authDomain: host, sameOrigin: true };
+      }
+    } catch (_) {
+      // Proxy not present on this host yet — fall back cleanly to firebaseapp.com
+    } finally {
+      if (timeoutId) clearTimeout(timeoutId);
+    }
+  } catch (_) {}
+  return { authDomain: DEFAULT_AUTH_DOMAIN, sameOrigin: false };
+}
+
+const resolvedAuthInfo = await resolveAuthDomain();
+export const resolvedAuthDomain = resolvedAuthInfo.authDomain;
+export const isSameOriginAuthActive = resolvedAuthInfo.sameOrigin;
+
 export const FIREBASE_CONFIG = {
   apiKey: "AIzaSyC5769YfauApuNvd1d9_KV5mOyNLZEvBg4",
-  authDomain: "gen-lang-client-0529075523.firebaseapp.com",
+  authDomain: resolvedAuthDomain,
   projectId: "gen-lang-client-0529075523",
   storageBucket: "gen-lang-client-0529075523.firebasestorage.app",
   messagingSenderId: "661578038342",
@@ -41,9 +106,11 @@ const app = initializeApp(FIREBASE_CONFIG);
 export const auth = getAuth(app);
 export const db = getFirestore(app, FIRESTORE_DATABASE_ID);
 
-setPersistence(auth, browserLocalPersistence).catch((err) => {
-  console.warn("Gagal menyetel persistence auth:", err);
-});
+setPersistence(auth, indexedDBLocalPersistence)
+  .catch(() => setPersistence(auth, browserLocalPersistence))
+  .catch((err) => {
+    console.warn("Gagal menyetel persistence auth:", err);
+  });
 
 export function isVerifiedAdmin(user) {
   if (!user) return false;
@@ -153,8 +220,6 @@ export function getExpectedGradeForSharedEmail(email, syncState = null) {
   return DEFAULT_SHARED_EMAIL_GRADES[clean] || null;
 }
 
-const REDIRECT_PENDING_KEY = "fb_google_redirect_pending_v1";
-
 function isStandalonePwa() {
   try {
     return Boolean(
@@ -174,17 +239,38 @@ function isMobileBrowser() {
   }
 }
 
+function clearPendingRedirectState() {
+  try {
+    sessionStorage.removeItem(REDIRECT_PENDING_KEY);
+    sessionStorage.removeItem(REDIRECT_AUTH_DOMAIN_KEY);
+  } catch (_) {}
+}
+
+function markPendingRedirectState() {
+  try {
+    sessionStorage.setItem(REDIRECT_PENDING_KEY, "1");
+    sessionStorage.setItem(REDIRECT_AUTH_DOMAIN_KEY, resolvedAuthDomain);
+  } catch (_) {}
+}
+
 function formatGoogleAuthError(err) {
   const code = String(err?.code || "");
+  const rawMessage = String(err?.message || "");
   if (code === "auth/unauthorized-domain") {
     const host = window.location.hostname || "domain ini";
     return new Error(
       `Domain '${host}' belum diotorisasi di Firebase Console. Buka Firebase Console -> Authentication -> Settings -> Authorized domains lalu tambahkan '${host}'.`
     );
   }
+  if (rawMessage.includes("redirect_uri_mismatch")) {
+    const origin = window.location.origin || `https://${resolvedAuthDomain}`;
+    return new Error(
+      `URI pengalihan '${origin}/__/auth/handler' belum terdaftar di Google Cloud Console -> APIs & Services -> Credentials -> OAuth 2.0 Client ID -> Authorized redirect URIs.`
+    );
+  }
   if (code === "auth/popup-closed-by-user") {
     return new Error(
-      "Jendela login Google tertutup sebelum selesai memilih akun. Tekan Hubungkan sekali lagi dan jangan tekan tombol kembali saat daftar akun Google muncul (jika terjadi di aplikasi HP terinstal, coba buka lewat browser Chrome)."
+      "Jendela login Google tertutup sebelum selesai memilih akun. Tekan Hubungkan sekali lagi dan jangan tekan tombol kembali saat daftar akun Google muncul."
     );
   }
   if (code === "auth/cancelled-popup-request") {
@@ -196,7 +282,7 @@ function formatGoogleAuthError(err) {
   if (code === "auth/network-request-failed") {
     return new Error("Koneksi internet terganggu saat menghubungi Google. Periksa jaringan lalu coba lagi.");
   }
-  return err instanceof Error ? err : new Error(String(err?.message || "Gagal login Google."));
+  return err instanceof Error ? err : new Error(rawMessage || "Gagal login Google.");
 }
 
 export async function completeRedirectSignIn() {
@@ -207,22 +293,35 @@ export async function completeRedirectSignIn() {
   try {
     const result = await getRedirectResult(auth);
     if (result && result.user) {
-      try { sessionStorage.removeItem(REDIRECT_PENDING_KEY); } catch (_) {}
+      clearPendingRedirectState();
       return { user: result.user, error: null };
     }
-    if (wasPending && !auth.currentUser) {
-      try { sessionStorage.removeItem(REDIRECT_PENDING_KEY); } catch (_) {}
-      return {
-        user: null,
-        error: "Login Google belum selesai di mode aplikasi terinstal. Coba buka lewat browser Chrome (menu ⋮ → Buka di Chrome) atau izinkan cookie pihak ketiga di pengaturan Chrome."
-      };
+    if (typeof auth.authStateReady === "function") {
+      try {
+        await auth.authStateReady();
+      } catch (_) {}
+    }
+    if (auth.currentUser) {
+      clearPendingRedirectState();
+      return { user: auth.currentUser, error: null };
     }
     if (wasPending) {
-      try { sessionStorage.removeItem(REDIRECT_PENDING_KEY); } catch (_) {}
+      clearPendingRedirectState();
+      const origin = (typeof window !== "undefined" && window.location.origin) ? window.location.origin : `https://${resolvedAuthDomain}`;
+      if (isSameOriginAuthActive) {
+        return {
+          user: null,
+          error: `Login Google belum selesai. Pastikan URI '${origin}/__/auth/handler' sudah ditambahkan ke Google Cloud Console (Authorized redirect URIs), lalu coba tekan Hubungkan kembali.`
+        };
+      }
+      return {
+        user: null,
+        error: "Login Google di mode aplikasi terinstal belum dapat menyelesaikan pengalihan lintas domain. Pastikan pembaruan proxy '/__/auth/' sudah aktif di Cloudflare Pages atau buka lewat browser Chrome."
+      };
     }
     return { user: null, error: null };
   } catch (err) {
-    try { sessionStorage.removeItem(REDIRECT_PENDING_KEY); } catch (_) {}
+    clearPendingRedirectState();
     return { user: null, error: formatGoogleAuthError(err).message };
   }
 }
@@ -232,14 +331,20 @@ export async function signInGoogle({ selectAccount = true, allowRedirect = true 
   if (selectAccount) {
     provider.setCustomParameters({ prompt: "select_account" });
   }
-  const standaloneMobile = isStandalonePwa() && isMobileBrowser();
-  if (standaloneMobile && allowRedirect) {
-    try { sessionStorage.setItem(REDIRECT_PENDING_KEY, "1"); } catch (_) {}
+  const standalone = isStandalonePwa();
+  const mobile = isMobileBrowser();
+  const preferRedirect = allowRedirect && (
+    (isSameOriginAuthActive && (standalone || mobile)) ||
+    (!isSameOriginAuthActive && standalone && mobile)
+  );
+  if (preferRedirect) {
+    markPendingRedirectState();
     await signInWithRedirect(auth, provider);
     return null;
   }
   try {
     const result = await signInWithPopup(auth, provider);
+    clearPendingRedirectState();
     return result.user;
   } catch (err) {
     const code = String(err?.code || "");
@@ -247,9 +352,9 @@ export async function signInGoogle({ selectAccount = true, allowRedirect = true 
       allowRedirect &&
       (code === "auth/popup-blocked" ||
        code === "auth/operation-not-supported-in-this-environment" ||
-       (isStandalonePwa() && code === "auth/popup-closed-by-user"))
+       ((standalone || mobile) && code === "auth/popup-closed-by-user"))
     ) {
-      try { sessionStorage.setItem(REDIRECT_PENDING_KEY, "1"); } catch (_) {}
+      markPendingRedirectState();
       await signInWithRedirect(auth, provider);
       return null;
     }

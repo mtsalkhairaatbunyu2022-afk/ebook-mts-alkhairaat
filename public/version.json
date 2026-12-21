@@ -1,5 +1,5 @@
 {
-  "versionCode": 35,
-  "versionName": "2.2.34",
-  "releaseNotes": "Memperbaiki login Google (auth/popup-closed-by-user) di aplikasi HP terinstal (PWA standalone) dengan mode alihkan otomatis (signInWithRedirect) dan pesan error bahasa Indonesia."
+  "versionCode": 36,
+  "versionName": "2.2.35",
+  "releaseNotes": "Menambahkan proxy autentikasi first-party (/__/auth/ dan /__/firebase/) untuk Cloudflare Pages, pengecualian Service Worker, dan persistensi IndexedDB agar login Google bekerja sama baiknya di aplikasi terinstal (PWA) maupun browser pada komputer dan Android."
 }

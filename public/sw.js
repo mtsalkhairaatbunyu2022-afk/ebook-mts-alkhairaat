@@ -1,4 +1,4 @@
-const CACHE_NAME = 'ebook-mts-v2.84';
+const CACHE_NAME = 'ebook-mts-v2.85';
 const CDN_CACHE_NAME = 'ebook-mts-cdn-v2';
 
 const urlsToCache = [
@@ -57,8 +57,9 @@ self.addEventListener('fetch', event => {
 
   const url = new URL(event.request.url);
 
-  // Never intercept Google Drive, Docs, YouTube, Firebase, or gstatic requests
+  // Never intercept Firebase Auth proxy routes (/__/auth/*, /__/firebase/*), Google Drive, Docs, YouTube, Firebase, or gstatic requests
   if (
+    url.pathname.startsWith('/__/') ||
     url.hostname.includes('google.com') ||
     url.hostname.includes('googleapis.com') ||
     url.hostname.includes('googleusercontent.com') ||
