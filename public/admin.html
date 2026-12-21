@@ -2605,7 +2605,7 @@
           </div>
           <h6 class="fw-bold text-dark mb-1" id="adminUpdateModalTitle">Memperbarui Portal Aplikasi...</h6>
           <div class="mb-2">
-            <span id="adminUpdateModalVersionBadge" class="badge bg-primary-subtle text-primary rounded-pill px-3 py-1 d-none">v2.2.33</span>
+            <span id="adminUpdateModalVersionBadge" class="badge bg-primary-subtle text-primary rounded-pill px-3 py-1 d-none">v2.2.34</span>
           </div>
           <div class="progress rounded-pill mb-2 shadow-sm" style="height: 12px; background-color: #e2e8f0;">
             <div id="adminUpdateModalBar" class="progress-bar progress-bar-striped progress-bar-animated bg-primary" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" style="width: 0%; transition: width 0.25s ease;"></div>
@@ -2672,7 +2672,7 @@
     let adminNewWorker = null;
     let adminSwReg = null;
     let userTriggeredAdminUpdate = false;
-    const ADMIN_LOCAL_VERSION = "2.2.33";
+    const ADMIN_LOCAL_VERSION = "2.2.34";
     const LS_ADMIN_ACKED_VER = "admin_acked_version_key";
     const LS_ADMIN_PENDING_UPDATE = "admin_pending_update_notice";
     const LS_ADMIN_UPDATE_COMPLETED = "admin_update_completed_notice";
@@ -2922,7 +2922,7 @@
       if (!('caches' in window)) return null;
       try {
         const names = await caches.keys();
-        const activeName = names.filter(n => n.startsWith('ebook-mts-v')).sort().pop() || 'ebook-mts-v2.83';
+        const activeName = names.filter(n => n.startsWith('ebook-mts-v')).sort().pop() || 'ebook-mts-v2.84';
         return await caches.open(activeName);
       } catch (_) {
         return null;
@@ -8465,6 +8465,7 @@
       isPortalManager,
       getTeacherProfileLabel,
       signInGoogle,
+      completeRedirectSignIn,
       signOutGoogle,
       watchAuth,
       fetchSyncStateOnce,
@@ -10845,6 +10846,14 @@
       clearTeacherCardSession();
       window.__activePortalTeacher = null;
       await signOutGoogle();
+    });
+
+    completeRedirectSignIn().then((res) => {
+      if (res && res.error && !auth.currentUser) {
+        setTimeout(() => {
+          if (!auth.currentUser) showCloudAdminError(res.error);
+        }, 150);
+      }
     });
 
     watchAuth(async (user) => {

@@ -3,6 +3,8 @@ import {
   getAuth,
   GoogleAuthProvider,
   signInWithPopup,
+  signInWithRedirect,
+  getRedirectResult,
   signOut,
   onAuthStateChanged,
   setPersistence,
@@ -151,22 +153,107 @@ export function getExpectedGradeForSharedEmail(email, syncState = null) {
   return DEFAULT_SHARED_EMAIL_GRADES[clean] || null;
 }
 
-export async function signInGoogle({ selectAccount = true } = {}) {
+const REDIRECT_PENDING_KEY = "fb_google_redirect_pending_v1";
+
+function isStandalonePwa() {
+  try {
+    return Boolean(
+      (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) ||
+      window.navigator.standalone === true
+    );
+  } catch (_) {
+    return false;
+  }
+}
+
+function isMobileBrowser() {
+  try {
+    return /android|iphone|ipad|ipod|mobile/i.test(navigator.userAgent || "");
+  } catch (_) {
+    return false;
+  }
+}
+
+function formatGoogleAuthError(err) {
+  const code = String(err?.code || "");
+  if (code === "auth/unauthorized-domain") {
+    const host = window.location.hostname || "domain ini";
+    return new Error(
+      `Domain '${host}' belum diotorisasi di Firebase Console. Buka Firebase Console -> Authentication -> Settings -> Authorized domains lalu tambahkan '${host}'.`
+    );
+  }
+  if (code === "auth/popup-closed-by-user") {
+    return new Error(
+      "Jendela login Google tertutup sebelum selesai memilih akun. Tekan Hubungkan sekali lagi dan jangan tekan tombol kembali saat daftar akun Google muncul (jika terjadi di aplikasi HP terinstal, coba buka lewat browser Chrome)."
+    );
+  }
+  if (code === "auth/cancelled-popup-request") {
+    return new Error("Permintaan login sebelumnya dibatalkan. Tekan tombol Hubungkan satu kali saja.");
+  }
+  if (code === "auth/popup-blocked") {
+    return new Error("Jendela pop-up login Google diblokir oleh browser. Izinkan pop-up di pengaturan Chrome lalu coba lagi.");
+  }
+  if (code === "auth/network-request-failed") {
+    return new Error("Koneksi internet terganggu saat menghubungi Google. Periksa jaringan lalu coba lagi.");
+  }
+  return err instanceof Error ? err : new Error(String(err?.message || "Gagal login Google."));
+}
+
+export async function completeRedirectSignIn() {
+  let wasPending = false;
+  try {
+    wasPending = sessionStorage.getItem(REDIRECT_PENDING_KEY) === "1";
+  } catch (_) {}
+  try {
+    const result = await getRedirectResult(auth);
+    if (result && result.user) {
+      try { sessionStorage.removeItem(REDIRECT_PENDING_KEY); } catch (_) {}
+      return { user: result.user, error: null };
+    }
+    if (wasPending && !auth.currentUser) {
+      try { sessionStorage.removeItem(REDIRECT_PENDING_KEY); } catch (_) {}
+      return {
+        user: null,
+        error: "Login Google belum selesai di mode aplikasi terinstal. Coba buka lewat browser Chrome (menu ⋮ → Buka di Chrome) atau izinkan cookie pihak ketiga di pengaturan Chrome."
+      };
+    }
+    if (wasPending) {
+      try { sessionStorage.removeItem(REDIRECT_PENDING_KEY); } catch (_) {}
+    }
+    return { user: null, error: null };
+  } catch (err) {
+    try { sessionStorage.removeItem(REDIRECT_PENDING_KEY); } catch (_) {}
+    return { user: null, error: formatGoogleAuthError(err).message };
+  }
+}
+
+export async function signInGoogle({ selectAccount = true, allowRedirect = true } = {}) {
   const provider = new GoogleAuthProvider();
   if (selectAccount) {
     provider.setCustomParameters({ prompt: "select_account" });
+  }
+  const standaloneMobile = isStandalonePwa() && isMobileBrowser();
+  if (standaloneMobile && allowRedirect) {
+    try { sessionStorage.setItem(REDIRECT_PENDING_KEY, "1"); } catch (_) {}
+    await signInWithRedirect(auth, provider);
+    return null;
   }
   try {
     const result = await signInWithPopup(auth, provider);
     return result.user;
   } catch (err) {
-    if (err && err.code === "auth/unauthorized-domain") {
-      const host = window.location.hostname || "domain ini";
-      throw new Error(
-        `Domain '${host}' belum diotorisasi di Firebase Console. Buka Firebase Console -> Authentication -> Settings -> Authorized domains lalu tambahkan '${host}'.`
-      );
+    const code = String(err?.code || "");
+    if (
+      allowRedirect &&
+      (code === "auth/popup-blocked" ||
+       code === "auth/operation-not-supported-in-this-environment" ||
+       (isStandalonePwa() && code === "auth/popup-closed-by-user"))
+    ) {
+      try { sessionStorage.setItem(REDIRECT_PENDING_KEY, "1"); } catch (_) {}
+      await signInWithRedirect(auth, provider);
+      return null;
     }
-    throw err;
+    throw formatGoogleAuthError(err);
   }
 }
 

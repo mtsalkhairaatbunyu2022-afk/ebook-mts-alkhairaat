@@ -1,5 +1,5 @@
 {
-  "versionCode": 34,
-  "versionName": "2.2.33",
-  "releaseNotes": "Menaikkan batas isi teks tugas LMS menjadi 50.000 karakter dan batas kuis interaktif menjadi 100 soal agar cukup untuk 50+ soal PG atau campuran PG, isian singkat, dan essay."
+  "versionCode": 35,
+  "versionName": "2.2.34",
+  "releaseNotes": "Memperbaiki login Google (auth/popup-closed-by-user) di aplikasi HP terinstal (PWA standalone) dengan mode alihkan otomatis (signInWithRedirect) dan pesan error bahasa Indonesia."
 }
