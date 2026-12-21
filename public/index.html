@@ -1915,7 +1915,7 @@
           </div>
           <h6 class="fw-bold text-dark mb-1" id="appUpdateModalTitle">Memperbarui Aplikasi...</h6>
           <div class="mb-2">
-            <span id="appUpdateModalVersionBadge" class="badge bg-primary-subtle text-primary rounded-pill px-3 py-1 d-none">v2.2.37</span>
+            <span id="appUpdateModalVersionBadge" class="badge bg-primary-subtle text-primary rounded-pill px-3 py-1 d-none">v2.2.39</span>
           </div>
           <div class="progress rounded-pill mb-2 shadow-sm" style="height: 12px; background-color: #e2e8f0;">
             <div id="appUpdateModalBar" class="progress-bar progress-bar-striped progress-bar-animated bg-primary" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" style="width: 0%; transition: width 0.25s ease;"></div>
@@ -4346,7 +4346,7 @@
       if ('caches' in window) {
         try {
           const names = await caches.keys();
-          const activeName = names.filter(n => n.startsWith('ebook-mts-v')).sort().pop() || 'ebook-mts-v2.87';
+          const activeName = names.filter(n => n.startsWith('ebook-mts-v')).sort().pop() || 'ebook-mts-v2.89';
           cache = await caches.open(activeName);
         } catch (_) {
           cache = null;
@@ -5383,6 +5383,60 @@
       if (typeof populateUserDropdowns === 'function') populateUserDropdowns();
     }
 
+    function formatAssignmentDescriptionForDisplay(rawDesc) {
+      let text = String(rawDesc || '')
+        .replace(/\u00A0/g, ' ')
+        .replace(/\r\n/g, '\n')
+        .replace(/\r/g, '\n');
+
+      const expanded = [];
+      text.split('\n').forEach(rawLine => {
+        let line = rawLine.replace(/[ \t]+/g, ' ').trim();
+        if (!line) {
+          expanded.push('');
+          return;
+        }
+        line = line.replace(/\s+(?:kunci(?:\s*jawaban)?|jawaban(?:\s*benar)?|kj)\s*[:=\-]\s*[a-eA-E1-5]\b\.?\s*$/i, '').trim();
+        if (/^\s*(?:kunci(?:\s*jawaban)?|jawaban(?:\s*benar)?|kj)\s*[:=\-]\s*.*$/i.test(line)) {
+          return;
+        }
+        line = line.replace(/^(\d+[\.\)])([^\s\d])/, '$1 $2');
+        const hasInlineAB = /(?:^|\s)[aA][\.\)]\s+.*?\s+[bB][\.\)]\s+/.test(line);
+        if (hasInlineAB) {
+          line = line
+            .replace(/\s+([a-eA-E])[\.\)]\s+/g, (_, letter) => `\n${letter.toUpperCase()}. `)
+            .replace(/^([a-eA-E])[\.\)]\s+/, (_, letter) => `${letter.toUpperCase()}. `)
+            .replace(/\s+(\d{1,3}[\.\)]\s+[A-Z])/g, '\n\n$1');
+          line.split('\n').forEach(part => {
+            let cleanPart = part
+              .replace(/\s+(?:kunci(?:\s*jawaban)?|jawaban(?:\s*benar)?|kj)\s*[:=\-]\s*[a-eA-E1-5]\b\.?\s*$/i, '')
+              .trim();
+            if (/^\s*(?:kunci(?:\s*jawaban)?|jawaban(?:\s*benar)?|kj)\s*[:=\-]\s*.*$/i.test(cleanPart)) {
+              return;
+            }
+            expanded.push(cleanPart);
+          });
+        } else {
+          line = line.replace(/^([a-eA-E])[\.\)]\s+/, (_, letter) => `${letter.toUpperCase()}. `);
+          expanded.push(line);
+        }
+      });
+
+      const out = [];
+      for (let i = 0; i < expanded.length; i++) {
+        const cur = expanded[i];
+        if (!cur) {
+          if (out.length > 0 && out[out.length - 1] !== '') out.push('');
+          continue;
+        }
+        if (/^\d+[\.\)]\s+/.test(cur) && out.length > 0 && out[out.length - 1] !== '') {
+          out.push('');
+        }
+        out.push(cur);
+      }
+      return out.join('\n').replace(/\n{3,}/g, '\n\n').trim();
+    }
+
     function renderStudentLmsView() {
       const tasksEl = document.getElementById('studentLmsAssignmentsList');
       const subsEl = document.getElementById('studentLmsSubmissionsList');
@@ -5417,6 +5471,7 @@
             const isQuiz = String(a.assignmentType || '').toUpperCase() === 'QUIZ';
             const qList = isQuiz ? normalizeQuizQuestions(a.quizQuestions) : [];
             const durText = (isQuiz && a.durationMinutes && Number(a.durationMinutes) > 0) ? ` • ${a.durationMinutes} mnt` : '';
+            const displayDesc = formatAssignmentDescriptionForDisplay(a.description);
             return `
               <div class="col-12 col-md-6">
                 <div class="card border-0 shadow-sm p-3 h-100 bg-white">
@@ -5430,7 +5485,7 @@
                       : `<span class="badge bg-secondary-subtle text-dark">${isQuiz ? 'Belum Dikerjakan' : 'Belum Dikirim'}</span>`}
                   </div>
                   <h6 class="fw-bold text-dark mb-1">${esc(a.title)}</h6>
-                  <p class="text-secondary small mb-2">${esc(a.description)}</p>
+                  <div class="text-secondary small mb-2" style="white-space: pre-line; word-break: break-word; line-height: 1.55;">${esc(displayDesc)}</div>
                   <div class="text-muted mb-3" style="font-size: 11px;">
                     <i class="bi bi-person-badge me-1"></i> ${esc(a.teacherName)}
                     ${a.dueDateText ? ` • <i class="bi bi-calendar-event ms-1 me-1"></i> Batas: ${esc(a.dueDateText)}` : ''}

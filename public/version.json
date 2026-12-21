@@ -1,5 +1,5 @@
 {
-  "versionCode": 38,
-  "versionName": "2.2.37",
-  "releaseNotes": "Menghapus pengalihan about:blank saat tombol Tutup Tab ditekan agar tidak muncul layar putih kosong di Android, serta menampilkan panduan penutupan yang jelas bila browser membatasi penutupan otomatis."
+  "versionCode": 40,
+  "versionName": "2.2.39",
+  "releaseNotes": "Menyeragamkan format soal menjadi rapi per baris (1., A., B., C., D.) tanpa baris Kunci Jawaban di Portal Guru (saat tempel, terbit, & pratinjau Daftar Tugas Terbit) maupun Portal Siswa, termasuk otomatis merapikan soal yang tersimpan dalam satu baris."
 }

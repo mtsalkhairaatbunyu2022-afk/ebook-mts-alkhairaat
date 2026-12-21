@@ -2120,8 +2120,8 @@
                     </button>
                   </div>
                   <div id="lmsQuizBulkPasteBox" class="p-2 bg-white border rounded-2 mb-2 d-none">
-                    <label class="form-label fs-9 fw-bold text-primary mb-1">Format Standar (Nomor, Opsi a/b/c/d, Kunci) atau Pemisah (|):</label>
-                    <textarea id="lmsQuizBulkInput" rows="5" class="form-control form-control-sm mb-2" placeholder="1. Apa ibukota Indonesia?&#10;a. Jakarta&#10;b. Bandung&#10;c. Surabaya&#10;d. Medan&#10;Kunci: A&#10;&#10;Atau format baris: Pertanyaan | A | B | C | D | A"></textarea>
+                    <label class="form-label fs-9 fw-bold text-primary mb-1">Format Standar (Nomor, Opsi A/B/C/D, Kunci tidak wajib) atau Pemisah (|):</label>
+                    <textarea id="lmsQuizBulkInput" rows="5" class="form-control form-control-sm mb-2" placeholder="1. Apa ibukota Indonesia?&#10;A. Jakarta&#10;B. Bandung&#10;C. Surabaya&#10;D. Medan&#10;(Kunci tidak wajib diisi)&#10;&#10;Atau format baris: Pertanyaan | A | B | C | D"></textarea>
                     <button id="btnParseQuizBulk" type="button" class="btn btn-primary btn-sm fw-bold w-100">Masukkan ke Daftar Soal</button>
                   </div>
                   <div id="lmsQuizQuestionsContainer" class="d-flex flex-column gap-2" style="max-height: 320px; overflow-y: auto;"></div>
@@ -2167,7 +2167,7 @@
                       </button>
                     </div>
                   </div>
-                  <textarea id="lmsTaskDesc" rows="7" maxlength="50000" class="form-control form-control-sm bg-white" placeholder="Ketik langsung 50+ soal pilihan ganda (PG), isian singkat, essay, atau campuran..." required></textarea>
+                  <textarea id="lmsTaskDesc" rows="7" maxlength="50000" class="form-control form-control-sm bg-white" placeholder="Ketik atau tempel 50+ soal PG, isian singkat, essay, atau campuran (kunci jawaban tidak wajib; jika ada, akan disembunyikan otomatis dari siswa)..." required></textarea>
                   <div id="lmsPasteQuizHelper" class="d-flex flex-wrap align-items-center justify-content-between gap-2 mt-2 d-none">
                     <small class="text-muted" style="font-size: 11px;">Menempel soal pilihan ganda? Otomatis konversi ke daftar kuis.</small>
                     <button type="button" id="btnConvertDescToQuiz" class="btn btn-outline-success btn-sm py-0 px-2 fw-bold">
@@ -2608,7 +2608,7 @@
           </div>
           <h6 class="fw-bold text-dark mb-1" id="adminUpdateModalTitle">Memperbarui Portal Aplikasi...</h6>
           <div class="mb-2">
-            <span id="adminUpdateModalVersionBadge" class="badge bg-primary-subtle text-primary rounded-pill px-3 py-1 d-none">v2.2.37</span>
+            <span id="adminUpdateModalVersionBadge" class="badge bg-primary-subtle text-primary rounded-pill px-3 py-1 d-none">v2.2.39</span>
           </div>
           <div class="progress rounded-pill mb-2 shadow-sm" style="height: 12px; background-color: #e2e8f0;">
             <div id="adminUpdateModalBar" class="progress-bar progress-bar-striped progress-bar-animated bg-primary" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" style="width: 0%; transition: width 0.25s ease;"></div>
@@ -2925,7 +2925,7 @@
       if (!('caches' in window)) return null;
       try {
         const names = await caches.keys();
-        const activeName = names.filter(n => n.startsWith('ebook-mts-v')).sort().pop() || 'ebook-mts-v2.87';
+        const activeName = names.filter(n => n.startsWith('ebook-mts-v')).sort().pop() || 'ebook-mts-v2.89';
         return await caches.open(activeName);
       } catch (_) {
         return null;
@@ -8948,6 +8948,60 @@
       });
     }
 
+    function formatCleanQuestionText(rawText) {
+      let text = String(rawText || '')
+        .replace(/\u00A0/g, ' ')
+        .replace(/\r\n/g, '\n')
+        .replace(/\r/g, '\n');
+
+      const expanded = [];
+      text.split('\n').forEach(rawLine => {
+        let line = rawLine.replace(/[ \t]+/g, ' ').trim();
+        if (!line) {
+          expanded.push('');
+          return;
+        }
+        line = line.replace(/\s+(?:kunci(?:\s*jawaban)?|jawaban(?:\s*benar)?|kj)\s*[:=\-]\s*[a-eA-E1-5]\b\.?\s*$/i, '').trim();
+        if (/^\s*(?:kunci(?:\s*jawaban)?|jawaban(?:\s*benar)?|kj)\s*[:=\-]\s*.*$/i.test(line)) {
+          return;
+        }
+        line = line.replace(/^(\d+[\.\)])([^\s\d])/, '$1 $2');
+        const hasInlineAB = /(?:^|\s)[aA][\.\)]\s+.*?\s+[bB][\.\)]\s+/.test(line);
+        if (hasInlineAB) {
+          line = line
+            .replace(/\s+([a-eA-E])[\.\)]\s+/g, (_, letter) => `\n${letter.toUpperCase()}. `)
+            .replace(/^([a-eA-E])[\.\)]\s+/, (_, letter) => `${letter.toUpperCase()}. `)
+            .replace(/\s+(\d{1,3}[\.\)]\s+[A-Z])/g, '\n\n$1');
+          line.split('\n').forEach(part => {
+            let cleanPart = part
+              .replace(/\s+(?:kunci(?:\s*jawaban)?|jawaban(?:\s*benar)?|kj)\s*[:=\-]\s*[a-eA-E1-5]\b\.?\s*$/i, '')
+              .trim();
+            if (/^\s*(?:kunci(?:\s*jawaban)?|jawaban(?:\s*benar)?|kj)\s*[:=\-]\s*.*$/i.test(cleanPart)) {
+              return;
+            }
+            expanded.push(cleanPart);
+          });
+        } else {
+          line = line.replace(/^([a-eA-E])[\.\)]\s+/, (_, letter) => `${letter.toUpperCase()}. `);
+          expanded.push(line);
+        }
+      });
+
+      const out = [];
+      for (let i = 0; i < expanded.length; i++) {
+        const cur = expanded[i];
+        if (!cur) {
+          if (out.length > 0 && out[out.length - 1] !== '') out.push('');
+          continue;
+        }
+        if (/^\d+[\.\)]\s+/.test(cur) && out.length > 0 && out[out.length - 1] !== '') {
+          out.push('');
+        }
+        out.push(cur);
+      }
+      return out.join('\n').replace(/\n{3,}/g, '\n\n').trim();
+    }
+
     function renderPublishedTasks(list) {
       const container = document.getElementById('lmsPublishedTasksList');
       const badge = document.getElementById('lmsAssignmentsCountBadge');
@@ -8961,18 +9015,20 @@
         const isQuiz = String(t.assignmentType || '').toUpperCase() === 'QUIZ';
         const qCount = Array.isArray(t.quizQuestions) ? t.quizQuestions.length : 0;
         const durText = (t.durationMinutes && Number(t.durationMinutes) > 0) ? ` • ${t.durationMinutes} mnt` : '';
+        const cleanDesc = formatCleanQuestionText(t.description);
         return `
         <div class="border rounded-3 p-2 bg-light">
           <div class="d-flex justify-content-between align-items-start gap-2">
-            <div>
+            <div class="flex-grow-1" style="min-width: 0;">
               <div class="d-flex flex-wrap gap-1 mb-1">
                 <span class="badge bg-primary-subtle text-primary fs-9">${esc(t.subject)} • ${esc(t.gradeClass)}</span>
                 ${isQuiz ? `<span class="badge bg-success-subtle text-success border border-success-subtle fs-9"><i class="bi bi-ui-checks-grid me-1"></i>KUIS • ${qCount} Soal${durText}</span>` : ''}
               </div>
               <div class="fw-bold small text-dark">${esc(t.title)}</div>
               <div class="text-muted" style="font-size: 11px;">Guru: ${esc(t.teacherName)}${t.dueDateText ? ' • Batas: ' + esc(t.dueDateText) : ''}</div>
+              ${cleanDesc ? `<div class="text-secondary mt-1 pt-1 border-top" style="font-size: 12px; white-space: pre-line; word-break: break-word; line-height: 1.5; max-height: 180px; overflow-y: auto;">${esc(cleanDesc)}</div>` : ''}
             </div>
-            <button type="button" class="btn btn-outline-danger btn-sm py-0 px-2 btn-delete-cloud-task" data-id="${esc(t.id)}" title="Hapus Tugas">
+            <button type="button" class="btn btn-outline-danger btn-sm py-0 px-2 btn-delete-cloud-task flex-shrink-0" data-id="${esc(t.id)}" title="Hapus Tugas">
               <i class="bi bi-trash"></i>
             </button>
           </div>
@@ -9406,7 +9462,7 @@
             <div class="col-6"><input type="text" class="form-control form-control-sm quiz-opt-3" value="${esc(q.options[3])}" placeholder="Opsi D"></div>
           </div>
           <div class="d-flex align-items-center gap-2">
-            <label class="fs-9 fw-bold text-muted mb-0">Kunci Jawaban:</label>
+            <label class="fs-9 fw-bold text-muted mb-0">Kunci Jawaban (Opsional):</label>
             <select class="form-select form-select-sm w-auto quiz-q-correct">
               <option value="0" ${q.correctIndex === 0 ? 'selected' : ''}>A</option>
               <option value="1" ${q.correctIndex === 1 ? 'selected' : ''}>B</option>
@@ -9512,7 +9568,7 @@
 
         expandedLines.forEach(line => {
           const optMatch = line.match(/^([a-dA-D])[\.\)]\s*(.*)$/);
-          const keyMatch = line.match(/^(?:kunci(?:\s*jawaban)?|jawaban|kj)\s*[:=]\s*([a-dA-D1-4])/i);
+          const keyMatch = line.match(/^(?:kunci(?:\s*jawaban)?|jawaban(?:\s*benar)?|kj)\s*[:=\-]\s*([a-dA-D1-4])/i);
           const qMatch = line.match(/^(?:no\.?\s*|soal\s*)?([0-9]+)[\.\)]\s*(.*)$/i);
 
           if (keyMatch) {
@@ -9565,7 +9621,7 @@
       const parsed = parseQuizTextSmart(raw);
 
       if (parsed.length === 0) {
-        alert('Format tidak dikenali. Gunakan format standar:\n1. Pertanyaan soal...\na. Pilihan A\nb. Pilihan B\nc. Pilihan C\nd. Pilihan D\nKunci: A\n\n(Jika kunci tidak diisi, sistem otomatis memberikan pilihan A sebagai kunci benar).');
+        alert('Format tidak dikenali. Gunakan format standar:\n1. Pertanyaan soal...\nA. Pilihan A\nB. Pilihan B\nC. Pilihan C\nD. Pilihan D\n\n(Kunci jawaban tidak wajib disertakan).');
         return;
       }
 
@@ -9858,9 +9914,11 @@
               showLmsTaskPasteFeedback('Clipboard masih kosong. Salin teks tugas terlebih dahulu.', true);
               return;
             }
+            const rawClip = clipText.trim();
+            const cleanedClip = getSelectedLmsTaskType() === 'QUIZ' ? rawClip : formatCleanQuestionText(rawClip);
             const nextVal = descEl.value.trim()
-              ? `${descEl.value.trim()}\n\n${clipText.trim()}`
-              : clipText.trim();
+              ? `${descEl.value.trim()}\n\n${cleanedClip}`
+              : cleanedClip;
             descEl.value = nextVal.slice(0, 50000);
             updateLmsTaskDescCharCount();
             descEl.focus();
@@ -9892,7 +9950,7 @@
         const raw = document.getElementById('lmsTaskDesc')?.value || '';
         const parsed = parseQuizTextSmart(raw);
         if (parsed.length === 0) {
-          alert('Format soal pilihan ganda belum dikenali.\nContoh format:\n1. Pertanyaan...\na. Opsi A\nb. Opsi B\nc. Opsi C\nd. Opsi D\nKunci: A');
+          alert('Format soal pilihan ganda belum dikenali.\nContoh format:\n1. Pertanyaan...\nA. Opsi A\nB. Opsi B\nC. Opsi C\nD. Opsi D\n\n(Kunci jawaban tidak wajib disertakan).');
           return;
         }
         applyParsedQuestionsToQuizBuilder(parsed, true);
@@ -9917,7 +9975,7 @@
           teacherName: document.getElementById('lmsTaskTeacher').value || (window.__activePortalTeacher?.nama || ''),
           teacherUsername: window.__activePortalTeacher?.username || '',
           dueDateText: document.getElementById('lmsTaskDueDate').value,
-          description: document.getElementById('lmsTaskDesc').value,
+          description: formatCleanQuestionText(document.getElementById('lmsTaskDesc').value),
           assignmentType: taskType,
           durationMinutes: taskType === 'QUIZ' ? (document.getElementById('lmsQuizDuration')?.value || 0) : 0,
           quizQuestions: taskType === 'QUIZ' ? quizBuilderQuestions : [],
