@@ -1,5 +1,5 @@
 {
-  "versionCode": 36,
-  "versionName": "2.2.35",
-  "releaseNotes": "Menambahkan proxy autentikasi first-party (/__/auth/ dan /__/firebase/) untuk Cloudflare Pages, pengecualian Service Worker, dan persistensi IndexedDB agar login Google bekerja sama baiknya di aplikasi terinstal (PWA) maupun browser pada komputer dan Android."
+  "versionCode": 37,
+  "versionName": "2.2.36",
+  "releaseNotes": "Memperbaiki bug kembali ke halaman awal setelah login Google redirect di Portal Admin & Guru, menampilkan pesan error langsung di halaman awal, menghapus race condition setPersistence di firebase-lms.js, dan memulihkan mode popup-first di browser biasa (redirect tetap aktif di aplikasi terinstal PWA)."
 }

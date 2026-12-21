@@ -6,10 +6,7 @@ import {
   signInWithRedirect,
   getRedirectResult,
   signOut,
-  onAuthStateChanged,
-  setPersistence,
-  indexedDBLocalPersistence,
-  browserLocalPersistence
+  onAuthStateChanged
 } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 import {
   getFirestore,
@@ -72,6 +69,7 @@ async function resolveAuthDomain() {
         method: "HEAD",
         cache: "no-store",
         credentials: "same-origin",
+        redirect: "manual",
         signal: controller ? controller.signal : undefined
       });
       if (res.headers.get("X-Firebase-Auth-Proxy") === "1" && res.status >= 200 && res.status < 500 && res.status !== 404) {
@@ -106,11 +104,9 @@ const app = initializeApp(FIREBASE_CONFIG);
 export const auth = getAuth(app);
 export const db = getFirestore(app, FIRESTORE_DATABASE_ID);
 
-setPersistence(auth, indexedDBLocalPersistence)
-  .catch(() => setPersistence(auth, browserLocalPersistence))
-  .catch((err) => {
-    console.warn("Gagal menyetel persistence auth:", err);
-  });
+try {
+  console.info("[Auth] domain:", resolvedAuthDomain, "proxy:", isSameOriginAuthActive);
+} catch (_) {}
 
 export function isVerifiedAdmin(user) {
   if (!user) return false;
@@ -308,15 +304,16 @@ export async function completeRedirectSignIn() {
     if (wasPending) {
       clearPendingRedirectState();
       const origin = (typeof window !== "undefined" && window.location.origin) ? window.location.origin : `https://${resolvedAuthDomain}`;
+      const modeLabel = isStandalonePwa() ? "PWA" : "browser";
       if (isSameOriginAuthActive) {
         return {
           user: null,
-          error: `Login Google belum selesai. Pastikan URI '${origin}/__/auth/handler' sudah ditambahkan ke Google Cloud Console (Authorized redirect URIs), lalu coba tekan Hubungkan kembali.`
+          error: `Login Google belum selesai (${modeLabel}, domain: ${resolvedAuthDomain}). Pastikan URI '${origin}/__/auth/handler' sudah tersimpan di Google Cloud Console (Authorized redirect URIs), lalu coba lagi.`
         };
       }
       return {
         user: null,
-        error: "Login Google di mode aplikasi terinstal belum dapat menyelesaikan pengalihan lintas domain. Pastikan pembaruan proxy '/__/auth/' sudah aktif di Cloudflare Pages atau buka lewat browser Chrome."
+        error: `Login Google belum selesai (${modeLabel}, domain: ${resolvedAuthDomain}, proxy belum aktif). Pastikan folder 'functions/' sudah ter-deploy di Cloudflare Pages atau buka lewat browser Chrome.`
       };
     }
     return { user: null, error: null };
@@ -332,12 +329,9 @@ export async function signInGoogle({ selectAccount = true, allowRedirect = true 
     provider.setCustomParameters({ prompt: "select_account" });
   }
   const standalone = isStandalonePwa();
-  const mobile = isMobileBrowser();
-  const preferRedirect = allowRedirect && (
-    (isSameOriginAuthActive && (standalone || mobile)) ||
-    (!isSameOriginAuthActive && standalone && mobile)
-  );
-  if (preferRedirect) {
+  // Use redirect inside installed standalone PWAs (popups detach/close on Android WebAPK);
+  // keep popup-first on regular desktop & mobile browsers so login returns immediately without reload.
+  if (standalone && allowRedirect) {
     markPendingRedirectState();
     await signInWithRedirect(auth, provider);
     return null;
@@ -352,7 +346,7 @@ export async function signInGoogle({ selectAccount = true, allowRedirect = true 
       allowRedirect &&
       (code === "auth/popup-blocked" ||
        code === "auth/operation-not-supported-in-this-environment" ||
-       ((standalone || mobile) && code === "auth/popup-closed-by-user"))
+       (standalone && code === "auth/popup-closed-by-user"))
     ) {
       markPendingRedirectState();
       await signInWithRedirect(auth, provider);
