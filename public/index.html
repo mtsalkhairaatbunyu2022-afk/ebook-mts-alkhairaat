@@ -1915,7 +1915,7 @@
           </div>
           <h6 class="fw-bold text-dark mb-1" id="appUpdateModalTitle">Memperbarui Aplikasi...</h6>
           <div class="mb-2">
-            <span id="appUpdateModalVersionBadge" class="badge bg-primary-subtle text-primary rounded-pill px-3 py-1 d-none">v2.2.36</span>
+            <span id="appUpdateModalVersionBadge" class="badge bg-primary-subtle text-primary rounded-pill px-3 py-1 d-none">v2.2.37</span>
           </div>
           <div class="progress rounded-pill mb-2 shadow-sm" style="height: 12px; background-color: #e2e8f0;">
             <div id="appUpdateModalBar" class="progress-bar progress-bar-striped progress-bar-animated bg-primary" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" style="width: 0%; transition: width 0.25s ease;"></div>
@@ -4240,14 +4240,7 @@
         } catch(e) {}
 
         if (!document.hidden) {
-          if (confirm("Tutup aplikasi sekarang dan kembali ke layar utama?")) {
-            try {
-              window.close();
-            } catch(e) {}
-            try {
-              window.location.href = "about:blank";
-            } catch(e) {}
-          }
+          alert("Browser Android membatasi penutupan otomatis aplikasi web.\n\nSilakan tekan tombol Beranda (● / Home), ikon × di pojok kiri atas, atau tutup dari daftar aplikasi terbaru (Recent Apps).");
         }
       }, 250);
     }
@@ -4353,7 +4346,7 @@
       if ('caches' in window) {
         try {
           const names = await caches.keys();
-          const activeName = names.filter(n => n.startsWith('ebook-mts-v')).sort().pop() || 'ebook-mts-v2.86';
+          const activeName = names.filter(n => n.startsWith('ebook-mts-v')).sort().pop() || 'ebook-mts-v2.87';
           cache = await caches.open(activeName);
         } catch (_) {
           cache = null;

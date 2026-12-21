@@ -2608,7 +2608,7 @@
           </div>
           <h6 class="fw-bold text-dark mb-1" id="adminUpdateModalTitle">Memperbarui Portal Aplikasi...</h6>
           <div class="mb-2">
-            <span id="adminUpdateModalVersionBadge" class="badge bg-primary-subtle text-primary rounded-pill px-3 py-1 d-none">v2.2.36</span>
+            <span id="adminUpdateModalVersionBadge" class="badge bg-primary-subtle text-primary rounded-pill px-3 py-1 d-none">v2.2.37</span>
           </div>
           <div class="progress rounded-pill mb-2 shadow-sm" style="height: 12px; background-color: #e2e8f0;">
             <div id="adminUpdateModalBar" class="progress-bar progress-bar-striped progress-bar-animated bg-primary" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" style="width: 0%; transition: width 0.25s ease;"></div>
@@ -2925,7 +2925,7 @@
       if (!('caches' in window)) return null;
       try {
         const names = await caches.keys();
-        const activeName = names.filter(n => n.startsWith('ebook-mts-v')).sort().pop() || 'ebook-mts-v2.86';
+        const activeName = names.filter(n => n.startsWith('ebook-mts-v')).sort().pop() || 'ebook-mts-v2.87';
         return await caches.open(activeName);
       } catch (_) {
         return null;
@@ -3277,15 +3277,15 @@
                     <i class="bi bi-door-closed-fill text-danger" style="font-size: 3.5rem;"></i>
                   </div>
                   <h4 class="fw-bold mb-2 text-dark">Aplikasi Siap Ditutup</h4>
-                  <p class="text-muted small px-3">
-                    Sistem telah dinonaktifkan. Pada HP Anda, silakan tekan tombol <strong>Beranda (Home)</strong> atau tutup tab ini untuk kembali ke layar utama.
+                  <p id="exitNoticeDesc" class="text-muted small px-3">
+                    Sistem Chrome Android tidak mengizinkan aplikasi web menutup jendela secara paksa. Tekan tombol <strong>Beranda (Home / ●)</strong> atau ikon <strong>×</strong> di pojok kiri atas untuk kembali ke layar utama HP.
                   </p>
                   <div class="d-flex justify-content-center gap-2 mt-4">
                     <button type="button" class="btn btn-outline-secondary rounded-pill px-4" data-bs-dismiss="modal">
                       Kembali
                     </button>
-                    <button type="button" class="btn btn-danger rounded-pill px-4 fw-bold" onclick="forceTabClose()">
-                      <i class="bi bi-x-circle me-1"></i> Tutup Tab
+                    <button type="button" id="btnForceTabClose" class="btn btn-danger rounded-pill px-4 fw-bold" onclick="forceTabClose()">
+                      <i class="bi bi-x-circle me-1"></i> Tutup Aplikasi
                     </button>
                   </div>
                 </div>
@@ -3301,11 +3301,37 @@
 
       function forceTabClose() {
         try {
-          window.close();
-        } catch(e) {}
+          if (window.navigator && window.navigator.app && typeof window.navigator.app.exitApp === 'function') {
+            window.navigator.app.exitApp();
+            return;
+          }
+          if (typeof navigator.app !== 'undefined' && typeof navigator.app.exitApp === 'function') {
+            navigator.app.exitApp();
+            return;
+          }
+          if (window.AndroidApp && typeof window.AndroidApp.exitApp === 'function') {
+            window.AndroidApp.exitApp();
+            return;
+          }
+        } catch (e) {}
+
         try {
-          window.location.href = "about:blank";
-        } catch(e) {}
+          window.open('', '_self');
+          window.close();
+        } catch (e) {}
+
+        setTimeout(() => {
+          if (!document.hidden) {
+            const desc = document.getElementById('exitNoticeDesc');
+            if (desc) {
+              desc.innerHTML = 'Browser Android membatasi penutupan otomatis aplikasi web (tidak bisa langsung keluar ke layar utama).<br><strong>Silakan tekan tombol Beranda (● / Home)</strong>, ikon <strong>×</strong> di pojok kiri atas, atau tutup dari daftar aplikasi terbaru (Recent Apps).';
+            }
+            const btn = document.getElementById('btnForceTabClose');
+            if (btn) {
+              btn.classList.add('d-none');
+            }
+          }
+        }, 200);
       }
 
     let importedStudents = [];

@@ -1,5 +1,5 @@
 {
-  "versionCode": 37,
-  "versionName": "2.2.36",
-  "releaseNotes": "Memperbaiki bug kembali ke halaman awal setelah login Google redirect di Portal Admin & Guru, menampilkan pesan error langsung di halaman awal, menghapus race condition setPersistence di firebase-lms.js, dan memulihkan mode popup-first di browser biasa (redirect tetap aktif di aplikasi terinstal PWA)."
+  "versionCode": 38,
+  "versionName": "2.2.37",
+  "releaseNotes": "Menghapus pengalihan about:blank saat tombol Tutup Tab ditekan agar tidak muncul layar putih kosong di Android, serta menampilkan panduan penutupan yang jelas bila browser membatasi penutupan otomatis."
 }
