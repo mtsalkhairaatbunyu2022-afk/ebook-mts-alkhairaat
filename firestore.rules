@@ -367,14 +367,18 @@ service cloud.firestore {
                        (!('teacherUid' in existing()) || incoming().teacherUid == existing().teacherUid) &&
                        (!('teacherUsername' in existing()) || incoming().teacherUsername == existing().teacherUsername) && (
                          (isAdmin() || (isVerifiedTeacher() && (('teacherUid' in existing() && existing().teacherUid == request.auth.uid) || get(/databases/$(database)/documents/lms_assignments/$(existing().assignmentId)).data.userId == request.auth.uid))) &&
-                         incoming().diff(existing()).affectedKeys().hasOnly(['status', 'score', 'feedback', 'updatedAt']) ||
+                         incoming().diff(existing()).affectedKeys().hasOnly(['status', 'score', 'feedback', 'note', 'updatedAt']) ||
                          (existing().userId == request.auth.uid &&
                           existing().status == 'SUBMITTED' &&
                           incoming().status == 'SUBMITTED' &&
                           incoming().diff(existing()).affectedKeys().hasOnly(['submissionType', 'attachmentUrl', 'note', 'updatedAt']))
                        );
 
-      allow delete: if isValidId(submissionId) && (isAdmin() || (isSignedIn() && existing().userId == request.auth.uid && existing().status == 'SUBMITTED'));
+      allow delete: if isValidId(submissionId) && (
+        isAdmin() ||
+        (isVerifiedTeacher() && (('teacherUid' in existing() && existing().teacherUid == request.auth.uid) || get(/databases/$(database)/documents/lms_assignments/$(existing().assignmentId)).data.userId == request.auth.uid)) ||
+        (isSignedIn() && existing().userId == request.auth.uid && existing().status == 'SUBMITTED')
+      );
     }
 
     // Active Access Sessions (/access_sessions/{sessionId}) - Admin monitoring & remote access revocation

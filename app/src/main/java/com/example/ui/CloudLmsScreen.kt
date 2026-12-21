@@ -1135,7 +1135,7 @@ private fun QuizRunnerDialog(
                             colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF059669)),
                             modifier = Modifier.testTag("btn_quiz_finish")
                         ) {
-                            Text(if (isSubmitting) "Menilai..." else "Selesai & Nilai")
+                            Text(if (isSubmitting) "Mengirim..." else "Kirim Jawaban")
                         }
                     }
                 }

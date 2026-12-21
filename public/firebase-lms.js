@@ -1305,19 +1305,30 @@ export async function submitStudentQuizAttempt({
   return { subId, score, correctCount, total, note, feedback };
 }
 
-export async function gradeLmsSubmission(submissionId, score, feedback = "", syncState = null) {
+export async function gradeLmsSubmission(submissionId, score, feedback = "", syncState = null, note = undefined) {
   const user = auth.currentUser;
   const resolvedState = syncState || await fetchSyncStateOnce();
   if (!isPortalManager(user, resolvedState)) throw new Error("Hanya Guru Pengelola atau Admin yang dapat menilai tugas.");
   const numScore = Math.max(0, Math.min(100, parseInt(score, 10)));
   if (Number.isNaN(numScore)) throw new Error("Nilai harus angka 0 - 100.");
   const ref = doc(db, "lms_submissions", sanitizeDocId(submissionId, "sub"));
-  await updateDoc(ref, stripUndefined({
+  const updatePayload = {
     status: "GRADED",
     score: numScore,
-    feedback: String(feedback || "").trim().slice(0, 1000) || undefined,
+    feedback: String(feedback || "").trim().slice(0, 1000),
     updatedAt: serverTimestamp()
-  }));
+  };
+  if (note !== undefined) {
+    updatePayload.note = String(note || "").trim().slice(0, 2000);
+  }
+  await updateDoc(ref, updatePayload);
+}
+
+export async function deleteLmsSubmission(submissionId, syncState = null) {
+  const user = auth.currentUser;
+  const resolvedState = syncState || await fetchSyncStateOnce();
+  if (!isPortalManager(user, resolvedState)) throw new Error("Hanya Guru Pengelola atau Admin yang dapat menghapus penilaian.");
+  await deleteDoc(doc(db, "lms_submissions", sanitizeDocId(submissionId, "sub")));
 }
 
 // ==========================================

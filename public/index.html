@@ -1292,8 +1292,28 @@
               </div>
             </div>
             <div class="tab-pane fade" id="studentLmsHistoryPane" role="tabpanel">
-              <div id="studentLmsSubmissionsList" class="row g-3">
-                <div class="col-12 text-center text-muted py-4 small">Belum ada tugas yang dikumpulkan.</div>
+              <div class="mb-4">
+                <div class="d-flex align-items-center justify-content-between mb-2">
+                  <h6 class="fw-bold text-primary mb-0">
+                    <i class="bi bi-file-earmark-text me-1"></i> Nilai Soal &amp; Tugas Biasa
+                  </h6>
+                  <span id="studentRegularSubsCountBadge" class="badge bg-primary-subtle text-primary">0</span>
+                </div>
+                <div id="studentRegularSubmissionsList" class="row g-3">
+                  <div class="col-12 text-center text-muted py-3 small">Belum ada tugas/soal biasa yang dikumpulkan.</div>
+                </div>
+              </div>
+              <hr class="my-3">
+              <div>
+                <div class="d-flex align-items-center justify-content-between mb-2">
+                  <h6 class="fw-bold text-success mb-0">
+                    <i class="bi bi-ui-checks-grid me-1"></i> Nilai Kuis Interaktif
+                  </h6>
+                  <span id="studentQuizSubsCountBadge" class="badge bg-success-subtle text-success">0</span>
+                </div>
+                <div id="studentQuizSubmissionsList" class="row g-3">
+                  <div class="col-12 text-center text-muted py-3 small">Belum ada kuis interaktif yang dikerjakan.</div>
+                </div>
               </div>
             </div>
           </div>
@@ -1873,7 +1893,7 @@
                   Berikutnya <i class="bi bi-chevron-right ms-1"></i>
                 </button>
                 <button type="button" id="btnQuizFinish" class="btn btn-success btn-sm fw-bold px-3 d-none">
-                  <i class="bi bi-check2-circle me-1"></i> Selesai &amp; Hitung Nilai
+                  <i class="bi bi-send-check-fill me-1"></i> Kirim Jawaban
                 </button>
               </div>
             </div>
@@ -1882,12 +1902,12 @@
           <div id="lmsQuizResultBody" class="d-none">
             <div class="text-center p-4 rounded-3 bg-success-subtle border border-success-subtle mb-3">
               <i class="bi bi-award-fill text-success display-4 d-block mb-2"></i>
-              <h4 class="fw-bold text-dark mb-1">Kuis Selesai!</h4>
+              <h4 class="fw-bold text-dark mb-1">Jawaban Terkirim!</h4>
               <div class="display-5 fw-black text-success my-2" id="lmsQuizFinalScoreText">100 / 100</div>
               <p class="small text-secondary mb-2" id="lmsQuizFinalSummaryText">Benar 0 dari 0 soal</p>
-              <span class="badge bg-success"><i class="bi bi-cloud-check me-1"></i> Nilai Otomatis Tersimpan ke Guru</span>
+              <span class="badge bg-success"><i class="bi bi-cloud-check me-1"></i> Nilai Otomatis Ditampilkan &amp; Tersimpan ke Guru</span>
             </div>
-            <h6 class="fw-bold text-dark small mb-2">Ringkasan Jawaban Anda:</h6>
+            <h6 class="fw-bold text-dark small mb-2">Hasil Kerja &amp; Ringkasan Jawaban Anda:</h6>
             <div id="lmsQuizReviewList" class="d-flex flex-column gap-2" style="max-height: 260px; overflow-y: auto;"></div>
             <div class="mt-3 text-end">
               <button type="button" class="btn btn-primary btn-sm fw-bold px-4" data-bs-dismiss="modal">Tutup &amp; Kembali</button>
@@ -1915,7 +1935,7 @@
           </div>
           <h6 class="fw-bold text-dark mb-1" id="appUpdateModalTitle">Memperbarui Aplikasi...</h6>
           <div class="mb-2">
-            <span id="appUpdateModalVersionBadge" class="badge bg-primary-subtle text-primary rounded-pill px-3 py-1 d-none">v2.2.39</span>
+            <span id="appUpdateModalVersionBadge" class="badge bg-primary-subtle text-primary rounded-pill px-3 py-1 d-none">v2.2.41</span>
           </div>
           <div class="progress rounded-pill mb-2 shadow-sm" style="height: 12px; background-color: #e2e8f0;">
             <div id="appUpdateModalBar" class="progress-bar progress-bar-striped progress-bar-animated bg-primary" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" style="width: 0%; transition: width 0.25s ease;"></div>
@@ -4346,7 +4366,7 @@
       if ('caches' in window) {
         try {
           const names = await caches.keys();
-          const activeName = names.filter(n => n.startsWith('ebook-mts-v')).sort().pop() || 'ebook-mts-v2.89';
+          const activeName = names.filter(n => n.startsWith('ebook-mts-v')).sort().pop() || 'ebook-mts-v2.91';
           cache = await caches.open(activeName);
         } catch (_) {
           cache = null;
@@ -5061,54 +5081,64 @@
       const today = new Date().toISOString().slice(0, 10);
 
       if (typeof XLSX !== 'undefined' && XLSX.utils) {
-        const ws = XLSX.utils.json_to_sheet(rows);
-        ws['!cols'] = [
-          { wch: 6 }, { wch: 26 }, { wch: 14 }, { wch: 32 },
-          { wch: 15 }, { wch: 18 }, { wch: 30 }, { wch: 25 },
-          { wch: 14 }, { wch: 42 }, { wch: 20 }
-        ];
-        if (ws['!ref']) {
-          const range = XLSX.utils.decode_range(ws['!ref']);
-          const headerRgb = '1E3A8A';
-          const borderRgb = '64748B';
-          const centerCols = new Set([0, 2, 4, 5]);
-          ws['!rows'] = [];
-          for (let r = range.s.r; r <= range.e.r; r++) {
-            const isHeader = r === range.s.r;
-            const isLast = r === range.e.r;
-            const isZebra = !isHeader && ((r - range.s.r) % 2 === 0);
-            ws['!rows'][r] = { hpt: isHeader ? 28 : 21 };
-            for (let c = range.s.c; c <= range.e.c; c++) {
-              const addr = XLSX.utils.encode_cell({ r, c });
-              if (!ws[addr]) ws[addr] = { t: 's', v: '' };
-              ws[addr].s = isHeader
-                ? {
-                    font: { name: 'Calibri', sz: 11, bold: true, color: { rgb: 'FFFFFF' } },
-                    fill: { patternType: 'solid', fgColor: { rgb: headerRgb } },
-                    alignment: { vertical: 'center', horizontal: 'center', wrapText: true },
-                    border: {
-                      top: { style: 'medium', color: { rgb: headerRgb } },
-                      bottom: { style: 'medium', color: { rgb: headerRgb } },
-                      left: { style: c === range.s.c ? 'medium' : 'thin', color: { rgb: c === range.s.c ? headerRgb : 'CBD5E1' } },
-                      right: { style: c === range.e.c ? 'medium' : 'thin', color: { rgb: c === range.e.c ? headerRgb : 'CBD5E1' } }
+        const formatSheet = (sheetRows, headerRgb = '1E3A8A') => {
+          const ws = XLSX.utils.json_to_sheet(sheetRows);
+          ws['!cols'] = [
+            { wch: 6 }, { wch: 26 }, { wch: 14 }, { wch: 32 },
+            { wch: 15 }, { wch: 18 }, { wch: 30 }, { wch: 25 },
+            { wch: 14 }, { wch: 42 }, { wch: 20 }
+          ];
+          if (ws['!ref']) {
+            const range = XLSX.utils.decode_range(ws['!ref']);
+            const borderRgb = '64748B';
+            const centerCols = new Set([0, 2, 4, 5]);
+            ws['!rows'] = [];
+            for (let r = range.s.r; r <= range.e.r; r++) {
+              const isHeader = r === range.s.r;
+              const isLast = r === range.e.r;
+              const isZebra = !isHeader && ((r - range.s.r) % 2 === 0);
+              ws['!rows'][r] = { hpt: isHeader ? 28 : 21 };
+              for (let c = range.s.c; c <= range.e.c; c++) {
+                const addr = XLSX.utils.encode_cell({ r, c });
+                if (!ws[addr]) ws[addr] = { t: 's', v: '' };
+                ws[addr].s = isHeader
+                  ? {
+                      font: { name: 'Calibri', sz: 11, bold: true, color: { rgb: 'FFFFFF' } },
+                      fill: { patternType: 'solid', fgColor: { rgb: headerRgb } },
+                      alignment: { vertical: 'center', horizontal: 'center', wrapText: true },
+                      border: {
+                        top: { style: 'medium', color: { rgb: headerRgb } },
+                        bottom: { style: 'medium', color: { rgb: headerRgb } },
+                        left: { style: c === range.s.c ? 'medium' : 'thin', color: { rgb: c === range.s.c ? headerRgb : 'CBD5E1' } },
+                        right: { style: c === range.e.c ? 'medium' : 'thin', color: { rgb: c === range.e.c ? headerRgb : 'CBD5E1' } }
+                      }
                     }
-                  }
-                : {
-                    font: { name: 'Calibri', sz: 11, color: { rgb: '0F172A' } },
-                    fill: { patternType: 'solid', fgColor: { rgb: isZebra ? 'F8FAFC' : 'FFFFFF' } },
-                    alignment: { vertical: 'center', horizontal: centerCols.has(c - range.s.c) ? 'center' : 'left', wrapText: true },
-                    border: {
-                      top: { style: 'thin', color: { rgb: borderRgb } },
-                      bottom: { style: isLast ? 'medium' : 'thin', color: { rgb: isLast ? headerRgb : borderRgb } },
-                      left: { style: c === range.s.c ? 'medium' : 'thin', color: { rgb: c === range.s.c ? headerRgb : borderRgb } },
-                      right: { style: c === range.e.c ? 'medium' : 'thin', color: { rgb: c === range.e.c ? headerRgb : borderRgb } }
-                    }
-                  };
+                  : {
+                      font: { name: 'Calibri', sz: 11, color: { rgb: '0F172A' } },
+                      fill: { patternType: 'solid', fgColor: { rgb: isZebra ? 'F8FAFC' : 'FFFFFF' } },
+                      alignment: { vertical: 'center', horizontal: centerCols.has(c - range.s.c) ? 'center' : 'left', wrapText: true },
+                      border: {
+                        top: { style: 'thin', color: { rgb: borderRgb } },
+                        bottom: { style: isLast ? 'medium' : 'thin', color: { rgb: isLast ? headerRgb : borderRgb } },
+                        left: { style: c === range.s.c ? 'medium' : 'thin', color: { rgb: c === range.s.c ? headerRgb : borderRgb } },
+                        right: { style: c === range.e.c ? 'medium' : 'thin', color: { rgb: c === range.e.c ? headerRgb : borderRgb } }
+                      }
+                    };
+              }
             }
           }
-        }
+          return ws;
+        };
+
         const wb = XLSX.utils.book_new();
-        XLSX.utils.book_append_sheet(wb, ws, "Rekap_Nilai_Siswa");
+        const regularRows = rows.filter(r => r["Tipe Lampiran"] !== 'QUIZ' && !String(r["Link Berkas / Jawaban"] || '').startsWith('quiz://'));
+        const quizRows = rows.filter(r => r["Tipe Lampiran"] === 'QUIZ' || String(r["Link Berkas / Jawaban"] || '').startsWith('quiz://'));
+        if (regularRows.length > 0) {
+          XLSX.utils.book_append_sheet(wb, formatSheet(regularRows.map((r, i) => ({ ...r, "No": i + 1 })), '1E3A8A'), "Nilai_Soal_Biasa");
+        }
+        if (quizRows.length > 0) {
+          XLSX.utils.book_append_sheet(wb, formatSheet(quizRows.map((r, i) => ({ ...r, "No": i + 1 })), '047857'), "Nilai_Kuis");
+        }
         XLSX.writeFile(wb, `Rekap_Nilai_${teacherSlug}_${today}.xlsx`);
         return;
       }
@@ -5437,11 +5467,55 @@
       return out.join('\n').replace(/\n{3,}/g, '\n\n').trim();
     }
 
+    function renderStudentSubmissionCardHtml(s) {
+      const isGraded = s.status === 'GRADED';
+      const isQuizSub = String(s.submissionType || '').toUpperCase() === 'QUIZ' || String(s.attachmentUrl || '').startsWith('quiz://');
+      return `
+        <div class="col-12 col-md-6">
+          <div class="card border-0 shadow-sm p-3 h-100 bg-white">
+            <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+              <div class="d-flex flex-column gap-1">
+                <span class="badge ${isQuizSub ? 'bg-success-subtle text-success border border-success-subtle' : 'bg-primary-subtle text-primary border border-primary-subtle'} align-self-start" style="font-size: 10px;">
+                  ${isQuizSub ? '<i class="bi bi-ui-checks-grid me-1"></i>Kuis Interaktif' : '<i class="bi bi-file-earmark-text me-1"></i>Soal / Tugas Biasa'}
+                </span>
+                <h6 class="fw-bold text-dark mb-0">${esc(s.assignmentTitle)}</h6>
+              </div>
+              <span class="badge ${isGraded ? 'bg-success' : 'bg-warning text-dark'}">
+                ${isGraded ? 'Nilai: ' + esc(s.score) + '/100' : 'Menunggu Nilai'}
+              </span>
+            </div>
+            <div class="small text-muted mb-2">${esc(s.studentName)} • ${esc(s.gradeClass)} • Tipe: ${esc(s.submissionType)}</div>
+            ${s.note ? `<div class="small text-secondary mb-2"><strong>${isQuizSub ? 'Jawaban:' : 'Catatan:'}</strong> ${esc(s.note)}</div>` : ''}
+            ${s.feedback ? `<div class="alert alert-success py-2 px-3 small mb-2"><strong>${isQuizSub ? 'Hasil:' : 'Masukan Guru:'}</strong> ${esc(s.feedback)}</div>` : ''}
+            ${isQuizSub ? `
+              <span class="badge bg-info-subtle text-info-emphasis border border-info-subtle align-self-start py-2 px-3">
+                <i class="bi bi-check2-circle me-1"></i> Kuis Interaktif Selesai
+              </span>
+            ` : (String(s.submissionType || '').toUpperCase() === 'IMAGE' || (s.attachmentUrl && s.attachmentUrl.startsWith('data:image/'))) ? `
+              <div class="d-flex align-items-center gap-2 flex-wrap align-self-start">
+                <img src="${esc(s.attachmentUrl)}" alt="Thumbnail" class="rounded border shadow-sm" style="width: 44px; height: 44px; object-fit: cover; cursor: pointer;" onclick="openStudentImagePreview('${esc(s.id)}')">
+                <button type="button" class="btn btn-outline-primary btn-sm fw-bold" onclick="openStudentImagePreview('${esc(s.id)}')">
+                  <i class="bi bi-eye-fill me-1"></i> Lihat Foto Tugas Saya
+                </button>
+              </div>
+            ` : `
+              <a href="${esc(s.attachmentUrl)}" target="_blank" rel="noopener noreferrer" class="btn btn-outline-primary btn-sm fw-bold align-self-start">
+                <i class="bi bi-box-arrow-up-right me-1"></i> Lihat Jawaban Saya
+              </a>
+            `}
+          </div>
+        </div>
+      `;
+    }
+
     function renderStudentLmsView() {
       const tasksEl = document.getElementById('studentLmsAssignmentsList');
-      const subsEl = document.getElementById('studentLmsSubmissionsList');
+      const regularSubsEl = document.getElementById('studentRegularSubmissionsList');
+      const quizSubsEl = document.getElementById('studentQuizSubmissionsList');
       const tasksBadge = document.getElementById('studentTasksCountBadge');
       const subsBadge = document.getElementById('studentSubsCountBadge');
+      const regularSubsBadge = document.getElementById('studentRegularSubsCountBadge');
+      const quizSubsBadge = document.getElementById('studentQuizSubsCountBadge');
 
       const userGrade = currentUser && currentUser.grade ? currentUser.grade : '';
       const isTeacherOrAdmin = currentUser && (currentUser.role === 'TEACHER' || currentUser.role === 'ADMIN');
@@ -5451,6 +5525,10 @@
         ? latestSubmissions.filter(s => String(s.studentName || '').trim().toLowerCase() === activeStudentName)
         : latestSubmissions;
 
+      const isQuizSubmission = (s) => String(s.submissionType || '').toUpperCase() === 'QUIZ' || String(s.attachmentUrl || '').startsWith('quiz://');
+      const regularSubmissions = myVisibleSubmissions.filter(s => !isQuizSubmission(s));
+      const quizSubmissions = myVisibleSubmissions.filter(s => isQuizSubmission(s));
+
       const visibleAssignments = latestAssignments.filter(a => {
         if (isTeacherOrAdmin || !userGrade || a.gradeClass === 'Semua Kelas') return true;
         return String(a.gradeClass || '').toLowerCase() === String(userGrade).toLowerCase();
@@ -5458,6 +5536,8 @@
 
       if (tasksBadge) tasksBadge.textContent = String(visibleAssignments.length);
       if (subsBadge) subsBadge.textContent = String(myVisibleSubmissions.length);
+      if (regularSubsBadge) regularSubsBadge.textContent = String(regularSubmissions.length);
+      if (quizSubsBadge) quizSubsBadge.textContent = String(quizSubmissions.length);
 
       const subMap = new Map(myVisibleSubmissions.map(s => [s.assignmentId, s]));
 
@@ -5558,45 +5638,19 @@
         }
       }
 
-      if (subsEl) {
-        if (myVisibleSubmissions.length === 0) {
-          subsEl.innerHTML = `<div class="col-12 text-center text-muted py-4 small">Belum ada tugas yang dikumpulkan.</div>`;
+      if (regularSubsEl) {
+        if (regularSubmissions.length === 0) {
+          regularSubsEl.innerHTML = `<div class="col-12 text-center text-muted py-3 small">Belum ada tugas/soal biasa yang dikumpulkan.</div>`;
         } else {
-          subsEl.innerHTML = myVisibleSubmissions.map(s => {
-            const isGraded = s.status === 'GRADED';
-            const isQuizSub = String(s.submissionType || '').toUpperCase() === 'QUIZ' || String(s.attachmentUrl || '').startsWith('quiz://');
-            return `
-              <div class="col-12 col-md-6">
-                <div class="card border-0 shadow-sm p-3 h-100 bg-white">
-                  <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
-                    <h6 class="fw-bold text-dark mb-0">${esc(s.assignmentTitle)}</h6>
-                    <span class="badge ${isGraded ? 'bg-success' : 'bg-warning text-dark'}">
-                      ${isGraded ? 'Nilai: ' + esc(s.score) + '/100' : 'Menunggu Nilai'}
-                    </span>
-                  </div>
-                  <div class="small text-muted mb-2">${esc(s.studentName)} • ${esc(s.gradeClass)} • Tipe: ${esc(s.submissionType)}</div>
-                  ${s.note ? `<div class="small text-secondary mb-2"><strong>${isQuizSub ? 'Jawaban:' : 'Catatan:'}</strong> ${esc(s.note)}</div>` : ''}
-                  ${s.feedback ? `<div class="alert alert-success py-2 px-3 small mb-2"><strong>${isQuizSub ? 'Hasil:' : 'Masukan Guru:'}</strong> ${esc(s.feedback)}</div>` : ''}
-                  ${isQuizSub ? `
-                    <span class="badge bg-info-subtle text-info-emphasis border border-info-subtle align-self-start py-2 px-3">
-                      <i class="bi bi-ui-checks-grid me-1"></i> Kuis Interaktif Selesai
-                    </span>
-                  ` : (String(s.submissionType || '').toUpperCase() === 'IMAGE' || (s.attachmentUrl && s.attachmentUrl.startsWith('data:image/'))) ? `
-                    <div class="d-flex align-items-center gap-2 flex-wrap align-self-start">
-                      <img src="${esc(s.attachmentUrl)}" alt="Thumbnail" class="rounded border shadow-sm" style="width: 44px; height: 44px; object-fit: cover; cursor: pointer;" onclick="openStudentImagePreview('${esc(s.id)}')">
-                      <button type="button" class="btn btn-outline-primary btn-sm fw-bold" onclick="openStudentImagePreview('${esc(s.id)}')">
-                        <i class="bi bi-eye-fill me-1"></i> Lihat Foto Tugas Saya
-                      </button>
-                    </div>
-                  ` : `
-                    <a href="${esc(s.attachmentUrl)}" target="_blank" rel="noopener noreferrer" class="btn btn-outline-primary btn-sm fw-bold align-self-start">
-                      <i class="bi bi-box-arrow-up-right me-1"></i> Lihat Jawaban Saya
-                    </a>
-                  `}
-                </div>
-              </div>
-            `;
-          }).join('');
+          regularSubsEl.innerHTML = regularSubmissions.map(renderStudentSubmissionCardHtml).join('');
+        }
+      }
+
+      if (quizSubsEl) {
+        if (quizSubmissions.length === 0) {
+          quizSubsEl.innerHTML = `<div class="col-12 text-center text-muted py-3 small">Belum ada kuis interaktif yang dikerjakan.</div>`;
+        } else {
+          quizSubsEl.innerHTML = quizSubmissions.map(renderStudentSubmissionCardHtml).join('');
         }
       }
     }
@@ -5693,13 +5747,16 @@
 
       const unanswered = activeQuizAnswers.filter(x => x === -1).length;
       if (!isAutoTimeout && unanswered > 0) {
-        if (!confirm(`Masih ada ${unanswered} soal belum dijawab. Tetap kumpulkan dan hitung nilai sekarang?`)) {
+        if (!confirm(`Masih ada ${unanswered} soal belum dijawab. Tetap kirim jawaban sekarang?`)) {
           return;
         }
       }
 
       const btnFinish = document.getElementById('btnQuizFinish');
-      if (btnFinish) btnFinish.disabled = true;
+      if (btnFinish) {
+        btnFinish.disabled = true;
+        btnFinish.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span> Mengirim Jawaban...';
+      }
       stopQuizTimer();
 
       try {
@@ -5714,7 +5771,7 @@
         document.getElementById('lmsQuizActiveBody')?.classList.add('d-none');
         document.getElementById('lmsQuizResultBody')?.classList.remove('d-none');
         document.getElementById('lmsQuizFinalScoreText').textContent = `${result.score} / 100`;
-        document.getElementById('lmsQuizFinalSummaryText').textContent = `Benar ${result.correctCount} dari ${result.total} soal`;
+        document.getElementById('lmsQuizFinalSummaryText').textContent = `Jawaban berhasil dikirim! Benar ${result.correctCount} dari ${result.total} soal`;
 
         const letters = ['A', 'B', 'C', 'D'];
         const reviewEl = document.getElementById('lmsQuizReviewList');
@@ -5732,10 +5789,13 @@
           `;
         }).join('');
       } catch (err) {
-        errEl.textContent = err.message || 'Gagal menyimpan nilai kuis.';
+        errEl.textContent = err.message || 'Gagal mengirim jawaban kuis.';
         errEl.classList.remove('d-none');
       } finally {
-        if (btnFinish) btnFinish.disabled = false;
+        if (btnFinish) {
+          btnFinish.disabled = false;
+          btnFinish.innerHTML = '<i class="bi bi-send-check-fill me-1"></i> Kirim Jawaban';
+        }
       }
     }
 

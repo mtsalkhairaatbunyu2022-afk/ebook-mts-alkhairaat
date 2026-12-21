@@ -1,5 +1,5 @@
 {
-  "versionCode": 40,
-  "versionName": "2.2.39",
-  "releaseNotes": "Menyeragamkan format soal menjadi rapi per baris (1., A., B., C., D.) tanpa baris Kunci Jawaban di Portal Guru (saat tempel, terbit, & pratinjau Daftar Tugas Terbit) maupun Portal Siswa, termasuk otomatis merapikan soal yang tersimpan dalam satu baris."
+  "versionCode": 42,
+  "versionName": "2.2.41",
+  "releaseNotes": "Menambahkan menu Rekap Nilai Tugas Harian 1-15 (Per Semester) di Portal Guru & Admin dengan pratinjau tabel langsung dan ekspor Excel 1 sheet per Mata Pelajaran (Nomor, Nama Siswa, Harian 1-15, Rata-rata)."
 }

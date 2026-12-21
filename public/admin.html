@@ -1093,6 +1093,11 @@
           <i class="bi bi-mortarboard-fill text-success me-2 fs-5"></i>Kelola LMS &amp; Tugas
         </button>
       </li>
+      <li class="nav-item" role="presentation" id="navItemRekapHarian">
+        <button class="nav-link fs-6" id="rekap-harian-tab" data-bs-toggle="tab" data-bs-target="#rekapHarianSection" type="button" role="tab">
+          <i class="bi bi-table text-primary me-2 fs-5"></i>Rekap Nilai Harian 1–15
+        </button>
+      </li>
     </ul>
 
     <div class="tab-content" id="guruTabsContent">
@@ -2193,7 +2198,7 @@
             </div>
           </div>
 
-          <!-- Right: Student Submissions & Grading -->
+          <!-- Right: Student Submissions & Grading (Separated: Soal Biasa vs Kuis Interaktif) -->
           <div class="col-12 col-lg-7">
             <div class="card card-custom p-4 bg-white h-100">
               <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
@@ -2201,19 +2206,59 @@
                   <h6 class="fw-bold text-dark mb-0">
                     <i class="bi bi-journal-check text-success me-1"></i> Pengumpulan Jawaban Siswa &amp; Penilaian
                   </h6>
-                  <small class="text-muted">Periksa tautan Google Drive, foto, atau video YouTube siswa lalu berikan nilai 0–100.</small>
+                  <small class="text-muted">Nilai Kuis Interaktif dan Nilai Soal Biasa dipisah agar rapi dan mudah dikelola.</small>
                 </div>
                 <div class="d-flex flex-wrap align-items-center gap-2">
-                  <button id="btnExportGradesExcel" type="button" class="btn btn-outline-success btn-sm fw-bold shadow-sm d-flex align-items-center gap-1" onclick="exportLmsGradesToExcel()">
+                  <button type="button" class="btn btn-outline-primary btn-sm fw-bold shadow-sm d-flex align-items-center gap-1" onclick="openRekapHarianTab()">
+                    <i class="bi bi-table"></i>
+                    <span>Rekap Harian 1–15</span>
+                  </button>
+                  <button id="btnExportGradesExcel" type="button" class="btn btn-outline-success btn-sm fw-bold shadow-sm d-flex align-items-center gap-1" onclick="exportLmsGradesToExcel('ALL')">
                     <i class="bi bi-file-earmark-excel-fill fs-6 text-success"></i>
-                    <span>Unduh Rekap Nilai (Excel .xlsx)</span>
+                    <span>Unduh Semua Rekap (2 Sheet .xlsx)</span>
                   </button>
                   <span id="lmsSubmissionsCountBadge" class="badge bg-success-subtle text-success fs-7">0 Kiriman</span>
                 </div>
               </div>
 
-              <div id="lmsSubmissionsList" class="d-flex flex-column gap-3" style="max-height: 680px; overflow-y: auto;">
-                <div class="text-center text-muted py-4 small">Belum ada kiriman tugas dari siswa.</div>
+              <ul class="nav nav-pills gap-2 mb-3" id="lmsSubmissionsSubTabs" role="tablist">
+                <li class="nav-item" role="presentation">
+                  <button class="nav-link active fw-bold btn-sm" id="lmsRegularTabBtn" data-bs-toggle="pill" data-bs-target="#lmsRegularSubmissionsPane" type="button" role="tab">
+                    <i class="bi bi-file-earmark-text me-1"></i> Nilai Soal Biasa
+                    <span id="lmsRegularSubmissionsCountBadge" class="badge bg-white text-primary ms-1">0</span>
+                  </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                  <button class="nav-link fw-bold btn-sm" id="lmsQuizTabBtn" data-bs-toggle="pill" data-bs-target="#lmsQuizSubmissionsPane" type="button" role="tab">
+                    <i class="bi bi-ui-checks-grid me-1"></i> Nilai Kuis Interaktif
+                    <span id="lmsQuizSubmissionsCountBadge" class="badge bg-success-subtle text-success ms-1">0</span>
+                  </button>
+                </li>
+              </ul>
+
+              <div class="tab-content">
+                <div class="tab-pane fade show active" id="lmsRegularSubmissionsPane" role="tabpanel">
+                  <div class="d-flex justify-content-between align-items-center mb-2">
+                    <small class="text-muted fw-semibold">Daftar nilai tugas foto, teks/esai, dan tautan:</small>
+                    <button type="button" class="btn btn-outline-primary btn-sm py-1 px-2 fw-bold" onclick="exportLmsGradesToExcel('REGULAR')">
+                      <i class="bi bi-file-earmark-excel me-1"></i> Unduh Excel Soal Biasa
+                    </button>
+                  </div>
+                  <div id="lmsRegularSubmissionsList" class="d-flex flex-column gap-3" style="max-height: 620px; overflow-y: auto;">
+                    <div class="text-center text-muted py-4 small">Belum ada kiriman tugas/soal biasa dari siswa.</div>
+                  </div>
+                </div>
+                <div class="tab-pane fade" id="lmsQuizSubmissionsPane" role="tabpanel">
+                  <div class="d-flex justify-content-between align-items-center mb-2">
+                    <small class="text-muted fw-semibold">Daftar nilai Kuis Interaktif (otomatis &amp; dapat diedit):</small>
+                    <button type="button" class="btn btn-outline-success btn-sm py-1 px-2 fw-bold" onclick="exportLmsGradesToExcel('QUIZ')">
+                      <i class="bi bi-file-earmark-excel me-1"></i> Unduh Excel Kuis
+                    </button>
+                  </div>
+                  <div id="lmsQuizSubmissionsList" class="d-flex flex-column gap-3" style="max-height: 620px; overflow-y: auto;">
+                    <div class="text-center text-muted py-4 small">Belum ada kiriman kuis interaktif dari siswa.</div>
+                  </div>
+                </div>
               </div>
             </div>
           </div>
@@ -2284,6 +2329,91 @@
                 <tr><td colspan="6" class="text-center text-muted py-4">Belum ada aktivitas sesi tercatat.</td></tr>
               </tbody>
             </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- ========================================== -->
+      <!-- TAB 7: REKAP NILAI TUGAS HARIAN 1-15 (SEMESTER) -->
+      <!-- ========================================== -->
+      <div class="tab-pane fade" id="rekapHarianSection" role="tabpanel">
+        <div class="card card-custom p-4 bg-white border-start border-4 border-primary mb-4">
+          <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-3">
+            <div>
+              <h5 class="fw-bold text-dark mb-1">
+                <i class="bi bi-table text-primary me-2"></i>Rekap Nilai Tugas Harian 1–15 (Per Semester)
+              </h5>
+              <p class="text-secondary small mb-0">
+                Unduh buku nilai semesteran dalam <strong>1 file Excel</strong> (setiap <strong>1 Sheet = 1 Mata Pelajaran</strong>) berisi tabel <strong>Nomor, Nama Siswa, Nilai Harian 1–15</strong> tanpa perlu mengunduh satu per satu.
+              </p>
+            </div>
+            <div class="d-flex flex-wrap align-items-center gap-2">
+              <span id="rekapHarianSheetSummary" class="badge bg-primary-subtle text-primary fs-7 px-3 py-2">0 Sheet Mapel</span>
+              <button id="btnDownloadSemesterHarianExcel" type="button" class="btn btn-success fw-bold shadow-sm d-flex align-items-center gap-2">
+                <i class="bi bi-file-earmark-excel-fill fs-5"></i>
+                <span>Unduh Excel Semester (1 Sheet / Mapel)</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="row g-3 bg-light p-3 rounded-3 border mb-3">
+            <div class="col-6 col-md-3">
+              <label for="rekapHarianSemester" class="form-label fw-bold small mb-1">Semester</label>
+              <select id="rekapHarianSemester" class="form-select form-select-sm">
+                <option value="Semester Ganjil">Semester Ganjil</option>
+                <option value="Semester Genap">Semester Genap</option>
+              </select>
+            </div>
+            <div class="col-6 col-md-2">
+              <label for="rekapHarianTahunAjaran" class="form-label fw-bold small mb-1">Tahun Ajaran</label>
+              <input type="text" id="rekapHarianTahunAjaran" class="form-control form-control-sm" value="2026/2027" placeholder="2026/2027">
+            </div>
+            <div class="col-6 col-md-3">
+              <label for="rekapHarianKelas" class="form-label fw-bold small mb-1">Filter Kelas</label>
+              <select id="rekapHarianKelas" class="form-select form-select-sm">
+                <option value="ALL">Semua Kelas (Sheet per Mapel &amp; Kelas)</option>
+                <option value="Kelas VII">Kelas VII</option>
+                <option value="Kelas VIII">Kelas VIII</option>
+                <option value="Kelas IX">Kelas IX</option>
+              </select>
+            </div>
+            <div class="col-6 col-md-4">
+              <label for="rekapHarianSource" class="form-label fw-bold small mb-1">Sumber Nilai</label>
+              <select id="rekapHarianSource" class="form-select form-select-sm">
+                <option value="REGULAR" selected>Tugas / Soal Biasa (Nilai Harian)</option>
+                <option value="QUIZ">Kuis Interaktif Saja</option>
+                <option value="ALL">Gabungan (Soal Biasa + Kuis)</option>
+              </select>
+            </div>
+            <div class="col-12 d-flex flex-wrap align-items-center justify-content-between gap-2 pt-1">
+              <div class="form-check form-switch mb-0">
+                <input class="form-check-input" type="checkbox" id="rekapHarianShowAvg" checked>
+                <label class="form-check-label small fw-semibold text-dark" for="rekapHarianShowAvg">
+                  Sertakan kolom <strong>Rata-rata</strong> di sebelah Harian 15
+                </label>
+              </div>
+              <small class="text-muted">
+                <i class="bi bi-info-circle me-1"></i>Daftar siswa otomatis diurutkan A–Z sesuai kelas; tugas diurutkan kronologis dari Harian 1 hingga 15.
+              </small>
+            </div>
+          </div>
+
+          <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
+            <div class="d-flex align-items-center gap-2 flex-wrap">
+              <label for="rekapHarianPreviewSelect" class="fw-bold small text-dark mb-0">Pratinjau Sheet Mapel:</label>
+              <select id="rekapHarianPreviewSelect" class="form-select form-select-sm" style="min-width: 240px; max-width: 360px;">
+                <option value="">Belum ada sheet mapel tersedia</option>
+              </select>
+            </div>
+            <span id="rekapHarianPreviewMeta" class="small text-muted fw-semibold"></span>
+          </div>
+
+          <div id="rekapHarianTaskLegend" class="alert alert-light border small py-2 px-3 mb-3 d-none"></div>
+
+          <div id="rekapHarianPreviewTableWrap" class="table-responsive border rounded-3" style="max-height: 520px; overflow: auto;">
+            <div class="text-center text-muted py-5 small">
+              Belum ada tugas/nilai pada filter yang dipilih. Terbitkan tugas di menu <strong>Kelola LMS &amp; Tugas</strong> atau ubah filter di atas.
+            </div>
           </div>
         </div>
       </div>
@@ -2591,6 +2721,48 @@
     </div>
   </div>
 
+  <!-- Modal Edit Penilaian Siswa (LMS Tugas & Kuis) -->
+  <div class="modal fade" id="editLmsSubmissionModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden">
+        <div class="modal-header bg-primary text-white">
+          <h6 class="modal-title fw-bold mb-0">
+            <i class="bi bi-pencil-square me-2"></i>Edit Penilaian Siswa
+          </h6>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Tutup"></button>
+        </div>
+        <form id="editLmsSubmissionForm">
+          <div class="modal-body p-4">
+            <input type="hidden" id="editSubId">
+            <div class="p-2 px-3 bg-light rounded-3 border mb-3 small">
+              <div class="fw-bold text-dark" id="editSubStudentLabel">-</div>
+              <div class="text-primary fw-semibold" id="editSubAssignmentLabel">-</div>
+            </div>
+            <div class="mb-3">
+              <label for="editSubScoreInput" class="form-label fw-bold small">Nilai (0 - 100) *</label>
+              <input type="number" id="editSubScoreInput" min="0" max="100" class="form-control fw-bold" required>
+            </div>
+            <div class="mb-3">
+              <label for="editSubFeedbackInput" class="form-label fw-bold small">Komentar / Masukan Guru</label>
+              <input type="text" id="editSubFeedbackInput" maxlength="1000" class="form-control" placeholder="Masukan atau hasil penilaian...">
+            </div>
+            <div class="mb-2">
+              <label for="editSubNoteInput" class="form-label fw-bold small">Catatan / Detail Jawaban</label>
+              <textarea id="editSubNoteInput" rows="3" maxlength="2000" class="form-control form-control-sm" placeholder="Catatan jawaban siswa (opsional)"></textarea>
+            </div>
+            <div id="editSubErrorBox" class="alert alert-danger py-2 px-3 small mt-2 mb-0 d-none"></div>
+          </div>
+          <div class="modal-footer bg-light">
+            <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Batal</button>
+            <button type="submit" id="btnConfirmEditSubmission" class="btn btn-primary btn-sm fw-bold px-3">
+              <i class="bi bi-check-lg me-1"></i> Simpan Perubahan
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
   <!-- Modal Progres Pembaruan Portal Admin/Guru -->
   <div class="modal fade" id="adminUpdateProgressModal" data-bs-backdrop="static" data-bs-keyboard="false" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered modal-sm" style="max-width: 420px;">
@@ -2608,7 +2780,7 @@
           </div>
           <h6 class="fw-bold text-dark mb-1" id="adminUpdateModalTitle">Memperbarui Portal Aplikasi...</h6>
           <div class="mb-2">
-            <span id="adminUpdateModalVersionBadge" class="badge bg-primary-subtle text-primary rounded-pill px-3 py-1 d-none">v2.2.39</span>
+            <span id="adminUpdateModalVersionBadge" class="badge bg-primary-subtle text-primary rounded-pill px-3 py-1 d-none">v2.2.41</span>
           </div>
           <div class="progress rounded-pill mb-2 shadow-sm" style="height: 12px; background-color: #e2e8f0;">
             <div id="adminUpdateModalBar" class="progress-bar progress-bar-striped progress-bar-animated bg-primary" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" style="width: 0%; transition: width 0.25s ease;"></div>
@@ -2925,7 +3097,7 @@
       if (!('caches' in window)) return null;
       try {
         const names = await caches.keys();
-        const activeName = names.filter(n => n.startsWith('ebook-mts-v')).sort().pop() || 'ebook-mts-v2.89';
+        const activeName = names.filter(n => n.startsWith('ebook-mts-v')).sort().pop() || 'ebook-mts-v2.91';
         return await caches.open(activeName);
       } catch (_) {
         return null;
@@ -8508,6 +8680,7 @@
       observePortalAssignments,
       observeAllSubmissionsForAdmin,
       gradeLmsSubmission,
+      deleteLmsSubmission,
       saveClassAccountToCloud,
       deleteClassAccountFromCloud,
       observeClassAccounts,
@@ -8550,8 +8723,10 @@
     let unsubClassAccs = null;
     let unsubMySession = null;
     let unsubActiveAccountsWatch = null;
+    let unsubStudentRosterWatch = null;
     let unsubAccessSessions = null;
     let latestClassAccountsList = [];
+    let latestActiveStudentsRoster = [];
     let latestPortalAssignmentsList = [];
     let latestAccessSessionsList = [];
     let currentSyncState = null;
@@ -8662,6 +8837,9 @@
       try { updateVideoView({ skipAutoSync: true }); } catch (_) {}
       renderPublishedTasks([]);
       renderAdminSubmissions([]);
+      if (typeof window.refreshSemesterDailyRecapView === 'function') {
+        window.refreshSemesterDailyRecapView();
+      }
     }
 
     function applyPortalRoleVisibility(role) {
@@ -8677,6 +8855,7 @@
       const navAccessMonitor = document.getElementById('navItemAccessMonitor');
       const navTeacherReader = document.getElementById('navItemTeacherReader');
       const navLmsAdmin = document.getElementById('navItemLmsAdmin');
+      const navRekapHarian = document.getElementById('navItemRekapHarian');
 
       if (isTeacherGate) {
         teacherCardGatePanel?.classList.remove('d-none');
@@ -8687,6 +8866,7 @@
         operatorPinNavBtnEl?.classList.remove('d-flex');
         btnSwitchTeacherCard?.classList.add('d-none');
         navAccessMonitor?.classList.add('d-none');
+        navRekapHarian?.classList.add('d-none');
         classAccountsAdminCard?.classList.add('d-none');
         multiTeacherAdminCard?.classList.add('d-none');
         btnSyncAccountsCloud?.classList.add('d-none');
@@ -8700,7 +8880,7 @@
         operatorPinNavBtnEl?.classList.remove('d-flex');
         btnSwitchTeacherCard?.classList.toggle('d-none', !isUsingSharedTeacherGoogle());
 
-        // Teachers see Kelola Bahan Ajar/Buku, Kelola Video, Ruang Baca Guru, and Kelola LMS & Tugas only (no student/class/monitor forms)
+        // Teachers see Kelola Bahan Ajar/Buku, Kelola Video, Ruang Baca Guru, Kelola LMS & Tugas, and Rekap Nilai Harian 1-15
         navCatalog?.classList.remove('d-none');
         navVideos?.classList.remove('d-none');
         navStudents?.classList.add('d-none');
@@ -8708,6 +8888,7 @@
         navAccessMonitor?.classList.add('d-none');
         navTeacherReader?.classList.remove('d-none');
         navLmsAdmin?.classList.remove('d-none');
+        navRekapHarian?.classList.remove('d-none');
 
         classAccountsAdminCard?.classList.add('d-none');
         multiTeacherAdminCard?.classList.add('d-none');
@@ -8725,7 +8906,10 @@
               reader: 'teacher-tab',
               baca: 'teacher-tab',
               lms: 'lms-admin-tab',
-              tugas: 'lms-admin-tab'
+              tugas: 'lms-admin-tab',
+              rekap: 'rekap-harian-tab',
+              harian: 'rekap-harian-tab',
+              nilai: 'rekap-harian-tab'
             };
             const targetId = tabMap[tabParam];
             if (targetId) {
@@ -8757,7 +8941,7 @@
         operatorPinNavBtnEl?.classList.add('d-flex');
         btnSwitchTeacherCard?.classList.add('d-none');
 
-        // Admin sees Student/Teacher roster imports, Class Accounts, Multi-Teacher management, and Live Access Monitor
+        // Admin sees Student/Teacher roster imports, Class Accounts, Multi-Teacher management, Live Access Monitor, and Rekap Nilai Harian 1-15
         navCatalog?.classList.add('d-none');
         navVideos?.classList.add('d-none');
         navTeacherReader?.classList.add('d-none');
@@ -8765,6 +8949,7 @@
         navStudents?.classList.remove('d-none');
         navTeachersImport?.classList.remove('d-none');
         navAccessMonitor?.classList.remove('d-none');
+        navRekapHarian?.classList.remove('d-none');
 
         classAccountsAdminCard?.classList.remove('d-none');
         multiTeacherAdminCard?.classList.remove('d-none');
@@ -8793,6 +8978,7 @@
         operatorPinNavBtnEl?.classList.remove('d-flex');
         btnSwitchTeacherCard?.classList.add('d-none');
         navAccessMonitor?.classList.add('d-none');
+        navRekapHarian?.classList.remove('d-none');
         classAccountsAdminCard?.classList.add('d-none');
         multiTeacherAdminCard?.classList.add('d-none');
         updateActiveTabLabel();
@@ -8898,6 +9084,7 @@
       if (unsubClassAccs) { unsubClassAccs(); unsubClassAccs = null; }
       if (unsubMySession) { unsubMySession(); unsubMySession = null; }
       if (unsubActiveAccountsWatch) { unsubActiveAccountsWatch(); unsubActiveAccountsWatch = null; }
+      if (unsubStudentRosterWatch) { unsubStudentRosterWatch(); unsubStudentRosterWatch = null; }
       if (unsubAccessSessions) { unsubAccessSessions(); unsubAccessSessions = null; }
     }
 
@@ -9003,15 +9190,19 @@
     }
 
     function renderPublishedTasks(list) {
+      latestPortalAssignmentsList = Array.isArray(list) ? list : [];
       const container = document.getElementById('lmsPublishedTasksList');
       const badge = document.getElementById('lmsAssignmentsCountBadge');
-      if (badge) badge.textContent = String(list.length);
+      if (badge) badge.textContent = String(latestPortalAssignmentsList.length);
+      if (typeof window.refreshSemesterDailyRecapView === 'function') {
+        window.refreshSemesterDailyRecapView();
+      }
       if (!container) return;
-      if (list.length === 0) {
+      if (latestPortalAssignmentsList.length === 0) {
         container.innerHTML = `<div class="text-muted small py-2">Belum ada tugas diterbitkan.</div>`;
         return;
       }
-      container.innerHTML = list.map(t => {
+      container.innerHTML = latestPortalAssignmentsList.map(t => {
         const isQuiz = String(t.assignmentType || '').toUpperCase() === 'QUIZ';
         const qCount = Array.isArray(t.quizQuestions) ? t.quizQuestions.length : 0;
         const durText = (t.durationMinutes && Number(t.durationMinutes) > 0) ? ` • ${t.durationMinutes} mnt` : '';
@@ -9050,19 +9241,18 @@
     }
 
     let latestAdminSubmissionsList = [];
+    let editSubmissionModalInstance = null;
 
-    window.exportLmsGradesToExcel = function () {
-      const list = latestAdminSubmissionsList || [];
-      if (!list || list.length === 0) {
-        alert("Belum ada kiriman tugas atau nilai siswa yang tersimpan untuk diunduh ke Excel.");
-        return;
-      }
-      if (typeof XLSX === 'undefined') {
-        alert("Pustaka SheetJS Excel belum dimuat. Silakan periksa koneksi internet atau muat ulang halaman.");
-        return;
-      }
+    function isQuizSubmissionItem(s) {
+      return Boolean(
+        s &&
+        (String(s.submissionType || '').toUpperCase() === 'QUIZ' ||
+         String(s.attachmentUrl || '').startsWith('quiz://'))
+      );
+    }
 
-      const rows = list.map((s, index) => {
+    function mapSubmissionsToExcelRows(list) {
+      return list.map((s, index) => {
         const isGraded = s.status === 'GRADED';
         let submitDate = '-';
         if (s.createdAt) {
@@ -9086,7 +9276,9 @@
           "Waktu Pengumpulan": submitDate
         };
       });
+    }
 
+    function buildStyledSubmissionsSheet(rows, headerColor = '1E3A8A') {
       const ws = XLSX.utils.json_to_sheet(rows);
       ws['!cols'] = [
         { wch: 6 },  // No
@@ -9101,84 +9293,168 @@
         { wch: 42 }, // Link
         { wch: 20 }  // Waktu
       ];
-
       if (typeof window.applyExcelTableBorders === 'function') {
-        window.applyExcelTableBorders(ws, { headerColor: '1E3A8A', extraBlankRows: 0, centerCols: [0, 2, 4, 5], keepCols: true });
+        window.applyExcelTableBorders(ws, { headerColor, extraBlankRows: 0, centerCols: [0, 2, 4, 5], keepCols: true });
       }
-      const wb = XLSX.utils.book_new();
-      XLSX.utils.book_append_sheet(wb, ws, "Rekap_Nilai_Siswa");
+      return ws;
+    }
+
+    window.exportLmsGradesToExcel = function (mode = 'ALL') {
+      const allList = latestAdminSubmissionsList || [];
+      if (!allList || allList.length === 0) {
+        alert("Belum ada kiriman tugas atau nilai siswa yang tersimpan untuk diunduh ke Excel.");
+        return;
+      }
+      if (typeof XLSX === 'undefined') {
+        alert("Pustaka SheetJS Excel belum dimuat. Silakan periksa koneksi internet atau muat ulang halaman.");
+        return;
+      }
+
+      const regularList = allList.filter(s => !isQuizSubmissionItem(s));
+      const quizList = allList.filter(s => isQuizSubmissionItem(s));
       const today = new Date().toISOString().slice(0, 10);
+      const wb = XLSX.utils.book_new();
+
+      if (mode === 'REGULAR') {
+        if (regularList.length === 0) {
+          alert("Belum ada nilai Soal Biasa untuk diunduh.");
+          return;
+        }
+        const wsReg = buildStyledSubmissionsSheet(mapSubmissionsToExcelRows(regularList), '1E3A8A');
+        XLSX.utils.book_append_sheet(wb, wsReg, "Nilai_Soal_Biasa");
+        XLSX.writeFile(wb, `Rekap_Nilai_Soal_Biasa_${today}.xlsx`);
+        return;
+      }
+
+      if (mode === 'QUIZ') {
+        if (quizList.length === 0) {
+          alert("Belum ada nilai Kuis Interaktif untuk diunduh.");
+          return;
+        }
+        const wsQuiz = buildStyledSubmissionsSheet(mapSubmissionsToExcelRows(quizList), '047857');
+        XLSX.utils.book_append_sheet(wb, wsQuiz, "Nilai_Kuis");
+        XLSX.writeFile(wb, `Rekap_Nilai_Kuis_${today}.xlsx`);
+        return;
+      }
+
+      if (regularList.length > 0) {
+        const wsReg = buildStyledSubmissionsSheet(mapSubmissionsToExcelRows(regularList), '1E3A8A');
+        XLSX.utils.book_append_sheet(wb, wsReg, "Nilai_Soal_Biasa");
+      }
+      if (quizList.length > 0) {
+        const wsQuiz = buildStyledSubmissionsSheet(mapSubmissionsToExcelRows(quizList), '047857');
+        XLSX.utils.book_append_sheet(wb, wsQuiz, "Nilai_Kuis");
+      }
       XLSX.writeFile(wb, `Rekap_Nilai_MTs_Al-Khairaat_${today}.xlsx`);
     };
 
-    function renderAdminSubmissions(list) {
-      latestAdminSubmissionsList = Array.isArray(list) ? list : [];
-      const container = document.getElementById('lmsSubmissionsList');
-      const badge = document.getElementById('lmsSubmissionsCountBadge');
-      if (badge) badge.textContent = `${list.length} Kiriman`;
-      if (!container) return;
-      if (list.length === 0) {
-        container.innerHTML = `<div class="text-center text-muted py-4 small">Belum ada kiriman tugas dari siswa.</div>`;
-        return;
+    window.openEditLmsSubmissionModal = function (submissionId) {
+      const sub = (latestAdminSubmissionsList || []).find(item => item.id === submissionId);
+      if (!sub) return;
+      document.getElementById('editSubId').value = sub.id;
+      document.getElementById('editSubStudentLabel').textContent = `${sub.studentName || 'Siswa'} (${sub.gradeClass || '-'})`;
+      document.getElementById('editSubAssignmentLabel').textContent = `${sub.assignmentTitle || 'Tugas LMS'} • ${isQuizSubmissionItem(sub) ? 'Kuis Interaktif' : 'Soal Biasa'}`;
+      document.getElementById('editSubScoreInput').value = sub.score !== undefined && sub.score !== null ? sub.score : 85;
+      document.getElementById('editSubFeedbackInput').value = sub.feedback || '';
+      document.getElementById('editSubNoteInput').value = sub.note || '';
+      document.getElementById('editSubErrorBox')?.classList.add('d-none');
+      if (!editSubmissionModalInstance) {
+        editSubmissionModalInstance = new bootstrap.Modal(document.getElementById('editLmsSubmissionModal'));
       }
-      container.innerHTML = list.map(s => {
-        const isGraded = s.status === 'GRADED';
-        const isQuizSub = String(s.submissionType || '').toUpperCase() === 'QUIZ' || String(s.attachmentUrl || '').startsWith('quiz://');
-        const isImgSub = String(s.submissionType || '').toUpperCase() === 'IMAGE' || (s.attachmentUrl && s.attachmentUrl.startsWith('data:image/'));
-        const isTextSub = String(s.submissionType || '').toUpperCase() === 'TEXT' || (s.attachmentUrl && s.attachmentUrl.startsWith('text://'));
+      editSubmissionModalInstance.show();
+    };
 
-        return `
-          <div class="border rounded-3 p-3 bg-white shadow-sm mb-2">
-            <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-2">
-              <div>
-                <div class="fw-bold text-dark fs-7">${esc(s.studentName)} <span class="badge bg-secondary-subtle text-dark ms-1">${esc(s.gradeClass)}</span></div>
-                <div class="small text-primary fw-semibold">${esc(s.assignmentTitle)}</div>
-              </div>
-              <span class="badge ${isGraded ? 'bg-success' : 'bg-warning text-dark'}">
+    document.getElementById('editLmsSubmissionForm')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const errEl = document.getElementById('editSubErrorBox');
+      const btn = document.getElementById('btnConfirmEditSubmission');
+      errEl?.classList.add('d-none');
+      if (btn) btn.disabled = true;
+      try {
+        const id = document.getElementById('editSubId').value;
+        const score = document.getElementById('editSubScoreInput').value;
+        const feedback = document.getElementById('editSubFeedbackInput').value;
+        const note = document.getElementById('editSubNoteInput').value;
+        await gradeLmsSubmission(id, score, feedback, currentSyncState, note);
+        editSubmissionModalInstance?.hide();
+      } catch (err) {
+        if (errEl) {
+          errEl.textContent = err?.message || 'Gagal memperbarui penilaian.';
+          errEl.classList.remove('d-none');
+        }
+      } finally {
+        if (btn) btn.disabled = false;
+      }
+    });
+
+    function buildSubmissionCardHtml(s) {
+      const isGraded = s.status === 'GRADED';
+      const isQuizSub = isQuizSubmissionItem(s);
+      const isImgSub = String(s.submissionType || '').toUpperCase() === 'IMAGE' || (s.attachmentUrl && s.attachmentUrl.startsWith('data:image/'));
+      const isTextSub = String(s.submissionType || '').toUpperCase() === 'TEXT' || (s.attachmentUrl && s.attachmentUrl.startsWith('text://'));
+
+      return `
+        <div class="border rounded-3 p-3 bg-white shadow-sm mb-2">
+          <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-2">
+            <div>
+              <div class="fw-bold text-dark fs-7">${esc(s.studentName)} <span class="badge bg-secondary-subtle text-dark ms-1">${esc(s.gradeClass)}</span></div>
+              <div class="small text-primary fw-semibold">${esc(s.assignmentTitle)}</div>
+            </div>
+            <div class="d-flex flex-wrap align-items-center gap-1">
+              <span class="badge ${isGraded ? 'bg-success' : 'bg-warning text-dark'} me-1">
                 ${isGraded ? 'Nilai: ' + esc(s.score) + '/100' : 'Menunggu Nilai'}
               </span>
-            </div>
-            ${s.note ? `<div class="small text-secondary mb-2 bg-light p-2 rounded"><strong>${isQuizSub ? 'Detail Jawaban Kuis:' : isTextSub ? 'Jawaban Esai Siswa:' : 'Catatan Siswa:'}</strong> ${esc(s.note)}</div>` : ''}
-            <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
-              ${isQuizSub ? `
-                <span class="badge bg-info-subtle text-info-emphasis border border-info-subtle py-2 px-3">
-                  <i class="bi bi-ui-checks-grid me-1"></i> Kuis Interaktif (Skor Otomatis)
-                </span>
-              ` : isImgSub ? `
-                <div class="d-flex align-items-center gap-2 flex-wrap">
-                  <img src="${esc(s.attachmentUrl)}" alt="Thumbnail" class="rounded border shadow-sm" style="width: 50px; height: 50px; object-fit: cover; cursor: pointer;" onclick="openSubmissionImageModal('${esc(s.id)}')">
-                  <button type="button" class="btn btn-primary btn-sm fw-bold d-flex align-items-center gap-1 shadow-sm" onclick="openSubmissionImageModal('${esc(s.id)}')">
-                    <i class="bi bi-eye-fill"></i>
-                    <span>Periksa Foto Lembar Jawaban</span>
-                  </button>
-                </div>
-              ` : isTextSub ? `
-                <span class="badge bg-light text-dark border py-2 px-3">
-                  <i class="bi bi-card-text me-1"></i> Jawaban Teks / Esai Siswa
-                </span>
-              ` : `
-                <a href="${esc(s.attachmentUrl)}" target="_blank" rel="noopener noreferrer" class="btn btn-outline-primary btn-sm fw-bold">
-                  <i class="bi bi-box-arrow-up-right me-1"></i> Buka Tautan (${esc(s.submissionType)})
-                </a>
-              `}
-            </div>
-            <div class="row g-2 align-items-center pt-2 border-top">
-              <div class="col-4 col-sm-3">
-                <input type="number" min="0" max="100" class="form-control form-control-sm input-grade-score fw-bold text-center" data-id="${esc(s.id)}" value="${s.score !== undefined ? esc(s.score) : 85}" placeholder="Nilai">
-              </div>
-              <div class="col-8 col-sm-6">
-                <input type="text" class="form-control form-control-sm input-grade-feedback" data-id="${esc(s.id)}" value="${esc(s.feedback || '')}" placeholder="Komentar / masukan guru (opsional)">
-              </div>
-              <div class="col-12 col-sm-3">
-                <button type="button" class="btn btn-success btn-sm w-100 fw-bold btn-save-grade shadow-sm" data-id="${esc(s.id)}">
-                  <i class="bi bi-check2-circle me-1"></i> Simpan Nilai
-                </button>
-              </div>
+              <button type="button" class="btn btn-outline-primary btn-sm py-0 px-2 fw-bold btn-edit-submission" data-id="${esc(s.id)}" title="Edit Nilai & Komentar">
+                <i class="bi bi-pencil-square me-1"></i>Edit
+              </button>
+              <button type="button" class="btn btn-outline-danger btn-sm py-0 px-2 fw-bold btn-delete-submission" data-id="${esc(s.id)}" title="Hapus Penilaian">
+                <i class="bi bi-trash me-1"></i>Hapus
+              </button>
             </div>
           </div>
-        `;
-      }).join('');
+          ${s.note ? `<div class="small text-secondary mb-2 bg-light p-2 rounded"><strong>${isQuizSub ? 'Detail Jawaban Kuis:' : isTextSub ? 'Jawaban Esai Siswa:' : 'Catatan Siswa:'}</strong> ${esc(s.note)}</div>` : ''}
+          <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+            ${isQuizSub ? `
+              <span class="badge bg-info-subtle text-info-emphasis border border-info-subtle py-2 px-3">
+                <i class="bi bi-ui-checks-grid me-1"></i> Kuis Interaktif (Skor Otomatis)
+              </span>
+            ` : isImgSub ? `
+              <div class="d-flex align-items-center gap-2 flex-wrap">
+                <img src="${esc(s.attachmentUrl)}" alt="Thumbnail" class="rounded border shadow-sm" style="width: 50px; height: 50px; object-fit: cover; cursor: pointer;" onclick="openSubmissionImageModal('${esc(s.id)}')">
+                <button type="button" class="btn btn-primary btn-sm fw-bold d-flex align-items-center gap-1 shadow-sm" onclick="openSubmissionImageModal('${esc(s.id)}')">
+                  <i class="bi bi-eye-fill"></i>
+                  <span>Periksa Foto Lembar Jawaban</span>
+                </button>
+              </div>
+            ` : isTextSub ? `
+              <span class="badge bg-light text-dark border py-2 px-3">
+                <i class="bi bi-card-text me-1"></i> Jawaban Teks / Esai Siswa
+              </span>
+            ` : `
+              <a href="${esc(s.attachmentUrl)}" target="_blank" rel="noopener noreferrer" class="btn btn-outline-primary btn-sm fw-bold">
+                <i class="bi bi-box-arrow-up-right me-1"></i> Buka Tautan (${esc(s.submissionType)})
+              </a>
+            `}
+          </div>
+          <div class="row g-2 align-items-center pt-2 border-top">
+            <div class="col-4 col-sm-3">
+              <input type="number" min="0" max="100" class="form-control form-control-sm input-grade-score fw-bold text-center" data-id="${esc(s.id)}" value="${s.score !== undefined ? esc(s.score) : 85}" placeholder="Nilai">
+            </div>
+            <div class="col-8 col-sm-6">
+              <input type="text" class="form-control form-control-sm input-grade-feedback" data-id="${esc(s.id)}" value="${esc(s.feedback || '')}" placeholder="Komentar / masukan guru (opsional)">
+            </div>
+            <div class="col-12 col-sm-3">
+              <button type="button" class="btn btn-success btn-sm w-100 fw-bold btn-save-grade shadow-sm" data-id="${esc(s.id)}">
+                <i class="bi bi-check2-circle me-1"></i> Simpan Nilai
+              </button>
+            </div>
+          </div>
+        </div>
+      `;
+    }
 
+    function bindSubmissionContainerEvents(container) {
+      if (!container) return;
       container.querySelectorAll('.btn-save-grade').forEach(btn => {
         btn.addEventListener('click', async () => {
           const id = btn.getAttribute('data-id');
@@ -9196,7 +9472,632 @@
           }
         });
       });
+
+      container.querySelectorAll('.btn-edit-submission').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const id = btn.getAttribute('data-id');
+          if (id) window.openEditLmsSubmissionModal(id);
+        });
+      });
+
+      container.querySelectorAll('.btn-delete-submission').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          const id = btn.getAttribute('data-id');
+          if (!id) return;
+          const sub = (latestAdminSubmissionsList || []).find(x => x.id === id);
+          const label = sub ? `${sub.studentName} (${sub.assignmentTitle})` : 'penilaian ini';
+          if (!confirm(`Hapus data penilaian untuk ${label}? Tindakan ini tidak dapat dibatalkan.`)) return;
+          btn.disabled = true;
+          try {
+            await deleteLmsSubmission(id, currentSyncState);
+          } catch (e) {
+            showCloudAdminError(e.message || 'Gagal menghapus penilaian.');
+            btn.disabled = false;
+          }
+        });
+      });
     }
+
+    function renderAdminSubmissions(list) {
+      latestAdminSubmissionsList = Array.isArray(list) ? list : [];
+      const regularList = latestAdminSubmissionsList.filter(s => !isQuizSubmissionItem(s));
+      const quizList = latestAdminSubmissionsList.filter(s => isQuizSubmissionItem(s));
+
+      const totalBadge = document.getElementById('lmsSubmissionsCountBadge');
+      const regBadge = document.getElementById('lmsRegularSubmissionsCountBadge');
+      const quizBadge = document.getElementById('lmsQuizSubmissionsCountBadge');
+      if (totalBadge) totalBadge.textContent = `${regularList.length} Biasa • ${quizList.length} Kuis`;
+      if (regBadge) regBadge.textContent = String(regularList.length);
+      if (quizBadge) quizBadge.textContent = String(quizList.length);
+
+      const regContainer = document.getElementById('lmsRegularSubmissionsList');
+      const quizContainer = document.getElementById('lmsQuizSubmissionsList');
+
+      if (regContainer) {
+        if (regularList.length === 0) {
+          regContainer.innerHTML = `<div class="text-center text-muted py-4 small">Belum ada kiriman tugas/soal biasa dari siswa.</div>`;
+        } else {
+          regContainer.innerHTML = regularList.map(buildSubmissionCardHtml).join('');
+          bindSubmissionContainerEvents(regContainer);
+        }
+      }
+
+      if (quizContainer) {
+        if (quizList.length === 0) {
+          quizContainer.innerHTML = `<div class="text-center text-muted py-4 small">Belum ada kiriman kuis interaktif dari siswa.</div>`;
+        } else {
+          quizContainer.innerHTML = quizList.map(buildSubmissionCardHtml).join('');
+          bindSubmissionContainerEvents(quizContainer);
+        }
+      }
+
+      if (typeof window.refreshSemesterDailyRecapView === 'function') {
+        window.refreshSemesterDailyRecapView();
+      }
+    }
+
+    // =====================================================
+    // REKAP NILAI TUGAS HARIAN 1–15 (PER SEMESTER / MAPEL)
+    // =====================================================
+    let latestSemesterRecapSheets = [];
+
+    window.openRekapHarianTab = function () {
+      const tabBtn = document.getElementById('rekap-harian-tab');
+      if (!tabBtn) return;
+      if (typeof bootstrap !== 'undefined' && bootstrap.Tab) {
+        bootstrap.Tab.getOrCreateInstance(tabBtn).show();
+      } else {
+        tabBtn.click();
+      }
+      if (typeof window.updateActiveTabLabel === 'function') {
+        window.updateActiveTabLabel(tabBtn);
+      }
+      tabBtn.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    };
+
+    function getTimestampSeconds(ts) {
+      if (!ts) return 0;
+      if (typeof ts.seconds === 'number') return ts.seconds;
+      if (typeof ts.toMillis === 'function') return Math.floor(ts.toMillis() / 1000);
+      if (typeof ts === 'string' || typeof ts === 'number') {
+        const ms = new Date(ts).getTime();
+        return Number.isFinite(ms) ? Math.floor(ms / 1000) : 0;
+      }
+      return 0;
+    }
+
+    function formatShortDateId(ts) {
+      const sec = getTimestampSeconds(ts);
+      if (!sec) return '';
+      try {
+        return new Date(sec * 1000).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' });
+      } catch (_) {
+        return '';
+      }
+    }
+
+    function getMergedStudentRoster() {
+      const combined = [
+        ...(Array.isArray(importedStudents) ? importedStudents : []),
+        ...(Array.isArray(latestActiveStudentsRoster) ? latestActiveStudentsRoster : [])
+      ];
+      const map = new Map();
+      combined.forEach((acc) => {
+        const role = String(acc?.role || 'STUDENT').toUpperCase();
+        if (role === 'TEACHER') return;
+        const nama = String(acc?.nama || acc?.displayName || '').trim();
+        if (!nama) return;
+        const key = nama.toLowerCase();
+        const kelas = String(acc?.kelas || acc?.gradeClass || 'Kelas VII').trim();
+        if (!map.has(key)) {
+          map.set(key, { nama, kelas });
+        }
+      });
+      return Array.from(map.values());
+    }
+
+    function sanitizeExcelSheetName(rawName, usedSet) {
+      let clean = String(rawName || 'Mapel')
+        .replace(/[:\\/?*\[\]]/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+      if (!clean) clean = 'Mapel';
+      let base = clean.slice(0, 31).trim();
+      let candidate = base;
+      let counter = 2;
+      while (usedSet.has(candidate.toLowerCase())) {
+        const suffix = ` (${counter})`;
+        candidate = `${base.slice(0, Math.max(1, 31 - suffix.length)).trim()}${suffix}`;
+        counter++;
+      }
+      usedSet.add(candidate.toLowerCase());
+      return candidate;
+    }
+
+    function buildSemesterDailyRecapSheets() {
+      const classFilter = document.getElementById('rekapHarianKelas')?.value || 'ALL';
+      const sourceMode = document.getElementById('rekapHarianSource')?.value || 'REGULAR';
+      const includeAvg = Boolean(document.getElementById('rekapHarianShowAvg')?.checked);
+
+      const allAssignments = Array.isArray(latestPortalAssignmentsList) ? latestPortalAssignmentsList : [];
+      const allSubs = Array.isArray(latestAdminSubmissionsList) ? latestAdminSubmissionsList : [];
+
+      const assignmentMatchesSource = (a) => {
+        const isQuiz = String(a?.assignmentType || '').toUpperCase() === 'QUIZ';
+        if (sourceMode === 'REGULAR') return !isQuiz;
+        if (sourceMode === 'QUIZ') return isQuiz;
+        return true;
+      };
+
+      const submissionMatchesSource = (s) => {
+        const isQuiz = isQuizSubmissionItem(s);
+        if (sourceMode === 'REGULAR') return !isQuiz;
+        if (sourceMode === 'QUIZ') return isQuiz;
+        return true;
+      };
+
+      const assignmentMatchesClass = (a) => {
+        if (classFilter === 'ALL') return true;
+        const g = String(a?.gradeClass || '').trim().toLowerCase();
+        return g === classFilter.toLowerCase() || g === 'semua kelas';
+      };
+
+      // Filter assignments
+      const matchingAssignments = allAssignments.filter(a => assignmentMatchesSource(a) && assignmentMatchesClass(a));
+
+      // Include any orphaned submissions whose assignment was deleted so no graded work disappears
+      const knownAssignmentIds = new Set(allAssignments.map(a => a.id));
+      const syntheticAssignmentsMap = new Map();
+      allSubs.forEach((s) => {
+        if (!submissionMatchesSource(s)) return;
+        const subClass = String(s.gradeClass || 'Kelas VII').trim();
+        if (classFilter !== 'ALL' && subClass.toLowerCase() !== classFilter.toLowerCase()) return;
+        if (s.assignmentId && knownAssignmentIds.has(s.assignmentId)) return;
+        const synId = s.assignmentId || `syn_${String(s.assignmentTitle || 'Tugas').toLowerCase()}_${subClass.toLowerCase()}`;
+        if (!syntheticAssignmentsMap.has(synId)) {
+          syntheticAssignmentsMap.set(synId, {
+            id: synId,
+            title: s.assignmentTitle || 'Tugas Harian',
+            subject: isQuizSubmissionItem(s) ? 'Kuis Interaktif' : 'Tugas Harian',
+            gradeClass: subClass,
+            assignmentType: isQuizSubmissionItem(s) ? 'QUIZ' : 'TASK',
+            createdAt: s.createdAt || null
+          });
+        }
+      });
+
+      const combinedAssignments = [...matchingAssignments, ...Array.from(syntheticAssignmentsMap.values())];
+      const groupMap = new Map();
+
+      combinedAssignments.forEach((a) => {
+        const subject = String(a.subject || 'Mata Pelajaran').trim() || 'Mata Pelajaran';
+        const targetClass = classFilter !== 'ALL'
+          ? classFilter
+          : (String(a.gradeClass || 'Semua Kelas').trim() || 'Semua Kelas');
+        const groupKey = `${subject.toLowerCase()}||${targetClass.toLowerCase()}`;
+        if (!groupMap.has(groupKey)) {
+          groupMap.set(groupKey, {
+            key: groupKey,
+            subject,
+            gradeClass: targetClass,
+            tasks: []
+          });
+        }
+        groupMap.get(groupKey).tasks.push(a);
+      });
+
+      const roster = getMergedStudentRoster();
+      const usedSheetNames = new Set();
+
+      const sheets = Array.from(groupMap.values())
+        .sort((a, b) => {
+          const cmpSubj = a.subject.localeCompare(b.subject, 'id', { sensitivity: 'base' });
+          return cmpSubj !== 0 ? cmpSubj : a.gradeClass.localeCompare(b.gradeClass, 'id', { sensitivity: 'base' });
+        })
+        .map((group) => {
+          // Order chronologically oldest -> newest so Harian 1 is the earliest task
+          const orderedTasks = [...group.tasks].sort((x, y) => {
+            const diff = getTimestampSeconds(x.createdAt) - getTimestampSeconds(y.createdAt);
+            return diff !== 0 ? diff : String(x.title || '').localeCompare(String(y.title || ''), 'id');
+          });
+          const totalTasksInGroup = orderedTasks.length;
+          const slotTasks = orderedTasks.slice(0, 15);
+          const slotAssignmentIds = new Set(slotTasks.map(t => t.id));
+
+          // Gather students from official roster for this gradeClass
+          const studentMap = new Map();
+          roster.forEach((st) => {
+            if (group.gradeClass === 'Semua Kelas' || String(st.kelas || '').trim().toLowerCase() === group.gradeClass.toLowerCase()) {
+              const key = st.nama.trim().toLowerCase();
+              if (!studentMap.has(key)) studentMap.set(key, st.nama.trim());
+            }
+          });
+
+          // Merge any extra students present in submissions for these tasks
+          const matchingSubs = allSubs.filter((s) => {
+            if (!submissionMatchesSource(s)) return false;
+            if (slotAssignmentIds.has(s.assignmentId)) return true;
+            const normTitle = String(s.assignmentTitle || '').trim().toLowerCase();
+            return slotTasks.some(t => String(t.title || '').trim().toLowerCase() === normTitle &&
+              (group.gradeClass === 'Semua Kelas' || String(s.gradeClass || '').trim().toLowerCase() === group.gradeClass.toLowerCase()));
+          });
+
+          matchingSubs.forEach((s) => {
+            const nm = String(s.studentName || '').trim();
+            if (!nm) return;
+            const key = nm.toLowerCase();
+            if (!studentMap.has(key)) studentMap.set(key, nm);
+          });
+
+          const sortedStudents = Array.from(studentMap.values())
+            .sort((a, b) => a.localeCompare(b, 'id', { sensitivity: 'base' }));
+
+          const rows = sortedStudents.map((studentName, idx) => {
+            const nameKey = studentName.toLowerCase();
+            let numericSum = 0;
+            let numericCount = 0;
+
+            const slots = Array.from({ length: 15 }, (_, slotIdx) => {
+              const task = slotTasks[slotIdx];
+              if (!task) return { value: '', status: 'UNUSED' };
+              const taskTitleKey = String(task.title || '').trim().toLowerCase();
+              const sub = matchingSubs.find((s) => {
+                const sName = String(s.studentName || '').trim().toLowerCase();
+                if (sName !== nameKey) return false;
+                if (s.assignmentId === task.id) return true;
+                return String(s.assignmentTitle || '').trim().toLowerCase() === taskTitleKey;
+              });
+              if (!sub) return { value: '', status: 'EMPTY' };
+              if (sub.status === 'GRADED' && sub.score !== undefined && sub.score !== null && !Number.isNaN(Number(sub.score))) {
+                const num = Number(sub.score);
+                numericSum += num;
+                numericCount++;
+                return { value: num, status: 'GRADED' };
+              }
+              return { value: 'Belum', status: 'SUBMITTED' };
+            });
+
+            const avgVal = numericCount > 0 ? Number((numericSum / numericCount).toFixed(1)) : '';
+            return {
+              no: idx + 1,
+              nama: studentName,
+              slots,
+              average: avgVal
+            };
+          });
+
+          const rawSheetLabel = classFilter !== 'ALL'
+            ? group.subject
+            : `${group.subject} - ${group.gradeClass.replace(/^Kelas\s+/i, 'Kls ')}`;
+          const sheetName = sanitizeExcelSheetName(rawSheetLabel, usedSheetNames);
+
+          return {
+            key: group.key,
+            sheetName,
+            subject: group.subject,
+            gradeClass: group.gradeClass,
+            tasks: slotTasks,
+            totalTasksInGroup,
+            includeAvg,
+            rows
+          };
+        });
+
+      latestSemesterRecapSheets = sheets;
+      return sheets;
+    }
+
+    function renderRekapHarianPreviewSheet() {
+      const sheets = latestSemesterRecapSheets || [];
+      const selectEl = document.getElementById('rekapHarianPreviewSelect');
+      const metaEl = document.getElementById('rekapHarianPreviewMeta');
+      const legendEl = document.getElementById('rekapHarianTaskLegend');
+      const wrapEl = document.getElementById('rekapHarianPreviewTableWrap');
+      if (!wrapEl) return;
+
+      if (sheets.length === 0) {
+        if (metaEl) metaEl.textContent = '';
+        if (legendEl) legendEl.classList.add('d-none');
+        wrapEl.innerHTML = `<div class="text-center text-muted py-5 small">Belum ada tugas/nilai pada filter yang dipilih. Terbitkan tugas di menu <strong>Kelola LMS &amp; Tugas</strong> atau ubah filter di atas.</div>`;
+        return;
+      }
+
+      const selectedKey = selectEl?.value || sheets[0].key;
+      const sheet = sheets.find(s => s.key === selectedKey) || sheets[0];
+
+      if (metaEl) {
+        const extraNote = sheet.totalTasksInGroup > 15 ? ` • Menampilkan 15 dari ${sheet.totalTasksInGroup} tugas` : '';
+        metaEl.textContent = `${sheet.rows.length} Siswa • ${sheet.tasks.length} Tugas Harian (Sheet: "${sheet.sheetName}")${extraNote}`;
+      }
+
+      if (legendEl) {
+        if (sheet.tasks.length > 0) {
+          legendEl.innerHTML = `<div class="fw-bold text-primary mb-1"><i class="bi bi-list-ol me-1"></i>Pemetaan Kolom Harian (${esc(sheet.subject)} • ${esc(sheet.gradeClass)}):</div>` +
+            `<div class="d-flex flex-wrap gap-2">${sheet.tasks.map((t, i) => {
+              const dt = formatShortDateId(t.createdAt);
+              return `<span class="badge bg-white text-dark border fw-normal"><strong>H${i + 1}:</strong> ${esc(t.title)}${dt ? ` <span class="text-muted">(${esc(dt)})</span>` : ''}</span>`;
+            }).join('')}</div>`;
+          legendEl.classList.remove('d-none');
+        } else {
+          legendEl.classList.add('d-none');
+        }
+      }
+
+      const showAvg = Boolean(document.getElementById('rekapHarianShowAvg')?.checked);
+      const headerCols = Array.from({ length: 15 }, (_, i) => {
+        const task = sheet.tasks[i];
+        const titleAttr = task ? ` title="${esc(task.title)}"` : '';
+        return `<th class="text-center text-nowrap ${task ? '' : 'opacity-50'}"${titleAttr} style="min-width: 62px;">Harian ${i + 1}</th>`;
+      }).join('');
+
+      const rowsHtml = sheet.rows.length === 0
+        ? `<tr><td colspan="${showAvg ? 18 : 17}" class="text-center text-muted py-4">Belum ada data siswa untuk kelas ${esc(sheet.gradeClass)}.</td></tr>`
+        : sheet.rows.map(r => {
+            const slotCells = r.slots.map((cell, i) => {
+              const taskExists = Boolean(sheet.tasks[i]);
+              if (cell.status === 'GRADED') {
+                const badgeCls = cell.value >= 75 ? 'text-success fw-bold' : (cell.value >= 60 ? 'text-dark fw-bold' : 'text-danger fw-bold');
+                return `<td class="text-center ${badgeCls}">${esc(cell.value)}</td>`;
+              }
+              if (cell.status === 'SUBMITTED') {
+                return `<td class="text-center"><span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle" style="font-size: 10px;">Belum</span></td>`;
+              }
+              return `<td class="text-center text-muted">${taskExists ? '-' : ''}</td>`;
+            }).join('');
+
+            const avgCell = showAvg
+              ? `<td class="text-center fw-bold bg-primary-subtle text-primary">${r.average !== '' ? esc(r.average) : '-'}</td>`
+              : '';
+
+            return `
+              <tr>
+                <td class="text-center fw-semibold text-muted">${r.no}</td>
+                <td class="fw-semibold text-dark text-nowrap">${esc(r.nama)}</td>
+                ${slotCells}
+                ${avgCell}
+              </tr>
+            `;
+          }).join('');
+
+      wrapEl.innerHTML = `
+        <table class="table table-bordered table-sm table-hover align-middle small mb-0">
+          <thead class="table-primary sticky-top">
+            <tr>
+              <th class="text-center" style="min-width: 48px;">No</th>
+              <th style="min-width: 200px;">Nama Siswa</th>
+              ${headerCols}
+              ${showAvg ? '<th class="text-center text-nowrap" style="min-width: 82px;">Rata-rata</th>' : ''}
+            </tr>
+          </thead>
+          <tbody>
+            ${rowsHtml}
+          </tbody>
+        </table>
+      `;
+    }
+
+    window.refreshSemesterDailyRecapView = function () {
+      const sheets = buildSemesterDailyRecapSheets();
+      const summaryEl = document.getElementById('rekapHarianSheetSummary');
+      const selectEl = document.getElementById('rekapHarianPreviewSelect');
+
+      if (summaryEl) {
+        summaryEl.textContent = `${sheets.length} Sheet Mapel`;
+      }
+      if (selectEl) {
+        const prevVal = selectEl.value;
+        if (sheets.length === 0) {
+          selectEl.innerHTML = `<option value="">Belum ada sheet mapel tersedia</option>`;
+        } else {
+          selectEl.innerHTML = sheets.map(s => `<option value="${esc(s.key)}">${esc(s.subject)} • ${esc(s.gradeClass)} (${s.tasks.length} Tugas)</option>`).join('');
+          if (sheets.some(s => s.key === prevVal)) {
+            selectEl.value = prevVal;
+          }
+        }
+      }
+      renderRekapHarianPreviewSheet();
+    };
+
+    function buildSemesterHarianWorksheet(sheet, meta) {
+      const showAvg = Boolean(meta.includeAvg);
+      const totalCols = showAvg ? 18 : 17;
+      const lastColIdx = totalCols - 1;
+
+      const aoa = [];
+      aoa.push([`REKAP NILAI TUGAS HARIAN (1–15) — ${meta.semester.toUpperCase()} TA ${meta.tahunAjaran}`]);
+      aoa.push([`Mata Pelajaran: ${sheet.subject}  |  Kelas: ${sheet.gradeClass}  |  Sumber: ${meta.sourceLabel}  |  Dicetak: ${meta.today}`]);
+      aoa.push([]);
+
+      const headerRow = ['No', 'Nama Siswa'];
+      for (let i = 1; i <= 15; i++) headerRow.push(`Harian ${i}`);
+      if (showAvg) headerRow.push('Rata-rata');
+      const headerRowIdx = aoa.length; // 3
+      aoa.push(headerRow);
+
+      if (sheet.rows.length === 0) {
+        const emptyRow = new Array(totalCols).fill('');
+        emptyRow[1] = `(Belum ada data siswa pada kelas ${sheet.gradeClass})`;
+        aoa.push(emptyRow);
+      } else {
+        sheet.rows.forEach((r) => {
+          const row = [r.no, r.nama];
+          r.slots.forEach((cell) => {
+            row.push(cell.status === 'GRADED' ? cell.value : (cell.status === 'SUBMITTED' ? 'Belum' : ''));
+          });
+          if (showAvg) row.push(r.average !== '' ? r.average : '');
+          aoa.push(row);
+        });
+      }
+      const lastDataRowIdx = aoa.length - 1;
+
+      // Legend section below student table
+      aoa.push([]);
+      const legendTitleRowIdx = aoa.length;
+      aoa.push(['Kode', 'Judul Tugas / Penilaian Harian', '', '', '', 'Tanggal Dibuat']);
+      sheet.tasks.forEach((t, idx) => {
+        aoa.push([`Harian ${idx + 1}`, t.title || '-', '', '', '', formatShortDateId(t.createdAt) || '-']);
+      });
+
+      const ws = XLSX.utils.aoa_to_sheet(aoa);
+      ws['!merges'] = [
+        { s: { r: 0, c: 0 }, e: { r: 0, c: lastColIdx } },
+        { s: { r: 1, c: 0 }, e: { r: 1, c: lastColIdx } }
+      ];
+      if (sheet.tasks.length >= 0) {
+        for (let r = legendTitleRowIdx; r < aoa.length; r++) {
+          ws['!merges'].push({ s: { r, c: 1 }, e: { r, c: 4 } });
+        }
+      }
+
+      const headerRgb = meta.sourceMode === 'QUIZ' ? '047857' : '1E3A8A';
+      const borderRgb = '64748B';
+
+      // Style Title & Subtitle
+      for (let c = 0; c <= lastColIdx; c++) {
+        const a0 = XLSX.utils.encode_cell({ r: 0, c });
+        if (!ws[a0]) ws[a0] = { t: 's', v: '' };
+        ws[a0].s = {
+          font: { name: 'Calibri', sz: 13, bold: true, color: { rgb: headerRgb } },
+          alignment: { vertical: 'center', horizontal: 'left' }
+        };
+        const a1 = XLSX.utils.encode_cell({ r: 1, c });
+        if (!ws[a1]) ws[a1] = { t: 's', v: '' };
+        ws[a1].s = {
+          font: { name: 'Calibri', sz: 10, italic: true, color: { rgb: '334155' } },
+          alignment: { vertical: 'center', horizontal: 'left' }
+        };
+      }
+
+      // Style Main Table (header + rows)
+      for (let r = headerRowIdx; r <= lastDataRowIdx; r++) {
+        const isHeader = r === headerRowIdx;
+        const isLast = r === lastDataRowIdx;
+        const isZebra = !isHeader && ((r - headerRowIdx) % 2 === 0);
+        for (let c = 0; c <= lastColIdx; c++) {
+          const addr = XLSX.utils.encode_cell({ r, c });
+          if (!ws[addr]) ws[addr] = { t: 's', v: '' };
+          const cell = ws[addr];
+          const isAvgCol = showAvg && c === lastColIdx;
+          if (isHeader) {
+            cell.s = {
+              font: { name: 'Calibri', sz: 10, bold: true, color: { rgb: 'FFFFFF' } },
+              fill: { patternType: 'solid', fgColor: { rgb: headerRgb } },
+              alignment: { vertical: 'center', horizontal: 'center', wrapText: true },
+              border: {
+                top: { style: 'medium', color: { rgb: headerRgb } },
+                bottom: { style: 'medium', color: { rgb: headerRgb } },
+                left: { style: c === 0 ? 'medium' : 'thin', color: { rgb: c === 0 ? headerRgb : 'CBD5E1' } },
+                right: { style: c === lastColIdx ? 'medium' : 'thin', color: { rgb: c === lastColIdx ? headerRgb : 'CBD5E1' } }
+              }
+            };
+          } else {
+            cell.s = {
+              font: { name: 'Calibri', sz: 10, bold: isAvgCol, color: { rgb: isAvgCol ? headerRgb : '0F172A' } },
+              fill: { patternType: 'solid', fgColor: { rgb: isAvgCol ? 'EFF6FF' : (isZebra ? 'F8FAFC' : 'FFFFFF') } },
+              alignment: { vertical: 'center', horizontal: c === 1 ? 'left' : 'center', wrapText: false },
+              border: {
+                top: { style: 'thin', color: { rgb: borderRgb } },
+                bottom: { style: isLast ? 'medium' : 'thin', color: { rgb: isLast ? headerRgb : borderRgb } },
+                left: { style: c === 0 ? 'medium' : 'thin', color: { rgb: c === 0 ? headerRgb : borderRgb } },
+                right: { style: c === lastColIdx ? 'medium' : 'thin', color: { rgb: c === lastColIdx ? headerRgb : borderRgb } }
+              }
+            };
+          }
+        }
+      }
+
+      // Style Legend rows
+      for (let r = legendTitleRowIdx; r < aoa.length; r++) {
+        const isLegendHeader = r === legendTitleRowIdx;
+        for (let c = 0; c <= 5; c++) {
+          const addr = XLSX.utils.encode_cell({ r, c });
+          if (!ws[addr]) ws[addr] = { t: 's', v: '' };
+          ws[addr].s = {
+            font: { name: 'Calibri', sz: 9, bold: isLegendHeader, color: { rgb: isLegendHeader ? '1E293B' : '475569' } },
+            fill: { patternType: 'solid', fgColor: { rgb: isLegendHeader ? 'E2E8F0' : 'FFFFFF' } },
+            alignment: { vertical: 'center', horizontal: c === 0 || c === 5 ? 'center' : 'left' },
+            border: {
+              top: { style: 'thin', color: { rgb: 'CBD5E1' } },
+              bottom: { style: 'thin', color: { rgb: 'CBD5E1' } },
+              left: { style: 'thin', color: { rgb: 'CBD5E1' } },
+              right: { style: 'thin', color: { rgb: 'CBD5E1' } }
+            }
+          };
+        }
+      }
+
+      const cols = [{ wch: 6 }, { wch: 30 }];
+      for (let i = 1; i <= 15; i++) cols.push({ wch: 10 });
+      if (showAvg) cols.push({ wch: 11 });
+      ws['!cols'] = cols;
+
+      ws['!rows'] = [];
+      ws['!rows'][0] = { hpt: 24 };
+      ws['!rows'][1] = { hpt: 18 };
+      ws['!rows'][headerRowIdx] = { hpt: 26 };
+      for (let r = headerRowIdx + 1; r <= lastDataRowIdx; r++) {
+        ws['!rows'][r] = { hpt: 20 };
+      }
+      return ws;
+    }
+
+    function exportSemesterDailyRecapExcel() {
+      const sheets = buildSemesterDailyRecapSheets();
+      if (!sheets || sheets.length === 0) {
+        alert('Belum ada data tugas/nilai pada filter tersebut untuk diunduh.');
+        return;
+      }
+      if (typeof XLSX === 'undefined') {
+        alert('Pustaka SheetJS Excel belum dimuat. Muat ulang halaman atau cek koneksi internet.');
+        return;
+      }
+
+      const semester = document.getElementById('rekapHarianSemester')?.value || 'Semester Ganjil';
+      const tahunAjaran = (document.getElementById('rekapHarianTahunAjaran')?.value || '2026/2027').trim();
+      const classFilter = document.getElementById('rekapHarianKelas')?.value || 'ALL';
+      const sourceMode = document.getElementById('rekapHarianSource')?.value || 'REGULAR';
+      const includeAvg = Boolean(document.getElementById('rekapHarianShowAvg')?.checked);
+      const sourceLabel = sourceMode === 'QUIZ' ? 'Kuis Interaktif' : (sourceMode === 'ALL' ? 'Gabungan (Tugas + Kuis)' : 'Tugas / Soal Biasa');
+      const today = new Date().toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' });
+      const dateSlug = new Date().toISOString().slice(0, 10);
+
+      const wb = XLSX.utils.book_new();
+      sheets.forEach((sheet) => {
+        const ws = buildSemesterHarianWorksheet(sheet, {
+          semester,
+          tahunAjaran,
+          sourceMode,
+          sourceLabel,
+          includeAvg,
+          today
+        });
+        XLSX.utils.book_append_sheet(wb, ws, sheet.sheetName);
+      });
+
+      const semSlug = semester.replace(/\s+/g, '_');
+      const clsSlug = classFilter === 'ALL' ? 'Semua_Kelas' : classFilter.replace(/\s+/g, '_');
+      const taSlug = tahunAjaran.replace(/[^a-zA-Z0-9]+/g, '-');
+      const filename = `Rekap_Harian_1_15_${semSlug}_${taSlug}_${clsSlug}_${dateSlug}.xlsx`;
+      if (typeof downloadExcelWorkbook === 'function') {
+        downloadExcelWorkbook(wb, filename);
+      } else {
+        XLSX.writeFile(wb, filename);
+      }
+    }
+
+    ['rekapHarianSemester', 'rekapHarianTahunAjaran', 'rekapHarianKelas', 'rekapHarianSource', 'rekapHarianShowAvg'].forEach((id) => {
+      document.getElementById(id)?.addEventListener('change', () => window.refreshSemesterDailyRecapView());
+    });
+    document.getElementById('rekapHarianPreviewSelect')?.addEventListener('change', () => renderRekapHarianPreviewSheet());
+    document.getElementById('btnDownloadSemesterHarianExcel')?.addEventListener('click', exportSemesterDailyRecapExcel);
+    try {
+      const m = new Date().getMonth() + 1;
+      const y = new Date().getFullYear();
+      const semEl = document.getElementById('rekapHarianSemester');
+      const taEl = document.getElementById('rekapHarianTahunAjaran');
+      if (semEl) semEl.value = (m >= 7 && m <= 12) ? 'Semester Ganjil' : 'Semester Genap';
+      if (taEl) taEl.value = (m >= 7 && m <= 12) ? `${y}/${y + 1}` : `${y - 1}/${y}`;
+    } catch (_) {}
 
     let currentSubmissionImageRotation = 0;
     window.openSubmissionImageModal = function(submissionId) {
@@ -10836,6 +11737,19 @@
         showCloudAdminError('Peringatan pencatatan sesi aktif guru: ' + (sessErr?.message || sessErr));
       }
 
+      if (unsubStudentRosterWatch) { unsubStudentRosterWatch(); unsubStudentRosterWatch = null; }
+      unsubStudentRosterWatch = observeActiveSchoolAccounts(
+        (accounts) => {
+          if (Array.isArray(accounts)) {
+            latestActiveStudentsRoster = accounts.filter(a => String(a.role || '').toUpperCase() !== 'TEACHER');
+            if (typeof window.refreshSemesterDailyRecapView === 'function') {
+              window.refreshSemesterDailyRecapView();
+            }
+          }
+        },
+        (err) => console.warn('Student roster watch warning:', err)
+      );
+
       if (teacherCard.isPersonalGoogle) {
         // Live guard for personal Gmail teachers: if Admin removes their Gmail from Multi-Guru, lock them out immediately!
         unsubActiveAccountsWatch = observeSyncState(
@@ -10854,6 +11768,7 @@
         unsubActiveAccountsWatch = observeActiveSchoolAccounts(
           (accounts, metadata) => {
             if (!Array.isArray(accounts)) return;
+            latestActiveStudentsRoster = accounts.filter(a => String(a.role || '').toUpperCase() !== 'TEACHER');
             const fromServer = !metadata?.fromCache;
             if (fromServer || accounts.length > 0) seenServerSnapshot = true;
             if (!seenServerSnapshot && !currentSyncState?.accountsAuthoritative) return;
@@ -11153,6 +12068,9 @@
               renderTeacherTable();
               saveStudentsToStorage({ skipAutoSync: true });
               saveTeachersToStorage({ skipAutoSync: true });
+              if (typeof window.refreshSemesterDailyRecapView === 'function') {
+                window.refreshSemesterDailyRecapView();
+              }
             }
           }
 
@@ -11268,7 +12186,8 @@
       'teachers-tab',
       'access-monitor-tab',
       'teacher-tab',
-      'lms-admin-tab'
+      'lms-admin-tab',
+      'rekap-harian-tab'
     ];
 
     function getVisibleGuruTabs() {
