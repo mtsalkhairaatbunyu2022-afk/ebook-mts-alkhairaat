@@ -1184,11 +1184,16 @@ export async function submitStudentAssignment({
   const cleanTeacherUid = String(teacherUid || "").trim().slice(0, 128) || undefined;
   const cleanTeacherUsername = String(teacherUsername || "").trim().slice(0, 120) || undefined;
   const cleanUrl = String(attachmentUrl || "").trim().slice(0, 500000);
-  if (!cleanUrl) throw new Error("Tautan file/foto/YouTube jawaban wajib diisi.");
-
-  const validTypes = ["FILE", "IMAGE", "YOUTUBE", "LINK"];
+  const validTypes = ["FILE", "IMAGE", "YOUTUBE", "LINK", "TEXT"];
   const safeType = validTypes.includes(submissionType) ? submissionType : "LINK";
   const cleanNote = String(note || "").trim().slice(0, 2000) || undefined;
+  if (safeType === "TEXT" && !cleanNote) {
+    throw new Error("Jawaban teks/esai wajib diisi.");
+  }
+  const finalUrl = safeType === "TEXT"
+    ? (cleanUrl.startsWith("text://") ? cleanUrl : `text://esai/${Date.now()}`)
+    : cleanUrl;
+  if (!finalUrl) throw new Error("Tautan file/foto/YouTube jawaban wajib diisi.");
   const cleanStudentName = String(studentName || user.displayName || "Siswa").trim();
   const studentSlug = sanitizeDocId(cleanStudentName, "std").slice(0, 40);
   const subId = sanitizeDocId(`${user.uid}_${studentSlug}_${cleanAssignmentId}`, "sub").slice(0, 128);
@@ -1209,7 +1214,7 @@ export async function submitStudentAssignment({
       studentName: cleanStudentName.slice(0, 120),
       gradeClass: String(gradeClass || "Kelas VII").trim().slice(0, 60),
       submissionType: safeType,
-      attachmentUrl: cleanUrl,
+      attachmentUrl: finalUrl,
       note: cleanNote,
       updatedAt: serverTimestamp()
     }));
@@ -1223,7 +1228,7 @@ export async function submitStudentAssignment({
       studentName: cleanStudentName.slice(0, 120),
       gradeClass: String(gradeClass || "Kelas VII").trim().slice(0, 60),
       submissionType: safeType,
-      attachmentUrl: cleanUrl,
+      attachmentUrl: finalUrl,
       note: cleanNote,
       status: "SUBMITTED",
       createdAt: serverTimestamp(),

@@ -2780,7 +2780,7 @@
           </div>
           <h6 class="fw-bold text-dark mb-1" id="adminUpdateModalTitle">Memperbarui Portal Aplikasi...</h6>
           <div class="mb-2">
-            <span id="adminUpdateModalVersionBadge" class="badge bg-primary-subtle text-primary rounded-pill px-3 py-1 d-none">v2.2.41</span>
+            <span id="adminUpdateModalVersionBadge" class="badge bg-primary-subtle text-primary rounded-pill px-3 py-1 d-none">v2.2.42</span>
           </div>
           <div class="progress rounded-pill mb-2 shadow-sm" style="height: 12px; background-color: #e2e8f0;">
             <div id="adminUpdateModalBar" class="progress-bar progress-bar-striped progress-bar-animated bg-primary" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" style="width: 0%; transition: width 0.25s ease;"></div>
@@ -3097,7 +3097,7 @@
       if (!('caches' in window)) return null;
       try {
         const names = await caches.keys();
-        const activeName = names.filter(n => n.startsWith('ebook-mts-v')).sort().pop() || 'ebook-mts-v2.91';
+        const activeName = names.filter(n => n.startsWith('ebook-mts-v')).sort().pop() || 'ebook-mts-v2.92';
         return await caches.open(activeName);
       } catch (_) {
         return null;
@@ -9262,6 +9262,7 @@
             submitDate = s.createdAt;
           }
         }
+        const isTextSub = String(s.submissionType || '').toUpperCase() === 'TEXT' || String(s.attachmentUrl || '').startsWith('text://');
         return {
           "No": index + 1,
           "Nama Siswa": s.studentName || '-',
@@ -9271,8 +9272,8 @@
           "Status Penilaian": isGraded ? 'Sudah Dinilai' : 'Menunggu Nilai',
           "Komentar / Masukan Guru": s.feedback || '-',
           "Catatan dari Siswa": s.note || '-',
-          "Tipe Lampiran": s.submissionType || 'FILE',
-          "Link Berkas / Jawaban": s.attachmentUrl || '-',
+          "Tipe Lampiran": isTextSub ? 'TEXT (Esai)' : (s.submissionType || 'FILE'),
+          "Link Berkas / Jawaban": isTextSub ? '(Diketik langsung di aplikasi)' : (s.attachmentUrl || '-'),
           "Waktu Pengumpulan": submitDate
         };
       });
@@ -9412,7 +9413,7 @@
               </button>
             </div>
           </div>
-          ${s.note ? `<div class="small text-secondary mb-2 bg-light p-2 rounded"><strong>${isQuizSub ? 'Detail Jawaban Kuis:' : isTextSub ? 'Jawaban Esai Siswa:' : 'Catatan Siswa:'}</strong> ${esc(s.note)}</div>` : ''}
+          ${s.note ? `<div class="small text-secondary mb-2 bg-light p-2 rounded" style="white-space: pre-line; word-break: break-word;"><strong>${isQuizSub ? 'Detail Jawaban Kuis:' : isTextSub ? 'Jawaban Esai Siswa:' : 'Catatan Siswa:'}</strong> ${esc(s.note)}</div>` : ''}
           <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
             ${isQuizSub ? `
               <span class="badge bg-info-subtle text-info-emphasis border border-info-subtle py-2 px-3">

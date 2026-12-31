@@ -1935,7 +1935,7 @@
           </div>
           <h6 class="fw-bold text-dark mb-1" id="appUpdateModalTitle">Memperbarui Aplikasi...</h6>
           <div class="mb-2">
-            <span id="appUpdateModalVersionBadge" class="badge bg-primary-subtle text-primary rounded-pill px-3 py-1 d-none">v2.2.41</span>
+            <span id="appUpdateModalVersionBadge" class="badge bg-primary-subtle text-primary rounded-pill px-3 py-1 d-none">v2.2.42</span>
           </div>
           <div class="progress rounded-pill mb-2 shadow-sm" style="height: 12px; background-color: #e2e8f0;">
             <div id="appUpdateModalBar" class="progress-bar progress-bar-striped progress-bar-animated bg-primary" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" style="width: 0%; transition: width 0.25s ease;"></div>
@@ -4366,7 +4366,7 @@
       if ('caches' in window) {
         try {
           const names = await caches.keys();
-          const activeName = names.filter(n => n.startsWith('ebook-mts-v')).sort().pop() || 'ebook-mts-v2.91';
+          const activeName = names.filter(n => n.startsWith('ebook-mts-v')).sort().pop() || 'ebook-mts-v2.92';
           cache = await caches.open(activeName);
         } catch (_) {
           cache = null;
@@ -5059,6 +5059,7 @@
             submitDate = s.createdAt;
           }
         }
+        const isTextSub = String(s.submissionType || '').toUpperCase() === 'TEXT' || String(s.attachmentUrl || '').startsWith('text://');
         return {
           "No": index + 1,
           "Nama Siswa": s.studentName || '-',
@@ -5068,8 +5069,8 @@
           "Status Penilaian": isGraded ? 'Sudah Dinilai' : 'Menunggu Nilai',
           "Komentar / Masukan Guru": s.feedback || '-',
           "Catatan dari Siswa": s.note || '-',
-          "Tipe Lampiran": s.submissionType || 'FILE',
-          "Link Berkas / Jawaban": s.attachmentUrl || '-',
+          "Tipe Lampiran": isTextSub ? 'TEXT (Esai)' : (s.submissionType || 'FILE'),
+          "Link Berkas / Jawaban": isTextSub ? '(Diketik langsung di aplikasi)' : (s.attachmentUrl || '-'),
           "Waktu Pengumpulan": submitDate
         };
       });
@@ -5470,13 +5471,16 @@
     function renderStudentSubmissionCardHtml(s) {
       const isGraded = s.status === 'GRADED';
       const isQuizSub = String(s.submissionType || '').toUpperCase() === 'QUIZ' || String(s.attachmentUrl || '').startsWith('quiz://');
+      const isTextSub = String(s.submissionType || '').toUpperCase() === 'TEXT' || String(s.attachmentUrl || '').startsWith('text://');
+      const isImgSub = String(s.submissionType || '').toUpperCase() === 'IMAGE' || (s.attachmentUrl && s.attachmentUrl.startsWith('data:image/'));
+      const displayType = isQuizSub ? 'KUIS' : isTextSub ? 'TEXT (Esai Langsung)' : (s.submissionType || 'LINK');
       return `
         <div class="col-12 col-md-6">
           <div class="card border-0 shadow-sm p-3 h-100 bg-white">
             <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
               <div class="d-flex flex-column gap-1">
                 <span class="badge ${isQuizSub ? 'bg-success-subtle text-success border border-success-subtle' : 'bg-primary-subtle text-primary border border-primary-subtle'} align-self-start" style="font-size: 10px;">
-                  ${isQuizSub ? '<i class="bi bi-ui-checks-grid me-1"></i>Kuis Interaktif' : '<i class="bi bi-file-earmark-text me-1"></i>Soal / Tugas Biasa'}
+                  ${isQuizSub ? '<i class="bi bi-ui-checks-grid me-1"></i>Kuis Interaktif' : isTextSub ? '<i class="bi bi-card-text me-1"></i>Jawaban Teks / Esai' : '<i class="bi bi-file-earmark-text me-1"></i>Soal / Tugas Biasa'}
                 </span>
                 <h6 class="fw-bold text-dark mb-0">${esc(s.assignmentTitle)}</h6>
               </div>
@@ -5484,20 +5488,24 @@
                 ${isGraded ? 'Nilai: ' + esc(s.score) + '/100' : 'Menunggu Nilai'}
               </span>
             </div>
-            <div class="small text-muted mb-2">${esc(s.studentName)} • ${esc(s.gradeClass)} • Tipe: ${esc(s.submissionType)}</div>
-            ${s.note ? `<div class="small text-secondary mb-2"><strong>${isQuizSub ? 'Jawaban:' : 'Catatan:'}</strong> ${esc(s.note)}</div>` : ''}
+            <div class="small text-muted mb-2">${esc(s.studentName)} • ${esc(s.gradeClass)} • Tipe: ${esc(displayType)}</div>
+            ${s.note ? `<div class="small text-secondary mb-2 ${isTextSub ? 'bg-light p-2 rounded border' : ''}" style="white-space: pre-line; word-break: break-word;"><strong>${isQuizSub ? 'Jawaban:' : isTextSub ? 'Jawaban Saya:' : 'Catatan:'}</strong> ${esc(s.note)}</div>` : ''}
             ${s.feedback ? `<div class="alert alert-success py-2 px-3 small mb-2"><strong>${isQuizSub ? 'Hasil:' : 'Masukan Guru:'}</strong> ${esc(s.feedback)}</div>` : ''}
             ${isQuizSub ? `
               <span class="badge bg-info-subtle text-info-emphasis border border-info-subtle align-self-start py-2 px-3">
                 <i class="bi bi-check2-circle me-1"></i> Kuis Interaktif Selesai
               </span>
-            ` : (String(s.submissionType || '').toUpperCase() === 'IMAGE' || (s.attachmentUrl && s.attachmentUrl.startsWith('data:image/'))) ? `
+            ` : isImgSub ? `
               <div class="d-flex align-items-center gap-2 flex-wrap align-self-start">
                 <img src="${esc(s.attachmentUrl)}" alt="Thumbnail" class="rounded border shadow-sm" style="width: 44px; height: 44px; object-fit: cover; cursor: pointer;" onclick="openStudentImagePreview('${esc(s.id)}')">
                 <button type="button" class="btn btn-outline-primary btn-sm fw-bold" onclick="openStudentImagePreview('${esc(s.id)}')">
                   <i class="bi bi-eye-fill me-1"></i> Lihat Foto Tugas Saya
                 </button>
               </div>
+            ` : isTextSub ? `
+              <span class="badge bg-light text-dark border align-self-start py-2 px-3">
+                <i class="bi bi-pencil-square me-1"></i> Terkirim Langsung dari Aplikasi
+              </span>
             ` : `
               <a href="${esc(s.attachmentUrl)}" target="_blank" rel="noopener noreferrer" class="btn btn-outline-primary btn-sm fw-bold align-self-start">
                 <i class="bi bi-box-arrow-up-right me-1"></i> Lihat Jawaban Saya
@@ -5600,8 +5608,9 @@
               activeSubmitTeacherUsername = assignment.teacherUsername || '';
               document.getElementById('lmsSubmitAssignmentTitle').value = assignment.title;
               document.getElementById('lmsSubmitTaskLabel').textContent = `${assignment.title} (${assignment.subject})`;
-              document.getElementById('lmsSubmitType').value = existing ? (existing.submissionType || 'IMAGE') : 'IMAGE';
-              document.getElementById('lmsSubmitUrl').value = existing ? (existing.attachmentUrl || '') : '';
+              const existingIsText = existing && (String(existing.submissionType || '').toUpperCase() === 'TEXT' || String(existing.attachmentUrl || '').startsWith('text://'));
+              document.getElementById('lmsSubmitType').value = existing ? (existingIsText ? 'TEXT' : (existing.submissionType || 'IMAGE')) : 'IMAGE';
+              document.getElementById('lmsSubmitUrl').value = (existing && !existingIsText) ? (existing.attachmentUrl || '') : '';
               document.getElementById('lmsSubmitNote').value = existing && existing.note ? existing.note : '';
               document.getElementById('lmsSubmitFormError').classList.add('d-none');
 

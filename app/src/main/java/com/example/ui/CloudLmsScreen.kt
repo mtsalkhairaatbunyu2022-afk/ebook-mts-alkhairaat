@@ -789,9 +789,16 @@ private fun SubmissionStatusCard(
                 fontSize = 11.sp,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
+            val isQuizSub = submission.submissionType.equals("QUIZ", ignoreCase = true) ||
+                submission.attachmentUrl.startsWith("quiz://")
+            val isTextSub = submission.submissionType.equals("TEXT", ignoreCase = true) ||
+                submission.attachmentUrl.startsWith("text://")
             submission.note?.takeIf { it.isNotBlank() }?.let { note ->
                 Spacer(modifier = Modifier.height(6.dp))
-                Text(text = "Catatan: $note", fontSize = 12.sp)
+                Text(
+                    text = "${if (isQuizSub) "Detail Jawaban" else if (isTextSub) "Jawaban Saya" else "Catatan"}: $note",
+                    fontSize = 12.sp
+                )
             }
             submission.feedback?.takeIf { it.isNotBlank() }?.let { fb ->
                 Spacer(modifier = Modifier.height(6.dp))
@@ -803,8 +810,6 @@ private fun SubmissionStatusCard(
                 )
             }
             Spacer(modifier = Modifier.height(8.dp))
-            val isQuizSub = submission.submissionType.equals("QUIZ", ignoreCase = true) ||
-                submission.attachmentUrl.startsWith("quiz://")
             Row(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically
@@ -821,6 +826,20 @@ private fun SubmissionStatusCard(
                         ) {
                             Icon(Icons.Default.Quiz, contentDescription = null, modifier = Modifier.size(15.dp))
                             Text("Kuis Selesai Otomatis", fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                        }
+                    }
+                } else if (isTextSub) {
+                    Surface(
+                        color = MaterialTheme.colorScheme.primaryContainer,
+                        shape = RoundedCornerShape(8.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            Icon(Icons.Default.Description, contentDescription = null, modifier = Modifier.size(15.dp))
+                            Text("Jawaban Teks / Esai", fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
                         }
                     }
                 } else {
@@ -852,10 +871,20 @@ private fun SubmitAssignmentDialog(
 ) {
     var selectedType by remember {
         mutableStateOf(
-            existingSubmission?.let { SubmissionType.fromRaw(it.submissionType) } ?: SubmissionType.FILE
+            existingSubmission?.let {
+                if (it.submissionType.equals("TEXT", ignoreCase = true) || it.attachmentUrl.startsWith("text://")) {
+                    SubmissionType.TEXT
+                } else {
+                    SubmissionType.fromRaw(it.submissionType)
+                }
+            } ?: SubmissionType.TEXT
         )
     }
-    var attachmentUrl by remember { mutableStateOf(existingSubmission?.attachmentUrl ?: "") }
+    var attachmentUrl by remember {
+        mutableStateOf(
+            existingSubmission?.attachmentUrl?.takeUnless { it.startsWith("text://") } ?: ""
+        )
+    }
     var note by remember { mutableStateOf(existingSubmission?.note ?: "") }
     var localError by remember { mutableStateOf<String?>(null) }
 
@@ -875,28 +904,49 @@ private fun SubmitAssignmentDialog(
                     SubmissionType.entries.filter { it != SubmissionType.QUIZ }.forEach { type ->
                         FilterChip(
                             selected = selectedType == type,
-                            onClick = { selectedType = type },
-                            label = { Text(type.label, fontSize = 11.sp) }
+                            onClick = {
+                                selectedType = type
+                                localError = null
+                            },
+                            label = { Text(type.label, fontSize = 11.sp) },
+                            modifier = Modifier.testTag("chip_submission_type_${type.name.lowercase()}")
                         )
                     }
                 }
                 Spacer(modifier = Modifier.height(10.dp))
-                OutlinedTextField(
-                    value = attachmentUrl,
-                    onValueChange = { attachmentUrl = it; localError = null },
-                    label = { Text("Tautan File Drive / Foto / YouTube") },
-                    placeholder = { Text("https://drive.google.com/... atau https://youtu.be/...") },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth().testTag("input_submission_url")
-                )
-                Spacer(modifier = Modifier.height(8.dp))
-                OutlinedTextField(
-                    value = note,
-                    onValueChange = { note = it },
-                    label = { Text("Catatan untuk Guru (Opsional)") },
-                    minLines = 2,
-                    modifier = Modifier.fillMaxWidth().testTag("input_submission_note")
-                )
+                if (selectedType == SubmissionType.TEXT) {
+                    OutlinedTextField(
+                        value = note,
+                        onValueChange = { note = it; localError = null },
+                        label = { Text("Ketik Jawaban / Esai Anda *") },
+                        placeholder = { Text("Tuliskan jawaban tugas Anda secara lengkap di sini...") },
+                        minLines = 5,
+                        modifier = Modifier.fillMaxWidth().testTag("input_submission_text_answer")
+                    )
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(
+                        text = "Langsung ketik & kirim tanpa perlu menulis di buku atau melampirkan tautan.",
+                        fontSize = 11.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                } else {
+                    OutlinedTextField(
+                        value = attachmentUrl,
+                        onValueChange = { attachmentUrl = it; localError = null },
+                        label = { Text("Tautan File Drive / Foto / YouTube *") },
+                        placeholder = { Text("https://drive.google.com/... atau https://youtu.be/...") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth().testTag("input_submission_url")
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                    OutlinedTextField(
+                        value = note,
+                        onValueChange = { note = it },
+                        label = { Text("Catatan untuk Guru (Opsional)") },
+                        minLines = 2,
+                        modifier = Modifier.fillMaxWidth().testTag("input_submission_note")
+                    )
+                }
                 localError?.let { err ->
                     Spacer(modifier = Modifier.height(6.dp))
                     Text(err, color = MaterialTheme.colorScheme.error, fontSize = 12.sp)
@@ -906,10 +956,21 @@ private fun SubmitAssignmentDialog(
         confirmButton = {
             Button(
                 onClick = {
-                    if (attachmentUrl.isBlank()) {
-                        localError = "Tautan berkas/foto/video wajib diisi."
+                    if (selectedType == SubmissionType.TEXT) {
+                        if (note.isBlank()) {
+                            localError = "Silakan ketik jawaban Anda terlebih dahulu."
+                        } else {
+                            val safeTextUrl = existingSubmission?.attachmentUrl
+                                ?.takeIf { it.startsWith("text://") }
+                                ?: "text://esai/${System.currentTimeMillis()}"
+                            onSubmit(SubmissionType.TEXT, safeTextUrl, note.trim())
+                        }
                     } else {
-                        onSubmit(selectedType, attachmentUrl, note.ifBlank { null })
+                        if (attachmentUrl.isBlank()) {
+                            localError = "Tautan berkas/foto/video wajib diisi."
+                        } else {
+                            onSubmit(selectedType, attachmentUrl, note.ifBlank { null })
+                        }
                     }
                 },
                 enabled = !isSubmitting,

@@ -366,14 +366,21 @@ class CloudRepository(
             val cleanAssignmentId = assignment.id.trim()
             require(VALID_ID_REGEX.matches(cleanAssignmentId)) { "ID tugas tidak valid." }
 
-            val cleanUrl = attachmentUrl.trim().take(2000)
-            require(cleanUrl.isNotEmpty()) { "Tautan berkas/foto/YouTube tugas wajib diisi." }
+            val cleanNote = note?.trim()?.takeIf { it.isNotEmpty() }?.take(2000)
+            val cleanUrl = if (submissionType == SubmissionType.TEXT) {
+                require(!cleanNote.isNullOrBlank()) { "Jawaban teks/esai wajib diisi." }
+                val raw = attachmentUrl.trim()
+                if (raw.startsWith("text://")) raw.take(2000) else "text://esai/${System.currentTimeMillis()}"
+            } else {
+                attachmentUrl.trim().take(2000).also {
+                    require(it.isNotEmpty()) { "Tautan berkas/foto/YouTube tugas wajib diisi." }
+                }
+            }
 
             val cleanStudent = studentName.trim().ifBlank {
                 auth.currentUser?.displayName ?: "Siswa MTs Al-Khairaat"
             }.take(120)
             val cleanGrade = gradeClass.trim().ifBlank { "Kelas VII" }.take(60)
-            val cleanNote = note?.trim()?.takeIf { it.isNotEmpty() }?.take(2000)
 
             val studentSlug = cleanStudent.lowercase().replace(Regex("[^a-z0-9_]"), "_").take(30).ifBlank { "std" }
             val docId = "${uid}_${studentSlug}_${cleanAssignmentId}".take(128)

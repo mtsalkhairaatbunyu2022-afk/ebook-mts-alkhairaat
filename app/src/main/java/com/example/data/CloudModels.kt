@@ -134,6 +134,7 @@ data class CloudLmsAssignment(
 }
 
 enum class SubmissionType(val label: String) {
+    TEXT("Ketik Jawaban"),
     FILE("File / Google Drive"),
     IMAGE("Foto / Gambar"),
     YOUTUBE("Video YouTube"),
