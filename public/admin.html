@@ -2276,7 +2276,7 @@
                 <i class="bi bi-shield-lock-fill text-danger me-2"></i>Pemantauan Pengguna &amp; Kendali Penuh Admin
               </h5>
               <p class="text-secondary small mb-0">
-                Pantau secara real-time aktivitas akses <strong>Guru &amp; Siswa</strong> (termasuk percobaan masuk tidak terdaftar). Sesi akun Admin tidak ditampilkan di daftar ini.
+                Pantau secara real-time <strong>Guru &amp; Siswa yang sedang aktif</strong> mengakses aplikasi. Daftar otomatis dikosongkan bila tidak ada pengguna yang aktif (jeda &gt; 2 menit), dan sesi lama otomatis dibersihkan.
               </p>
             </div>
             <div class="d-flex flex-wrap gap-2">
@@ -2780,7 +2780,7 @@
           </div>
           <h6 class="fw-bold text-dark mb-1" id="adminUpdateModalTitle">Memperbarui Portal Aplikasi...</h6>
           <div class="mb-2">
-            <span id="adminUpdateModalVersionBadge" class="badge bg-primary-subtle text-primary rounded-pill px-3 py-1 d-none">v2.2.42</span>
+            <span id="adminUpdateModalVersionBadge" class="badge bg-primary-subtle text-primary rounded-pill px-3 py-1 d-none">v2.2.43</span>
           </div>
           <div class="progress rounded-pill mb-2 shadow-sm" style="height: 12px; background-color: #e2e8f0;">
             <div id="adminUpdateModalBar" class="progress-bar progress-bar-striped progress-bar-animated bg-primary" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" style="width: 0%; transition: width 0.25s ease;"></div>
@@ -3097,7 +3097,7 @@
       if (!('caches' in window)) return null;
       try {
         const names = await caches.keys();
-        const activeName = names.filter(n => n.startsWith('ebook-mts-v')).sort().pop() || 'ebook-mts-v2.92';
+        const activeName = names.filter(n => n.startsWith('ebook-mts-v')).sort().pop() || 'ebook-mts-v2.93';
         return await caches.open(activeName);
       } catch (_) {
         return null;
@@ -3402,6 +3402,9 @@
       }
 
       function exitAndCloseApp() {
+        if (typeof window.cleanupPortalAccessSession === 'function') {
+          try { window.cleanupPortalAccessSession(); } catch (_) {}
+        }
         // 1. Check Android WebView / Cordova / Capacitor exitApp if available
         if (window.navigator && window.navigator.app && typeof window.navigator.app.exitApp === 'function') {
           window.navigator.app.exitApp();
@@ -8690,6 +8693,12 @@
       checkTeacherCardStillActive,
       observeActiveSchoolAccounts,
       upsertAccessSession,
+      ACCESS_SESSION_ACTIVE_WINDOW_MS,
+      ACCESS_SESSION_STALE_DELETE_MS,
+      getSessionLastActivityMs,
+      isAccessSessionCurrentlyActive,
+      touchAccessSession,
+      removeOwnAccessSession,
       observeMyAccessSession,
       observeAllAccessSessionsForAdmin,
       revokeAccessSession,
@@ -8729,6 +8738,12 @@
     let latestActiveStudentsRoster = [];
     let latestPortalAssignmentsList = [];
     let latestAccessSessionsList = [];
+    let rawAdminAccessSessions = [];
+    const autoDeletedStaleSessionIds = new Set();
+    let accessMonitorTickTimer = null;
+    let activeMyAccessSessionId = '';
+    let activeMyAccessSessionPayload = null;
+    let accessHeartbeatTimer = null;
     let currentSyncState = null;
     let currentPortalRole = 'NONE'; // 'SUPER_ADMIN' | 'TEACHER_GATE' | 'TEACHER' | 'NONE'
     window.__activePortalTeacher = null;
@@ -9086,6 +9101,8 @@
       if (unsubActiveAccountsWatch) { unsubActiveAccountsWatch(); unsubActiveAccountsWatch = null; }
       if (unsubStudentRosterWatch) { unsubStudentRosterWatch(); unsubStudentRosterWatch = null; }
       if (unsubAccessSessions) { unsubAccessSessions(); unsubAccessSessions = null; }
+      if (accessMonitorTickTimer) { clearInterval(accessMonitorTickTimer); accessMonitorTickTimer = null; }
+      stopAccessSessionHeartbeat(false);
     }
 
     function renderClassAccounts(list) {
@@ -10159,6 +10176,7 @@
 
     if (btnLogout) {
       btnLogout.addEventListener('click', async () => {
+        await stopAccessSessionHeartbeat(true);
         stopListeners();
         await signOutGoogle();
       });
@@ -10167,6 +10185,7 @@
     const btnNavbarLogout = document.getElementById('btnNavbarLogout');
     if (btnNavbarLogout) {
       btnNavbarLogout.addEventListener('click', async () => {
+        await stopAccessSessionHeartbeat(true);
         stopListeners();
         await signOutGoogle();
       });
@@ -11504,14 +11523,114 @@
       }
     }
 
+    function startAccessSessionHeartbeat(sessionId, payload = null) {
+      if (accessHeartbeatTimer) { clearInterval(accessHeartbeatTimer); accessHeartbeatTimer = null; }
+      if (!sessionId) return;
+      activeMyAccessSessionId = sessionId;
+      if (payload) activeMyAccessSessionPayload = { ...payload };
+      accessHeartbeatTimer = setInterval(async () => {
+        if (!auth.currentUser || !activeMyAccessSessionId || document.hidden) return;
+        const status = await touchAccessSession(activeMyAccessSessionId);
+        if (status === 'MISSING' && activeMyAccessSessionPayload) {
+          try {
+            const res = await upsertAccessSession(activeMyAccessSessionPayload);
+            if (res?.revoked) {
+              await handleForcedSessionRemoval('⛔ Akses perangkat Anda telah dikeluarkan dan diblokir oleh Admin Utama.');
+            } else if (res?.sessionId) {
+              activeMyAccessSessionId = res.sessionId;
+            }
+          } catch (_) {}
+        }
+      }, 45000);
+    }
+
+    function stopAccessSessionHeartbeat(deleteRemote = false) {
+      const sid = activeMyAccessSessionId;
+      const shouldDelete = Boolean(deleteRemote && sid && auth.currentUser);
+      if (accessHeartbeatTimer) { clearInterval(accessHeartbeatTimer); accessHeartbeatTimer = null; }
+      if (deleteRemote) {
+        activeMyAccessSessionId = '';
+        activeMyAccessSessionPayload = null;
+      }
+      if (shouldDelete) {
+        if (unsubMySession) { unsubMySession(); unsubMySession = null; }
+        return removeOwnAccessSession(sid);
+      }
+      return Promise.resolve(false);
+    }
+
+    window.cleanupPortalAccessSession = () => {
+      if (activeMyAccessSessionId && auth.currentUser) {
+        stopAccessSessionHeartbeat(true);
+      }
+    };
+
+    document.addEventListener('visibilitychange', async () => {
+      if (document.visibilityState === 'visible' && auth.currentUser && activeMyAccessSessionId) {
+        const status = await touchAccessSession(activeMyAccessSessionId);
+        if (status === 'MISSING' && activeMyAccessSessionPayload) {
+          try {
+            const res = await upsertAccessSession(activeMyAccessSessionPayload);
+            if (res?.revoked) {
+              await handleForcedSessionRemoval('⛔ Akses perangkat Anda telah dikeluarkan dan diblokir oleh Admin Utama.');
+            } else if (res?.sessionId) {
+              activeMyAccessSessionId = res.sessionId;
+            }
+          } catch (_) {}
+        }
+      }
+    });
+
+    window.addEventListener('pagehide', (evt) => {
+      if (!evt.persisted && activeMyAccessSessionId && auth.currentUser) {
+        stopAccessSessionHeartbeat(true);
+      }
+    });
+
+    window.addEventListener('pageshow', (evt) => {
+      if (evt.persisted && auth.currentUser && activeMyAccessSessionPayload && !accessHeartbeatTimer) {
+        upsertAccessSession(activeMyAccessSessionPayload).then((res) => {
+          if (res?.revoked) {
+            handleForcedSessionRemoval('⛔ Akses perangkat Anda telah dikeluarkan dan diblokir oleh Admin Utama.');
+          } else if (res?.sessionId) {
+            startAccessSessionHeartbeat(res.sessionId, activeMyAccessSessionPayload);
+          }
+        }).catch(() => {});
+      }
+    });
+
+    function cleanupStaleActiveAccessSessions(nonAdminSessions, nowMs = Date.now()) {
+      if (!auth.currentUser || currentPortalRole !== 'SUPER_ADMIN') return;
+      nonAdminSessions.forEach(s => {
+        if (!s?.id || s.status === 'REVOKED') return;
+        const lastMs = getSessionLastActivityMs(s);
+        if (lastMs > 0 && (nowMs - lastMs) > ACCESS_SESSION_STALE_DELETE_MS && !autoDeletedStaleSessionIds.has(s.id)) {
+          autoDeletedStaleSessionIds.add(s.id);
+          deleteAccessSession(s.id).catch((err) => {
+            autoDeletedStaleSessionIds.delete(s.id);
+            console.warn('Auto cleanup stale session warning:', err?.message || err);
+          });
+        }
+      });
+    }
+
     function renderAccessMonitor(sessions) {
+      const nowMs = Date.now();
       const adminEmailLower = String(ADMIN_EMAIL || '').trim().toLowerCase();
-      latestAccessSessionsList = (Array.isArray(sessions) ? sessions : []).filter(s => {
+      rawAdminAccessSessions = (Array.isArray(sessions) ? sessions : []).filter(s => {
         const role = String(s?.roleLabel || '').toUpperCase();
         const area = String(s?.portalArea || '').toUpperCase();
         const email = String(s?.googleEmail || '').trim().toLowerCase();
         return role !== 'ADMIN' && area !== 'PORTAL_ADMIN' && (!adminEmailLower || email !== adminEmailLower);
       });
+
+      cleanupStaleActiveAccessSessions(rawAdminAccessSessions, nowMs);
+
+      latestAccessSessionsList = rawAdminAccessSessions.filter(s => {
+        if (s.status === 'REVOKED') return false;
+        return isAccessSessionCurrentlyActive(s, nowMs, ACCESS_SESSION_ACTIVE_WINDOW_MS);
+      });
+
       const tbody = document.getElementById('accessSessionsTableBody');
       const badge = document.getElementById('accessMonitorNavBadge');
       const cActive = document.getElementById('monitorCountActive');
@@ -11519,16 +11638,15 @@
       const cStudents = document.getElementById('monitorCountStudents');
       const cUnverified = document.getElementById('monitorCountUnverified');
 
-      const activeSessions = latestAccessSessionsList.filter(s => s.status !== 'REVOKED');
+      const activeSessions = latestAccessSessionsList;
       const teacherCount = activeSessions.filter(s => s.roleLabel === 'TEACHER' && s.registeredInAdmin).length;
       const studentCount = activeSessions.filter(s => s.roleLabel === 'STUDENT' && s.registeredInAdmin).length;
-      const alertCount = latestAccessSessionsList.filter(s => s.status === 'REVOKED' || !s.registeredInAdmin).length;
       const unverifiedActiveCount = activeSessions.filter(s => !s.registeredInAdmin).length;
 
       if (cActive) cActive.textContent = String(activeSessions.length);
       if (cTeachers) cTeachers.textContent = String(teacherCount);
       if (cStudents) cStudents.textContent = String(studentCount);
-      if (cUnverified) cUnverified.textContent = String(alertCount);
+      if (cUnverified) cUnverified.textContent = String(unverifiedActiveCount);
 
       if (badge) {
         if (unverifiedActiveCount > 0) {
@@ -11538,13 +11656,14 @@
           badge.textContent = String(activeSessions.length);
           badge.className = 'badge bg-success ms-1';
         } else {
+          badge.textContent = '0';
           badge.className = 'badge bg-danger ms-1 d-none';
         }
       }
 
       if (!tbody) return;
       if (latestAccessSessionsList.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="6" class="text-center text-muted py-4">Belum ada aktivitas akses tercatat.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="6" class="text-center text-muted py-4"><i class="bi bi-moon-stars me-1"></i> Tidak ada guru atau siswa yang sedang mengakses aplikasi saat ini.</td></tr>`;
         return;
       }
 
@@ -11665,7 +11784,7 @@
     }
 
     document.getElementById('btnCleanRevokedSessions')?.addEventListener('click', async () => {
-      const revoked = (latestAccessSessionsList || []).filter(s => s.status === 'REVOKED');
+      const revoked = (rawAdminAccessSessions || []).filter(s => s.status === 'REVOKED');
       if (revoked.length === 0) {
         alert('Tidak ada riwayat sesi keluar yang perlu dibersihkan.');
         return;
@@ -11717,19 +11836,21 @@
         taskTeacherInput.value = teacherCard.nama;
       }
 
+      const teacherSessPayload = {
+        portalArea: 'PORTAL_GURU',
+        roleLabel: 'TEACHER',
+        identityName: teacherCard.nama,
+        username: teacherCard.username,
+        gradeOrSubject: subjectLabel,
+        registeredInAdmin: true
+      };
       try {
-        const sessRes = await upsertAccessSession({
-          portalArea: 'PORTAL_GURU',
-          roleLabel: 'TEACHER',
-          identityName: teacherCard.nama,
-          username: teacherCard.username,
-          gradeOrSubject: subjectLabel,
-          registeredInAdmin: true
-        });
+        const sessRes = await upsertAccessSession(teacherSessPayload);
         if (sessRes.revoked) {
           await handleForcedSessionRemoval('⛔ Akses perangkat Anda telah dikeluarkan dan diblokir oleh Admin Utama.');
           return;
         }
+        startAccessSessionHeartbeat(sessRes.sessionId, teacherSessPayload);
         unsubMySession = observeMyAccessSession(sessRes.sessionId, () => {
           handleForcedSessionRemoval('⛔ Sesi Anda baru saja dikeluarkan atau dihapus oleh Admin Utama.');
         });
@@ -11859,8 +11980,9 @@
       }
     });
 
-    btnSwitchTeacherCard?.addEventListener('click', () => {
+    btnSwitchTeacherCard?.addEventListener('click', async () => {
       if (!confirm('Beralih ke akun Guru lain? Data Anda di layar akan dibersihkan dan Anda dapat masuk dengan Username & Kata Sandi guru berikutnya.')) return;
+      await stopAccessSessionHeartbeat(true);
       if (unsubTasks) { unsubTasks(); unsubTasks = null; }
       if (unsubSubs) { unsubSubs(); unsubSubs = null; }
       if (unsubMySession) { unsubMySession(); unsubMySession = null; }
@@ -11878,6 +12000,7 @@
     });
 
     document.getElementById('btnPortalTeacherGateLogoutGoogle')?.addEventListener('click', async () => {
+      await stopAccessSessionHeartbeat(true);
       stopListeners();
       clearTeacherCardSession();
       window.__activePortalTeacher = null;
@@ -12092,6 +12215,12 @@
           console.warn('Monitor akses warning:', err);
           showCloudAdminError('Gagal memuat pantau akses aktif: ' + (err?.message || err));
         });
+        if (accessMonitorTickTimer) clearInterval(accessMonitorTickTimer);
+        accessMonitorTickTimer = setInterval(() => {
+          if (currentPortalRole === 'SUPER_ADMIN') {
+            renderAccessMonitor(rawAdminAccessSessions);
+          }
+        }, 15000);
         return;
       }
 
@@ -12159,19 +12288,21 @@
       if (statusText) {
         statusText.innerHTML = `<span class="text-warning fw-bold">Menunggu Verifikasi Kartu Guru:</span> <code>${esc(user.email)}</code>`;
       }
+      const gateSessPayload = {
+        portalArea: 'PORTAL_GURU',
+        roleLabel: 'UNVERIFIED',
+        identityName: user.displayName || 'Belum Verifikasi Kartu Guru',
+        username: 'menunggu_login_guru',
+        gradeOrSubject: 'Menunggu Username/Sandi',
+        registeredInAdmin: false
+      };
       try {
-        const gateSess = await upsertAccessSession({
-          portalArea: 'PORTAL_GURU',
-          roleLabel: 'UNVERIFIED',
-          identityName: user.displayName || 'Belum Verifikasi Kartu Guru',
-          username: 'menunggu_login_guru',
-          gradeOrSubject: 'Menunggu Username/Sandi',
-          registeredInAdmin: false
-        });
+        const gateSess = await upsertAccessSession(gateSessPayload);
         if (gateSess.revoked) {
           await handleForcedSessionRemoval('⛔ Akses perangkat Anda telah dikeluarkan dan diblokir oleh Admin Utama.');
           return;
         }
+        startAccessSessionHeartbeat(gateSess.sessionId, gateSessPayload);
         unsubMySession = observeMyAccessSession(gateSess.sessionId, () => {
           handleForcedSessionRemoval('⛔ Sesi Anda telah dikeluarkan oleh Admin Utama.');
         });

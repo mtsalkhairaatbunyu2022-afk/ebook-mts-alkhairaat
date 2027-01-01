@@ -53,9 +53,14 @@ import com.google.firebase.auth.auth
 import com.google.firebase.firestore.FirebaseFirestore
 import java.io.File
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 
 class MainActivity : ComponentActivity() {
 
@@ -179,19 +184,58 @@ class MainActivity : ComponentActivity() {
                 }
             }
 
-            LaunchedEffect(activeCloudUid, activeAccessSessionId) {
+            val lifecycleOwner = LocalLifecycleOwner.current
+            LaunchedEffect(activeCloudUid, activeAccessSessionId, lifecycleOwner) {
                 val uid = activeCloudUid ?: return@LaunchedEffect
                 val sid = activeAccessSessionId ?: return@LaunchedEffect
                 val cloudRepo = CloudRepository(context)
-                cloudRepo.observeMyAccessSessionRevoked(uid, sid)
-                    .catch { emit(false) }
-                    .collect { revoked ->
-                        if (revoked) {
-                            cloudAuthLockError = "Sesi Anda baru saja dikeluarkan atau dihapus dari sistem oleh Admin Utama."
-                            viewModel.performLogout()
-                            signOutGoogle(credentialManager, scope)
+                lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                    launch {
+                        cloudRepo.observeMyAccessSessionRevoked(uid, sid)
+                            .catch { emit(false) }
+                            .collect { revoked ->
+                                if (revoked) {
+                                    cloudAuthLockError = "Sesi Anda baru saja dikeluarkan atau dihapus dari sistem oleh Admin Utama."
+                                    viewModel.performLogout()
+                                    signOutGoogle(credentialManager, scope)
+                                }
+                            }
+                    }
+                    launch {
+                        while (true) {
+                            val status = cloudRepo.touchAndroidAccessSession(sid)
+                            if (status == "MISSING") {
+                                val fbUser = topLevelFirebaseUser
+                                val cardUser = activeCardUser
+                                if (fbUser != null && CloudRepository.isEmailAllowedForStudentApp(fbUser.email, activeSyncState)) {
+                                    val roleLabel = when {
+                                        cloudRepo.isVerifiedAdmin() -> "ADMIN"
+                                        cardUser?.role.equals("TEACHER", ignoreCase = true) -> "TEACHER"
+                                        cardUser?.role.equals("STUDENT", ignoreCase = true) -> "STUDENT"
+                                        else -> "UNVERIFIED"
+                                    }
+                                    val identityName = cardUser?.name?.takeIf { it.isNotBlank() }
+                                        ?: fbUser.displayName?.takeIf { it.isNotBlank() }
+                                        ?: fbUser.email
+                                        ?: "Pengguna Android"
+                                    val cardUsername = cardUser?.email?.takeIf { it.isNotBlank() && !it.contains("@") }
+                                        ?: cardUser?.name?.takeIf { it.isNotBlank() }
+                                        ?: "-"
+                                    val gradeOrSubject = cardUser?.gradeClass?.takeIf { it.isNotBlank() } ?: "Menunggu Login Kartu"
+                                    cloudRepo.upsertAndroidAccessSession(
+                                        context = context,
+                                        roleLabel = roleLabel,
+                                        identityName = identityName,
+                                        username = cardUsername,
+                                        gradeOrSubject = gradeOrSubject,
+                                        registeredInAdmin = cardUser != null
+                                    )
+                                }
+                            }
+                            delay(45_000L)
                         }
                     }
+                }
             }
 
             // Bind system theme & VM dark mode states
@@ -231,14 +275,21 @@ class MainActivity : ComponentActivity() {
                                 onClearCloudAuthLockError = { cloudAuthLockError = null },
                                 onSwitchGoogleAccount = {
                                     cloudAuthLockError = null
-                                    signOutGoogle(credentialManager, scope) {
-                                        onGoogleSignInClicked(
-                                            context = context,
-                                            credentialManager = credentialManager,
-                                            onAuthSuccess = { cloudAuthLockError = null },
-                                            onAuthError = { msg -> cloudAuthLockError = msg },
-                                            scope = scope
-                                        )
+                                    val sidToDelete = activeAccessSessionId
+                                    activeAccessSessionId = null
+                                    scope.launch {
+                                        if (!sidToDelete.isNullOrBlank()) {
+                                            CloudRepository(context).deleteAndroidAccessSession(sidToDelete)
+                                        }
+                                        signOutGoogle(credentialManager, scope) {
+                                            onGoogleSignInClicked(
+                                                context = context,
+                                                credentialManager = credentialManager,
+                                                onAuthSuccess = { cloudAuthLockError = null },
+                                                onAuthError = { msg -> cloudAuthLockError = msg },
+                                                scope = scope
+                                            )
+                                        }
                                     }
                                 },
                                 onBackToWelcome = {

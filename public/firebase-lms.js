@@ -1549,19 +1549,73 @@ export async function upsertAccessSession({
   return { sessionId, revoked: false };
 }
 
+export const ACCESS_SESSION_ACTIVE_WINDOW_MS = 2 * 60 * 1000;
+export const ACCESS_SESSION_STALE_DELETE_MS = 10 * 60 * 1000;
+
+export function getSessionLastActivityMs(session) {
+  const ts = session?.updatedAt || session?.createdAt;
+  if (!ts) return 0;
+  if (typeof ts.toMillis === "function") {
+    const ms = ts.toMillis();
+    return Number.isFinite(ms) ? ms : 0;
+  }
+  if (typeof ts.seconds === "number") {
+    return ts.seconds * 1000 + Math.floor((ts.nanoseconds || 0) / 1e6);
+  }
+  if (ts instanceof Date) return ts.getTime();
+  if (typeof ts === "number" && Number.isFinite(ts)) return ts;
+  const parsed = Date.parse(String(ts));
+  return Number.isFinite(parsed) ? parsed : 0;
+}
+
+export function isAccessSessionCurrentlyActive(session, nowMs = Date.now(), windowMs = ACCESS_SESSION_ACTIVE_WINDOW_MS) {
+  if (!session || session.status === "REVOKED") return false;
+  const lastMs = getSessionLastActivityMs(session);
+  if (!lastMs) return false;
+  return (nowMs - lastMs) <= windowMs;
+}
+
+export async function touchAccessSession(sessionId) {
+  const user = auth.currentUser;
+  if (!user || !sessionId) return "SKIPPED";
+  const ref = doc(db, "access_sessions", sanitizeDocId(sessionId, "sess"));
+  try {
+    await updateDoc(ref, {
+      updatedAt: serverTimestamp()
+    });
+    return "OK";
+  } catch (err) {
+    const code = String(err?.code || "").toLowerCase();
+    if (code.includes("not-found")) {
+      return "MISSING";
+    }
+    if (code.includes("permission-denied")) {
+      return "DENIED";
+    }
+    console.warn("touchAccessSession warning:", err?.message || err);
+    return "ERROR";
+  }
+}
+
+export async function removeOwnAccessSession(sessionId) {
+  const user = auth.currentUser;
+  if (!user || !sessionId) return false;
+  try {
+    await deleteDoc(doc(db, "access_sessions", sanitizeDocId(sessionId, "sess")));
+    return true;
+  } catch (err) {
+    console.warn("removeOwnAccessSession warning:", err?.message || err);
+    return false;
+  }
+}
+
 export function observeMyAccessSession(sessionId, onRevoked) {
   if (!auth.currentUser || !sessionId) return () => {};
-  let seenActive = false;
   return onSnapshot(
     doc(db, "access_sessions", sessionId),
     (snap) => {
-      if (snap.exists()) {
-        seenActive = true;
-        if (snap.data()?.status === "REVOKED") {
-          onRevoked("REVOKED");
-        }
-      } else if (seenActive) {
-        onRevoked("DELETED");
+      if (snap.exists() && snap.data()?.status === "REVOKED") {
+        onRevoked("REVOKED");
       }
     },
     (err) => {
@@ -1578,7 +1632,7 @@ export function observeAllAccessSessionsForAdmin(onData, onError) {
     (snapshot) => {
       const list = snapshot.docs
         .map((d) => ({ id: d.id, ...d.data() }))
-        .sort((a, b) => (b.updatedAt?.seconds || b.createdAt?.seconds || 0) - (a.updatedAt?.seconds || a.createdAt?.seconds || 0));
+        .sort((a, b) => getSessionLastActivityMs(b) - getSessionLastActivityMs(a));
       onData(list);
     },
     (err) => {
@@ -1603,4 +1657,5 @@ export async function deleteAccessSession(sessionId) {
   if (!isVerifiedAdmin(user)) throw new Error("Hanya Admin yang dapat menghapus log akses.");
   await deleteDoc(doc(db, "access_sessions", sanitizeDocId(sessionId, "sess")));
 }
+
 

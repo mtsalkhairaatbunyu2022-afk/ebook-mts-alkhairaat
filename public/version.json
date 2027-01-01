@@ -1,5 +1,5 @@
 {
-  "versionCode": 43,
-  "versionName": "2.2.42",
-  "releaseNotes": "Menambahkan opsi Ketik Jawaban / Esai Langsung (TEXT) pada aplikasi Android agar sama dengan Web/PWA, serta merapikan tipe dan tampilan jawaban TEXT di database Firestore, kartu guru/siswa, dan ekspor Excel."
+  "versionCode": 44,
+  "versionName": "2.2.43",
+  "releaseNotes": "Pantau Akses Aktif kini otomatis dikosongkan ketika tidak ada guru atau siswa yang sedang mengakses aplikasi (jeda > 2 menit), membersihkan otomatis sesi lama dari database, mengirim sinyal aktif berkala (heartbeat 45 detik), dan langsung menghapus sesi saat logout atau menutup aplikasi."
 }

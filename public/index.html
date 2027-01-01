@@ -1935,7 +1935,7 @@
           </div>
           <h6 class="fw-bold text-dark mb-1" id="appUpdateModalTitle">Memperbarui Aplikasi...</h6>
           <div class="mb-2">
-            <span id="appUpdateModalVersionBadge" class="badge bg-primary-subtle text-primary rounded-pill px-3 py-1 d-none">v2.2.42</span>
+            <span id="appUpdateModalVersionBadge" class="badge bg-primary-subtle text-primary rounded-pill px-3 py-1 d-none">v2.2.43</span>
           </div>
           <div class="progress rounded-pill mb-2 shadow-sm" style="height: 12px; background-color: #e2e8f0;">
             <div id="appUpdateModalBar" class="progress-bar progress-bar-striped progress-bar-animated bg-primary" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" style="width: 0%; transition: width 0.25s ease;"></div>
@@ -4235,6 +4235,9 @@
     }
 
     function exitAndCloseApp() {
+      if (typeof window.cleanupClientAccessSession === 'function') {
+        try { window.cleanupClientAccessSession(); } catch (_) {}
+      }
       // 1. Android WebView / Cordova exit
       if (window.navigator && window.navigator.app && typeof window.navigator.app.exitApp === 'function') {
         window.navigator.app.exitApp();
@@ -4366,7 +4369,7 @@
       if ('caches' in window) {
         try {
           const names = await caches.keys();
-          const activeName = names.filter(n => n.startsWith('ebook-mts-v')).sort().pop() || 'ebook-mts-v2.92';
+          const activeName = names.filter(n => n.startsWith('ebook-mts-v')).sort().pop() || 'ebook-mts-v2.93';
           cache = await caches.open(activeName);
         } catch (_) {
           cache = null;
@@ -5035,6 +5038,8 @@
       submitStudentQuizAttempt,
       normalizeQuizQuestions,
       upsertAccessSession,
+      touchAccessSession,
+      removeOwnAccessSession,
       observeMyAccessSession
     } from '/firebase-lms.js';
 
@@ -5180,6 +5185,8 @@
     let unsubSubmissions = null;
     let unsubMyAccessSession = null;
     let activeObservedSessionId = '';
+    let activeClientAccessSessionPayload = null;
+    let clientAccessHeartbeatTimer = null;
     let activeSubmitTeacherUsername = '';
     let cloudSyncFlags = { catalogAuthoritative: false, accountsAuthoritative: false };
     let latestCloudSyncState = null;
@@ -5229,8 +5236,100 @@
       if (unsubAssignments) { unsubAssignments(); unsubAssignments = null; }
       if (unsubSubmissions) { unsubSubmissions(); unsubSubmissions = null; }
       if (unsubMyAccessSession) { unsubMyAccessSession(); unsubMyAccessSession = null; }
+      stopClientAccessHeartbeat(false);
       activeObservedSessionId = '';
     }
+
+    function startClientAccessHeartbeat(sessionId, payload = null) {
+      if (clientAccessHeartbeatTimer) { clearInterval(clientAccessHeartbeatTimer); clientAccessHeartbeatTimer = null; }
+      if (!sessionId) return;
+      activeObservedSessionId = sessionId;
+      if (payload) activeClientAccessSessionPayload = { ...payload };
+      clientAccessHeartbeatTimer = setInterval(async () => {
+        if (!auth.currentUser || !activeObservedSessionId || document.hidden) return;
+        const status = await touchAccessSession(activeObservedSessionId);
+        if (status === 'MISSING' && activeClientAccessSessionPayload) {
+          try {
+            const res = await upsertAccessSession(activeClientAccessSessionPayload);
+            if (res?.revoked) {
+              lastRejectedEmailMessage = '⛔ Akses perangkat Anda telah dikeluarkan dan diblokir oleh Admin Utama.';
+              showStudentCloudError(lastRejectedEmailMessage, false);
+              alert(lastRejectedEmailMessage);
+              stopCloudListeners();
+              if (typeof logout === 'function') logout();
+              await signOutGoogle();
+            } else if (res?.sessionId) {
+              activeObservedSessionId = res.sessionId;
+            }
+          } catch (_) {}
+        }
+      }, 45000);
+    }
+
+    function stopClientAccessHeartbeat(deleteRemote = false) {
+      const sid = activeObservedSessionId;
+      const shouldDelete = Boolean(deleteRemote && sid && auth.currentUser);
+      if (clientAccessHeartbeatTimer) { clearInterval(clientAccessHeartbeatTimer); clientAccessHeartbeatTimer = null; }
+      if (deleteRemote) {
+        activeObservedSessionId = '';
+        activeClientAccessSessionPayload = null;
+      }
+      if (shouldDelete) {
+        if (unsubMyAccessSession) { unsubMyAccessSession(); unsubMyAccessSession = null; }
+        return removeOwnAccessSession(sid);
+      }
+      return Promise.resolve(false);
+    }
+
+    window.cleanupClientAccessSession = () => {
+      if (activeObservedSessionId && auth.currentUser) {
+        stopClientAccessHeartbeat(true);
+      }
+    };
+
+    document.addEventListener('visibilitychange', async () => {
+      if (document.visibilityState === 'visible' && auth.currentUser && activeObservedSessionId) {
+        const status = await touchAccessSession(activeObservedSessionId);
+        if (status === 'MISSING' && activeClientAccessSessionPayload) {
+          try {
+            const res = await upsertAccessSession(activeClientAccessSessionPayload);
+            if (res?.revoked) {
+              lastRejectedEmailMessage = '⛔ Akses perangkat Anda telah dikeluarkan dan diblokir oleh Admin Utama.';
+              showStudentCloudError(lastRejectedEmailMessage, false);
+              alert(lastRejectedEmailMessage);
+              stopCloudListeners();
+              if (typeof logout === 'function') logout();
+              await signOutGoogle();
+            } else if (res?.sessionId) {
+              activeObservedSessionId = res.sessionId;
+            }
+          } catch (_) {}
+        }
+      }
+    });
+
+    window.addEventListener('pagehide', (evt) => {
+      if (!evt.persisted && activeObservedSessionId && auth.currentUser) {
+        stopClientAccessHeartbeat(true);
+      }
+    });
+
+    window.addEventListener('pageshow', (evt) => {
+      if (evt.persisted && auth.currentUser && activeClientAccessSessionPayload && !clientAccessHeartbeatTimer) {
+        upsertAccessSession(activeClientAccessSessionPayload).then((res) => {
+          if (res?.revoked) {
+            lastRejectedEmailMessage = '⛔ Akses perangkat Anda telah dikeluarkan dan diblokir oleh Admin Utama.';
+            showStudentCloudError(lastRejectedEmailMessage, false);
+            alert(lastRejectedEmailMessage);
+            stopCloudListeners();
+            if (typeof logout === 'function') logout();
+            signOutGoogle();
+          } else if (res?.sessionId) {
+            startClientAccessHeartbeat(res.sessionId, activeClientAccessSessionPayload);
+          }
+        }).catch(() => {});
+      }
+    });
 
     window.syncClientAccessSession = async function (userOverride = null) {
       const user = userOverride || auth.currentUser;
@@ -5270,14 +5369,15 @@
               );
         }
 
-        const res = await upsertAccessSession({
+        const clientSessPayload = {
           portalArea: 'APLIKASI_WEB',
           roleLabel,
           identityName,
           username,
           gradeOrSubject,
           registeredInAdmin
-        });
+        };
+        const res = await upsertAccessSession(clientSessPayload);
 
         if (res.revoked) {
           lastRejectedEmailMessage = '⛔ Akses perangkat Anda telah dikeluarkan dan diblokir oleh Admin Utama.';
@@ -5289,17 +5389,20 @@
           return;
         }
 
-        if (res.sessionId && activeObservedSessionId !== res.sessionId) {
-          if (unsubMyAccessSession) { unsubMyAccessSession(); unsubMyAccessSession = null; }
-          activeObservedSessionId = res.sessionId;
-          unsubMyAccessSession = observeMyAccessSession(res.sessionId, async () => {
-            lastRejectedEmailMessage = '⛔ Sesi Anda baru saja dikeluarkan atau dihapus dari sistem oleh Admin Utama.';
-            showStudentCloudError(lastRejectedEmailMessage, false);
-            alert(lastRejectedEmailMessage);
-            stopCloudListeners();
-            if (typeof logout === 'function') logout();
-            await signOutGoogle();
-          });
+        if (res.sessionId) {
+          const changedSession = activeObservedSessionId !== res.sessionId;
+          startClientAccessHeartbeat(res.sessionId, clientSessPayload);
+          if (changedSession || !unsubMyAccessSession) {
+            if (unsubMyAccessSession) { unsubMyAccessSession(); unsubMyAccessSession = null; }
+            unsubMyAccessSession = observeMyAccessSession(res.sessionId, async () => {
+              lastRejectedEmailMessage = '⛔ Sesi Anda baru saja dikeluarkan atau dihapus dari sistem oleh Admin Utama.';
+              showStudentCloudError(lastRejectedEmailMessage, false);
+              alert(lastRejectedEmailMessage);
+              stopCloudListeners();
+              if (typeof logout === 'function') logout();
+              await signOutGoogle();
+            });
+          }
         }
       } catch (e) {
         console.warn('syncClientAccessSession warning:', e);
@@ -5879,6 +5982,7 @@
     async function switchGoogleAccountFlow() {
       clearStudentCloudError();
       lastRejectedEmailMessage = '';
+      await stopClientAccessHeartbeat(true);
       stopCloudListeners();
       try {
         if (auth.currentUser) {
@@ -5944,6 +6048,7 @@
       btnWelcomeLogout.addEventListener('click', async () => {
         lastRejectedEmailMessage = '';
         clearStudentCloudError();
+        await stopClientAccessHeartbeat(true);
         stopCloudListeners();
         await signOutGoogle();
       });
@@ -5979,6 +6084,7 @@
       btnLogout.addEventListener('click', async () => {
         lastRejectedEmailMessage = '';
         clearStudentCloudError();
+        await stopClientAccessHeartbeat(true);
         stopCloudListeners();
         await signOutGoogle();
       });

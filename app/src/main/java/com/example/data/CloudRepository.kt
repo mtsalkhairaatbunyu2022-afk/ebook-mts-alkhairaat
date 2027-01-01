@@ -707,21 +707,49 @@ class CloudRepository(
         }
     }
 
+    suspend fun touchAndroidAccessSession(sessionId: String): String {
+        if (sessionId.isBlank() || auth.currentUser == null) return "SKIPPED"
+        return try {
+            db.collection("access_sessions").document(sessionId)
+                .update("updatedAt", FieldValue.serverTimestamp())
+                .await()
+            "OK"
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: com.google.firebase.firestore.FirebaseFirestoreException) {
+            when (e.code) {
+                com.google.firebase.firestore.FirebaseFirestoreException.Code.NOT_FOUND -> "MISSING"
+                com.google.firebase.firestore.FirebaseFirestoreException.Code.PERMISSION_DENIED -> "DENIED"
+                else -> "ERROR"
+            }
+        } catch (_: Exception) {
+            "ERROR"
+        }
+    }
+
+    suspend fun deleteAndroidAccessSession(sessionId: String): Boolean {
+        if (sessionId.isBlank() || auth.currentUser == null) return false
+        return try {
+            db.collection("access_sessions").document(sessionId)
+                .delete()
+                .await()
+            true
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            false
+        }
+    }
+
     fun observeMyAccessSessionRevoked(uid: String, sessionId: String): Flow<Boolean> {
         if (uid.isBlank() || sessionId.isBlank() || auth.currentUser?.uid != uid) {
             return flowOf(false)
         }
         val path = "access_sessions/$sessionId"
-        var seenActive = false
         return db.collection("access_sessions").document(sessionId)
             .snapshots()
             .map { snapshot ->
-                if (snapshot.exists()) {
-                    seenActive = true
-                    snapshot.getString("status") == "REVOKED"
-                } else {
-                    seenActive
-                }
+                snapshot.exists() && snapshot.getString("status") == "REVOKED"
             }
             .catch { error ->
                 logAndRethrowSnapshotError(error, OperationType.GET, path, uid)
